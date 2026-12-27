@@ -378,7 +378,7 @@ async function mdStops(c){if(c[0]<-77.62||c[0]>-76.8||c[1]<38.86||c[1]>39.42){ST
  const since=new Date(Date.now()-3*31557600000).toISOString().slice(0,10),q=new URLSearchParams({$select:'latitude,longitude,date_of_stop,time_of_stop,arrest_type',$where:`within_circle(geolocation,${c[1].toFixed(5)},${c[0].toFixed(5)},12000) AND date_of_stop > '${since}T00:00:00' AND (arrest_type like '%Radar%' OR arrest_type like '%Laser%')`,$limit:'12000',$order:'date_of_stop DESC'});
  try{const r=await get('https://data.montgomerycountymd.gov/resource/4mse-ku6q.json?'+q,{},25000),seen=new Set,cell={};
   for(const s of r){const y=+s.latitude,x=+s.longitude;if(!y||!x)continue;const id=[y,x,s.date_of_stop,s.time_of_stop].join();if(seen.has(id))continue;seen.add(id);const k=Math.round(y/.0014)+'_'+Math.round(x/.0018),o=cell[k]||(cell[k]={k:'stop',n:0,x:0,y:0,h:Array(24).fill(0),laser:0});o.n++;o.x+=x;o.y+=y;o.h[parseInt(s.time_of_stop)||0]++;if(/Laser/.test(s.arrest_type))o.laser++}
-  STOPS=Object.values(cell).filter(o=>o.n>=3).map(o=>({...o,p:[o.x/o.n,o.y/o.n],t:o.n+(o.laser>o.n/2?' laser':' radar')+' stops logged here'}));stat('md',true,seen.size+' stops nearby')}catch(e){stat('md',false,'Not loading')}}
+  STOPS=Object.values(cell).filter(o=>o.n>=3).map(o=>({...o,p:[o.x/o.n,o.y/o.n],t:o.n+(o.laser>o.n/2?' laser':' radar')+' stops logged here'}));stat('md',true,seen.size+(seen.size===1?' stop nearby':' stops nearby'))}catch(e){stat('md',false,'Not loading')}}
 const logHaz=()=>LOG.map(l=>({k:'log',p:l.p,when:l.t,t:Date.now()-l.t<2700000?'Cop you just marked':'You saw a cop here'}));
 function drawHaz(){if(!ready)return;map.getSource('haz').setData({type:'FeatureCollection',features:[...CAMS,...DC,...HIDE,...STOPS,...logHaz()].map(h=>({type:'Feature',properties:{k:h.k,t:h.t,n:h.n||0},geometry:{type:'Point',coordinates:h.p}}))})}
 
@@ -414,13 +414,13 @@ function scope(t){const c=cx,Z=276,o=138;c.clearRect(0,0,Z,Z);c.save();c.beginPa
  c.restore();c.strokeStyle='#fffaf1';c.lineWidth=5;c.beginPath();c.arc(o,o,134,0,7);c.stroke()}
 
 /* ---------- frame loop: glides between GPS fixes ---------- */
-let last=0,camZ=17,lastLine=0,lastScope=0;
+let touching=false,lastTouch=0,last=0,camZ=17,lastLine=0,lastScope=0;
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000);last=t;if(t-lastScope>66&&!$('dash').hidden){lastScope=t;scope(t)}if(!pos||!show)return;
  const age=Math.min(1.6,(performance.now()-fixAt)/1000);let target,th;
  if(driving&&route&&off===0){const want=prog+spd*age;showP=Math.abs(want-showP)>80?want:showP+(want-showP)*Math.min(1,dt*4);const q=at(showP);target=q.q;th=at(Math.min(route.len,showP+8)).h;show=target.slice();if(t-lastLine>900){lastLine=t;drawRoute()}}
  else{target=move(pos,hdg,spd*age);th=hdg;const k=Math.min(1,dt*5);show[0]+=(target[0]-show[0])*k;show[1]+=(target[1]-show[1])*k}
  showH=(showH+adiff(showH,th)*Math.min(1,dt*4)+360)%360;me.setLngLat(show).setRotation(showH);
- if(follow&&!$('top').hidden){let z=spd>27?15.6:spd>16?16.5:17.4,pt=S.flat?0:60;if(driving){const s=route.steps.find(s=>s.at>prog+4);if(s&&s.at-prog<Math.max(110,spd*9)){z=18.3;pt=S.flat?0:46}}
+ if(follow&&!touching&&!$('top').hidden){let z=spd>27?15.6:spd>16?16.5:17.4,pt=S.flat?0:60;if(driving){const s=route.steps.find(s=>s.at>prog+4);if(s&&s.at-prog<Math.max(110,spd*9)){z=18.3;pt=S.flat?0:46}}
   camZ+=(z-camZ)*Math.min(1,dt*1.3);const H=innerHeight;map.jumpTo({center:show,zoom:camZ,pitch:pt+(map.getPitch()-pt)*(1-Math.min(1,dt*2)),bearing:showH,padding:{top:H*.36,bottom:H*.12,left:0,right:0}})}}
 requestAnimationFrame(frame);
 
@@ -465,7 +465,12 @@ function drawSrc(){const L=$('srcs');L.innerHTML='';for(const k in SRC){const d=
 let tT;function toast(m,undo){const T=$('toast');T.hidden=false;T.firstElementChild.textContent=m;const b=T.lastElementChild;b.hidden=!undo;b.onclick=()=>{undo()};clearTimeout(tT);tT=setTimeout(()=>T.hidden=true,undo?6000:3200)}
 function chrome(){const on=!$('intro')||$('intro').hidden;$('top').hidden=$('side').hidden=$('dash').hidden=!on;const plan=!!dest&&!driving;$('find').hidden=driving;$('turn').hidden=!driving;$('card').hidden=!plan;$('gauges').hidden=plan;$('trip').hidden=!driving;$('recenter').hidden=follow||plan;if(driving)$('list').hidden=true;document.documentElement.style.setProperty('--dash',$('dash').offsetHeight+'px')}
 new ResizeObserver(()=>document.documentElement.style.setProperty('--dash',$('dash').offsetHeight+'px')).observe($('dash'));
-const free=e=>{if(e.originalEvent&&follow){follow=false;chrome()}};['dragstart','zoomstart','rotatestart','pitchstart'].forEach(n=>map.on(n,free));
+/* a finger on the map pauses the follow camera; moving it or using two fingers hands the map over */
+const letGo=()=>{lastTouch=Date.now();if(follow){follow=false;chrome()}};
+{const box=map.getCanvasContainer();let sx=0,sy=0;const down=(x,y,n)=>{touching=true;lastTouch=Date.now();sx=x;sy=y;if(n>1)letGo()},drag=(x,y)=>{if(touching){lastTouch=Date.now();if(Math.hypot(x-sx,y-sy)>6)letGo()}},up=n=>{if(!n)touching=false;lastTouch=Date.now()};
+ const o={passive:true,capture:true};box.addEventListener('touchstart',e=>down(e.touches[0].clientX,e.touches[0].clientY,e.touches.length),o);box.addEventListener('touchmove',e=>{if(e.touches.length>1)letGo();else drag(e.touches[0].clientX,e.touches[0].clientY)},o);for(const n of['touchend','touchcancel'])window.addEventListener(n,e=>up(e.touches.length),o);
+ box.addEventListener('mousedown',e=>down(e.clientX,e.clientY,1),o);window.addEventListener('mousemove',e=>{if(e.buttons)drag(e.clientX,e.clientY)},o);window.addEventListener('mouseup',()=>up(0),o);box.addEventListener('wheel',letGo,o)}
+setInterval(()=>{if(driving&&!follow&&!touching&&spd>4&&Date.now()-lastTouch>12000){follow=true;camZ=map.getZoom();chrome()}},1000);
 let holdT;map.on('touchstart',e=>{clearTimeout(holdT);if(e.points.length===1&&!driving)holdT=setTimeout(()=>drop(e.lngLat),650)});['touchend','touchmove','touchcancel'].forEach(n=>map.on(n,()=>clearTimeout(holdT)));map.on('contextmenu',e=>{if(!driving&&!dest)drop(e.lngLat)});
 const drop=l=>{clearTimeout(holdT);if(!$('top').hidden)pick({n:'Dropped pin',a:l.lat.toFixed(5)+', '+l.lng.toFixed(5),p:[l.lng,l.lat]})};
 map.on('click',()=>{$('list').hidden=true;$('q').blur()});
@@ -480,7 +485,7 @@ $('gear').onclick=()=>{$('sheet').hidden=false;$('key').value=KEY;drawLog();draw
 for(const k of['voice','beep','tolls','labels','hd','night']){const e=$('s_'+k);e.checked=S[k];e.onchange=()=>{S[k]=e.checked;save('set',S);if(k==='hd'){map.removeLayer('sat');map.removeSource('sat');map.addSource('sat',satTiles());map.addLayer({id:'sat',type:'raster',source:'sat',paint:{'raster-fade-duration':150}},map.getLayer('flow')?'flow':'rcase')}applyMap();if(k==='tolls'){if(driving)reroute('Rerouting');else if(dest)calc()}}}
 $('s_over').value=S.over;$('s_over').onchange=e=>{S.over=+e.target.value;save('set',S)};
 $('ksave').onclick=async()=>{const k=$('key').value.trim(),old=KEY;if(!k){KEY='';save('key','');traffic();$('kmsg').textContent='Key removed.';return}$('kmsg').textContent='Checking key';KEY=k;try{const c=near(pos);await tomtom(c,move(c,90,3000));save('key',k);traffic();$('kmsg').textContent='Working. Live traffic is on.'}catch(e){KEY=old;$('kmsg').textContent='That key didn’t work ('+e.message+'). Check it and try again.'}};
-$('start').onclick=()=>{audio();if(window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(''));$('intro').hidden=true;chrome();startGps()};
+$('start').onclick=()=>{audio();if(window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(''));$('intro').hidden=true;document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');document.querySelector('.maplibregl-ctrl-attrib')?.removeAttribute('open');chrome();startGps()};
 setInterval(()=>ready&&night(),600000);
 let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&ready){const c=map.getCenter();map.jumpTo({center:[c.lng+.12,c.lat]})}},33);
 </script>
