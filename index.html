@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Birdseye GPS</title>
+<title>Salar’s GPS</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Birdseye">
+<meta name="apple-mobile-web-app-title" content="Salar’s GPS">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b1916">
 <link rel="preconnect" href="https://server.arcgisonline.com">
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;900&family=Vazirmatn:wght@500;700;900&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.13.0/dist/maplibre-gl.css" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--road:#1b1916;--road2:#2b2824;--line:#48433c;--ink:#fffaf1;--dim:#c3bbae;--sign:#00663b;--route:#ff2e9a;--warn:#ffc21a;--hot:#ff4326;
@@ -92,6 +92,29 @@ svg{display:block}
 #toll button{min-height:44px;border-radius:9px;font-weight:700;padding-top:3px;color:var(--dim)}#toll .on{background:var(--ink);color:#17130a}
 #card .top{display:flex;justify-content:space-between;gap:10px}
 
+body.glow{--g:0 0 16px #ff2e9a99,0 0 42px #ff2e9a44}
+.glow #find,.glow #list,.glow #side .ic{border:1.5px solid #ff2e9a;box-shadow:var(--g)}
+.glow #turn{box-shadow:0 0 0 2px #ff2e9a,var(--g)}
+.glow #dash{border-top:2px solid #ff2e9a;box-shadow:0 -4px 22px #ff2e9a88,0 -10px 60px #ff2e9a44}
+.glow .btn.go,.glow #recenter{box-shadow:var(--g)}
+.glow #scopeBox{border-radius:50%;box-shadow:var(--g)}
+.glow #cop{box-shadow:0 0 0 2px #ff2e9a,0 0 18px #ff2e9a88}
+.glow #mph,.glow #card .big,.glow #trip b{text-shadow:0 0 14px #ff2e9acc}
+.glow #intro h1{text-shadow:0 0 10px #ff2e9a,0 0 34px #ff2e9a,0 0 80px #ff2e9a}
+.glow #sheet h2,.glow #sheet h3{text-shadow:0 0 14px #ff2e9acc}
+.me i{display:none;position:absolute;inset:-26px;border-radius:50%;background:radial-gradient(#ff2e9ab0,#ff2e9a00 68%);animation:pulse 1.8s ease-in-out infinite}
+.glow .me i{display:block}.me svg{position:relative}
+@keyframes pulse{0%,100%{transform:scale(.8);opacity:.65}50%{transform:scale(1.15);opacity:1}}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--road2);border-radius:12px;padding:4px}
+.seg button{min-height:46px;border-radius:9px;font-weight:700;font-size:17px;color:var(--dim)}.seg .on{background:var(--ink);color:#17130a}
+#intro .seg{margin-bottom:12px}
+#chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+#list #chips button{width:auto;min-height:44px;padding:4px 14px;border:0;border-radius:22px;background:var(--road2);font-weight:700}
+.fa,.fa button,.fa input,.fa select{font-family:Vazirmatn,Overpass,Tahoma,sans-serif}
+.fa #mph,.fa #limit,.fa #score{font-family:Overpass,Arial,sans-serif}
+.fa #card,.fa #sheet>div,.fa #intro>div,.fa #alert,.fa #trip,.fa #list,.fa #toast,.fa #find,.fa #turn>div{direction:rtl}
+.fa #list button,.fa #tname,.fa #cname,.fa #caddr{text-align:right;unicode-bidi:plaintext}.fa #lanes{direction:ltr}.fa #road,.fa #gps{direction:rtl;text-align:left}
+.fa #key,.fa #mbx{direction:ltr}.fa #cop{font-size:16px}.fa #card .row{grid-template-columns:1.5fr 1.1fr 1.2fr}.fa #card .row .btn{font-size:15px;padding-inline:4px}
 #intro{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:flex-end;padding:24px max(20px,5vw) calc(30px + var(--b));background:linear-gradient(#0000 40%,#000d 78%)}
 #intro>div{max-width:520px;width:100%;margin:0 auto}
 #intro h1{font-weight:900;font-size:52px;line-height:1;margin:0}
@@ -113,7 +136,7 @@ svg{display:block}
 #sheet a{color:#ff8cc7}
 .src{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:9px 0;border-bottom:1px solid var(--line)}
 .src b{font-weight:700}.src i{font-style:normal;font-weight:700}.src i.ok{color:#8fe3b4}.src i.bad{color:#ff8f7c}
-.me svg{width:58px;height:58px;filter:drop-shadow(0 3px 5px #0009)}
+.me svg{width:58px;height:58px}
 .dest svg{width:44px;height:56px}
 @media(max-width:374px){#gauges{grid-template-columns:minmax(70px,1fr) 52px 78px 76px;gap:7px}#mph{font-size:46px}#scopeBox,#scope{width:78px;height:78px}#cop{height:78px;font-size:16px}}
 @media(orientation:landscape) and (max-height:520px){#top{left:10px;right:auto;width:44vw;margin:0}#side{grid-auto-flow:column;bottom:auto;top:calc(var(--t) + 10px)}#tname{-webkit-line-clamp:1}}
@@ -165,6 +188,12 @@ svg{display:block}
 
 <div id="sheet" hidden><div>
   <header><h2>Settings</h2><button class="ic" id="shut" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
+  <h3>Language</h3>
+  <small>Screen</small><div class="seg" id="lang1"><button data-l="en" lang="en">English</button><button data-l="fa" lang="fa">فارسی</button></div>
+  <small style="margin-top:12px">GPS voice</small><div class="seg" id="lang2"><button data-l="en" lang="en">English</button><button data-l="fa" lang="fa">فارسی</button></div>
+  <label class="sw"><span>Farsi speaker</span><select id="s_fav"><option value="rec">Recorded Iranian voice</option></select></label>
+  <label class="sw"><span>Distances in</span><select id="s_metric"><option value="">Miles and feet</option><option value="1">Kilometers and meters</option></select></label>
+  <label class="sw"><span>Talk even in silent mode<small>May pause your music</small></span><input type="checkbox" id="s_loud"></label>
   <h3>Live traffic</h3>
   <p style="margin:0">Without a key, the fastest route uses normal road speeds. Add a free TomTom key and every route counts current traffic, rechecks while you drive, and switches if something faster opens up. <a href="https://developer.tomtom.com/" target="_blank" rel="noopener">Get a key</a></p>
   <div id="keyrow"><input id="key" placeholder="TomTom API key" aria-label="TomTom API key" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn go" id="ksave">Save</button></div>
@@ -179,6 +208,7 @@ svg{display:block}
   <label class="sw"><span>Sharpest satellite<small>Uses more mobile data</small></span><input type="checkbox" id="s_hd"></label>
   <p style="margin:12px 0 0">Want sharper photos? A free Mapbox token switches the map to Mapbox aerial imagery. Choose “Start without a credit card” when you sign up. <a href="https://account.mapbox.com/auth/signup/" target="_blank" rel="noopener">Get a token</a></p>
   <div style="display:flex;gap:8px;margin:8px 0"><input id="mbx" placeholder="Mapbox token (optional)" aria-label="Mapbox token" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="msave">Save</button></div><small id="mmsg"></small>
+  <label class="sw"><span>Pink glow</span><input type="checkbox" id="s_glow"></label>
   <label class="sw"><span>Dim the map at night</span><input type="checkbox" id="s_night"></label>
   <h3>My police log</h3>
   <div id="log"></div>
@@ -188,8 +218,9 @@ svg{display:block}
 </div></div>
 
 <div id="intro"><div>
-  <h1>Birdseye</h1>
+  <h1>Salar’s GPS</h1>
   <p>Satellite navigation with the fastest route and a warning before risky spots.</p>
+  <div class="seg" id="lang0" role="group" aria-label="Language"><button data-l="en" lang="en">English</button><button data-l="fa" lang="fa">فارسی</button></div>
   <button class="btn go" id="start" disabled>Loading map</button>
   <small>Allow location when your phone asks. Set your destination before you drive.</small>
 </div></div>
@@ -200,7 +231,8 @@ svg{display:block}
 const $=i=>document.getElementById(i), MI=1609.344, MPH=2.236936;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('be_'+k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem('be_'+k,JSON.stringify(v))}catch{}};
-const S=Object.assign({voice:true,beep:true,tolls:false,over:5,labels:true,hd:true,night:true,b3d:false,flat:false,mute:false,zoom:0},load('set',{}));
+const S=Object.assign({voice:true,beep:true,tolls:false,over:5,labels:true,hd:true,night:true,b3d:false,flat:false,mute:false,zoom:0,lang:'en',vlang:'en',metric:false,fav:'rec',loud:false,glow:true},load('set',{}));
+{const q=new URLSearchParams(location.search).get('lang');if(q==='fa'||q==='en'){S.lang=S.vlang=q;if(q==='fa')S.loud=true;save('set',S)}}
 let MBX=load('mbx',''),KEY=load('key',''),TT=load('ttmode','orbis'), LOG=load('log',[]), RECENT=load('recent',[]);
 
 /* ---------- geometry ---------- */
@@ -210,8 +242,8 @@ const brg=(a,b)=>(Math.atan2((b[0]-a[0])*Math.cos((a[1]+b[1])/2*R),b[1]-a[1])/R+
 const adiff=(a,b)=>((b-a+540)%360)-180;
 const move=(p,h,m)=>[p[0]+Math.sin(h*R)*m/111195/Math.cos(p[1]*R),p[1]+Math.cos(h*R)*m/111195];
 function segNear(p,a,b){const k=Math.cos(p[1]*R)*111195,ax=(a[0]-p[0])*k,ay=(a[1]-p[1])*111195,bx=(b[0]-p[0])*k,by=(b[1]-p[1])*111195,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L)):0;return{d:Math.hypot(ax+t*dx,ay+t*dy),t}}
-const fmtD=m=>{const f=m*3.28084;return f<950?Math.max(0,Math.round(f/50)*50)+' ft':(m/MI<10?(m/MI).toFixed(1):Math.round(m/MI))+' mi'};
-const sayD=m=>{const f=m*3.28084;if(f<950)return Math.max(50,Math.round(f/100)*100)+' feet';const q=Math.round(m/MI*4)/4;return q===.25?'a quarter mile':q===.5?'half a mile':q===.75?'three quarters of a mile':q===1?'1 mile':(m/MI).toFixed(1).replace('.0','')+' miles'};
+const fmtD=m=>{if(S.metric)return m<950?Math.max(0,Math.round(m/10)*10)+' m':(m<10000?(m/1000).toFixed(1):Math.round(m/1000))+' km';const f=m*3.28084;return f<950?Math.max(0,Math.round(f/50)*50)+' ft':(m/MI<10?(m/MI).toFixed(1):Math.round(m/MI))+' mi'};
+const sayD=m=>{if(S.metric)return m<950?Math.max(50,Math.round(m/100)*100)+' meters':(m/1000).toFixed(1).replace('.0','')+' kilometers';const f=m*3.28084;if(f<950)return Math.max(50,Math.round(f/100)*100)+' feet';const q=Math.round(m/MI*4)/4;return q===.25?'a quarter mile':q===.5?'half a mile':q===.75?'three quarters of a mile':q===1?'1 mile':(m/MI).toFixed(1).replace('.0','')+' miles'};
 const fmtT=s=>{const m=Math.max(1,Math.round(s/60));return m<60?m+' min':Math.floor(m/60)+' hr '+(m%60)+' min'};
 const clock=s=>new Date(Date.now()+s*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 
@@ -246,6 +278,7 @@ const map=new maplibregl.Map({container:'map',center:load('last',[-96,38]),zoom:
   layers:[{id:'space',type:'background',paint:{'background-color':'#05060a'}},
    ...satLayers(),
    {id:'accF',type:'fill',source:'acc',paint:{'fill-color':'#ff2e9a','fill-opacity':.05}},{id:'accL',type:'line',source:'acc',paint:{'line-color':'#fff','line-opacity':.7,'line-width':1.5}},
+   {id:'rglow',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff2e9a','line-opacity':.6,'line-blur':['interpolate',['linear'],['zoom'],8,8,19,30],'line-width':['interpolate',['linear'],['zoom'],8,16,15,38,19,64]}},
    {id:'rcase',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-opacity':['interpolate',['linear'],['zoom'],17,1,18.5,.6],'line-width':['interpolate',['linear'],['zoom'],8,5,15,12,19,22]}},
    {id:'rline',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff2e9a','line-opacity':['interpolate',['linear'],['zoom'],17,1,18.5,.72],'line-width':['interpolate',['linear'],['zoom'],8,3,15,8,19,16]}},
    {id:'b3d',type:'fill-extrusion',source:'osm','source-layer':'building',minzoom:15,layout:{visibility:'none'},paint:{'fill-extrusion-color':'#f4efe6','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.55}},
@@ -261,13 +294,13 @@ const NAMES=['num','poi','streets','places'];
 map.on('error',e=>{const s=e.sourceId;if(s==='sat')stat('sat',false,'Tiles not loading');else if(s==='osm')stat('names',false,'Not loading')});
 map.on('sourcedata',e=>{if(e.isSourceLoaded&&e.tile){if(e.sourceId==='sat'&&!STAT.sat?.ok)stat('sat',true,'Live');if(e.sourceId==='osm'&&!STAT.names?.ok)stat('names',true,'Live')}});
 function night(){const h=new Date().getHours(),d=S.night&&(h>=19||h<6);['sat','satx'].forEach(l=>map.getLayer(l)&&map.setPaintProperty(l,'raster-brightness-max',d?.62:1))}
-function applyMap(){NAMES.forEach(l=>map.setLayoutProperty(l,'visibility',S.labels?'visible':'none'));map.setLayoutProperty('b3d','visibility',S.b3d?'visible':'none');night();$('b3d').classList.toggle('on',S.b3d);$('tilt').classList.toggle('on',S.flat);$('snd').classList.toggle('on',S.mute);$('snd').querySelector('.w').setAttribute('d',S.mute?'M17 9l5 6M22 9l-5 6':'M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11')}
+function applyMap(){NAMES.forEach(l=>map.setLayoutProperty(l,'visibility',S.labels?'visible':'none'));map.setLayoutProperty('b3d','visibility',S.b3d?'visible':'none');map.setLayoutProperty('rglow','visibility',S.glow?'visible':'none');map.setLayoutProperty('hazText','visibility',S.lang==='fa'?'none':'visible');document.body.classList.toggle('glow',S.glow);night();$('b3d').classList.toggle('on',S.b3d);$('tilt').classList.toggle('on',S.flat);$('snd').classList.toggle('on',S.mute);$('snd').querySelector('.w').setAttribute('d',S.mute?'M17 9l5 6M22 9l-5 6':'M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11')}
 let ready=false;
 map.once('style.load',()=>{ready=true;applyMap();traffic();const b=$('start');b.disabled=false;b.textContent='Start'});
 function traffic(){if(!ready)return;if(map.getLayer('flow'))map.removeLayer('flow');if(map.getSource('flow'))map.removeSource('flow');
  if(KEY){map.addSource('flow',{type:'raster',tiles:[(TT==='orbis'?'https://api.tomtom.com/maps/orbis/traffic/flow/raster/tile/{z}/{x}/{y}?apiVersion=2&style=light&key=':'https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=')+encodeURIComponent(KEY)],tileSize:256,maxzoom:18,attribution:'Traffic © TomTom'});map.addLayer({id:'flow',type:'raster',source:'flow',paint:{'raster-opacity':.75}},'accF')}}
 const el=(c,h)=>{const d=document.createElement('div');d.className=c;d.innerHTML=h;return d};
-const me=new maplibregl.Marker({element:el('me','<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" fill="#ff2e9a" fill-opacity=".28"/><path d="M30 7l17 42-17-10-17 10z" fill="#ff2e9a" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>'),rotationAlignment:'map',pitchAlignment:'map'});
+const me=new maplibregl.Marker({element:el('me','<i></i><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" fill="#ff2e9a" fill-opacity=".28"/><path d="M30 7l17 42-17-10-17 10z" fill="#ff2e9a" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>'),rotationAlignment:'map',pitchAlignment:'map'});
 const pin=new maplibregl.Marker({element:el('dest','<svg viewBox="0 0 44 56"><path d="M22 54C10 38 3 31 3 21a19 19 0 0 1 38 0c0 10-7 17-19 33z" fill="#ff2e9a" stroke="#fff" stroke-width="4"/><circle cx="22" cy="21" r="7" fill="#fff"/></svg>'),anchor:'bottom'});
 
 /* ---------- sound ---------- */
@@ -275,6 +308,27 @@ let AC;const audio=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioC
 function beep(f=1150,ms=70,v=.22){if(!AC||S.mute)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+ms/1000);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+ms/1000)}
 const EXP=[[/\bRd\b/g,'Road'],[/\bSt\b/g,'Street'],[/\bDr\b/g,'Drive'],[/\bBlvd\b/g,'Boulevard'],[/\bPkwy\b/g,'Parkway'],[/\bHwy\b/g,'Highway'],[/\bAve\b/g,'Avenue'],[/\bCt\b/g,'Court'],[/\bLn\b/g,'Lane'],[/\bVA[ -](\d)/g,'Virginia $1'],[/\bI[ -](\d)/g,'I $1']];
 function say(t){if(!S.voice||S.mute||!window.speechSynthesis)return;EXP.forEach(([a,b])=>t=t.replace(a,b));const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=1.03;speechSynthesis.cancel();speechSynthesis.speak(u)}
+
+/* Farsi voice: recorded Iranian phrases joined together; street names are then read in English, as on the signs */
+const PH={"f50":"پنجاه فوت دیگر،","m50":"پنجاه متر دیگر،","f100":"صد فوت دیگر،","m100":"صد متر دیگر،","f200":"دویست فوت دیگر،","m200":"دویست متر دیگر،","f300":"سیصد فوت دیگر،","m300":"سیصد متر دیگر،","f400":"چهارصد فوت دیگر،","m400":"چهارصد متر دیگر،","f500":"پانصد فوت دیگر،","m500":"پانصد متر دیگر،","f600":"ششصد فوت دیگر،","m600":"ششصد متر دیگر،","f700":"هفتصد فوت دیگر،","m700":"هفتصد متر دیگر،","f800":"هشتصد فوت دیگر،","m800":"هشتصد متر دیگر،","f900":"نهصد فوت دیگر،","m900":"نهصد متر دیگر،","mi25":"یک چهارم مایل دیگر،","mi50":"نیم مایل دیگر،","mi75":"سه چهارم مایل دیگر،","mi100":"یک مایل دیگر،","km1":"یک کیلومتر دیگر،","km15":"یک و نیم کیلومتر دیگر،","km2":"دو کیلومتر دیگر،","right":"به راست بپیچید.","left":"به چپ بپیچید.","sright":"کمی به راست بپیچید.","sleft":"کمی به چپ بپیچید.","shright":"کاملاً به راست بپیچید.","shleft":"کاملاً به چپ بپیچید.","kright":"از سمت راست ادامه دهید.","kleft":"از سمت چپ ادامه دهید.","eright":"از خروجی سمت راست خارج شوید.","eleft":"از خروجی سمت چپ خارج شوید.","merge":"وارد بزرگراه شوید.","uturn":"در اولین فرصت، دور بزنید.","straight":"مسیر را مستقیم ادامه دهید.","then":"بعد از آن،","arrive":"به مقصد رسیدید.","near":"به مقصد می‌رسید.","round1":"در میدان، از خروجی اول خارج شوید.","round2":"در میدان، از خروجی دوم خارج شوید.","round3":"در میدان، از خروجی سوم خارج شوید.","round4":"در میدان، از خروجی چهارم خارج شوید.","round5":"در میدان، از خروجی پنجم خارج شوید.","round6":"در میدان، از خروجی ششم خارج شوید.","go":"مسیر آماده است. حرکت کنید.","reroute":"مسیر عوض شد. مسیر جدید را دنبال کنید.","faster":"مسیر سریع‌تری پیدا شد.","cam":"مراقب باشید، دوربین کنترل سرعت.","police":"مراقب باشید، پلیس جلوتر ایستاده است.","seen":"مراقب باشید، قبلاً اینجا پلیس دیده‌اید.","trap":"مراقب باشید، اینجا معمولاً کنترل سرعت است.","turn":"مراقب باشید، احتمال حضور پلیس.","drop":"توجه، سرعت مجاز کم می‌شود.","hello":"سلام. راهنمای صوتی، فارسی شد.","t1":"یک دقیقه تا مقصد مانده.","t2":"دو دقیقه تا مقصد مانده.","t3":"سه دقیقه تا مقصد مانده.","t4":"چهار دقیقه تا مقصد مانده.","t5":"پنج دقیقه تا مقصد مانده.","t6":"شش دقیقه تا مقصد مانده.","t7":"هفت دقیقه تا مقصد مانده.","t8":"هشت دقیقه تا مقصد مانده.","t9":"نه دقیقه تا مقصد مانده.","t10":"ده دقیقه تا مقصد مانده.","t11":"یازده دقیقه تا مقصد مانده.","t12":"دوازده دقیقه تا مقصد مانده.","t13":"سیزده دقیقه تا مقصد مانده.","t14":"چهارده دقیقه تا مقصد مانده.","t15":"پانزده دقیقه تا مقصد مانده.","t16":"شانزده دقیقه تا مقصد مانده.","t17":"هفده دقیقه تا مقصد مانده.","t18":"هجده دقیقه تا مقصد مانده.","t19":"نوزده دقیقه تا مقصد مانده.","t20":"بیست دقیقه تا مقصد مانده.","t25":"بیست و پنج دقیقه تا مقصد مانده.","t30":"سی دقیقه تا مقصد مانده.","t35":"سی و پنج دقیقه تا مقصد مانده.","t40":"چهل دقیقه تا مقصد مانده.","t45":"چهل و پنج دقیقه تا مقصد مانده.","t50":"پنجاه دقیقه تا مقصد مانده.","t55":"پنجاه و پنج دقیقه تا مقصد مانده.","t60":"یک ساعت تا مقصد مانده.","t75":"یک ساعت و ربع تا مقصد مانده.","t90":"یک ساعت و نیم تا مقصد مانده.","t120":"دو ساعت تا مقصد مانده.","round0":"وارد میدان شوید."},PX={"f50":[0.3,1.569],"m50":[2.119,1.759],"f100":[4.128,1.276],"m100":[5.654,1.441],"f200":[7.345,1.631],"m200":[9.226,1.667],"f300":[11.143,1.568],"m300":[12.961,1.572],"f400":[14.783,1.915],"m400":[16.948,1.767],"f500":[18.965,1.663],"m500":[20.878,1.556],"f600":[22.684,1.418],"m600":[24.352,1.589],"f700":[26.191,1.533],"m700":[27.974,1.591],"f800":[29.815,1.652],"m800":[31.717,1.679],"f900":[33.645,1.651],"m900":[35.546,1.579],"mi25":[37.375,2.169],"mi50":[39.794,1.477],"mi75":[41.521,1.968],"mi100":[43.739,1.398],"km1":[45.387,1.749],"km15":[47.386,2.037],"km2":[49.673,1.457],"right":[51.38,1.078],"left":[52.708,0.985],"sright":[53.943,1.367],"sleft":[55.56,1.257],"shright":[57.067,1.434],"shleft":[58.751,1.508],"kright":[60.509,2.07],"kleft":[62.829,1.773],"eright":[64.852,2.99],"eleft":[68.092,2.621],"merge":[70.963,1.893],"uturn":[73.106,2.421],"straight":[75.777,2.318],"then":[78.344,0.771],"arrive":[79.365,1.233],"near":[80.848,1.286],"round1":[82.384,3.254],"round2":[85.888,3.146],"round3":[89.284,3.355],"round4":[92.889,3.446],"round5":[96.585,3.26],"round6":[100.095,3.148],"go":[103.493,2.417],"reroute":[106.16,3.536],"faster":[109.946,2.034],"cam":[112.23,2.834],"police":[115.314,2.972],"seen":[118.536,2.862],"trap":[121.648,3.82],"turn":[125.718,3.12],"drop":[129.088,2.47],"hello":[131.808,3.2],"t1":[135.258,2.165],"t2":[137.673,2.439],"t3":[140.362,2.254],"t4":[142.866,2.361],"t5":[145.477,2.427],"t6":[148.154,2.187],"t7":[150.591,2.567],"t8":[153.408,2.441],"t9":[156.099,2.392],"t10":[158.741,2.323],"t11":[161.314,2.557],"t12":[164.121,2.579],"t13":[166.95,2.656],"t14":[169.856,2.316],"t15":[172.422,2.401],"t16":[175.073,2.666],"t17":[177.989,2.562],"t18":[180.801,2.532],"t19":[183.583,2.599],"t20":[186.432,2.421],"t25":[189.103,3.007],"t30":[192.36,2.336],"t35":[194.946,2.922],"t40":[198.118,2.329],"t45":[200.697,2.762],"t50":[203.708,2.623],"t55":[206.581,3.113],"t60":[209.944,2.202],"t75":[212.396,2.501],"t90":[215.147,2.439],"t120":[217.836,1.793],"round0":[219.879,1.398]};
+let FB=null,faSrc=[],faT=0,faEnd=0;
+const loud=()=>{try{if(navigator.audioSession)navigator.audioSession.type=S.loud?'playback':'auto'}catch{}};
+async function loadFa(){if(FB||!AC)return;try{FB='wait';const b=await(await fetch('fa-voice.mp3?v=1')).arrayBuffer();FB=await new Promise((o,n)=>AC.decodeAudioData(b,o,n))}catch(e){FB=null;console.warn(e)}}
+const phoneFa=()=>window.speechSynthesis?.getVoices().find(v=>/^fa/i.test(v.lang));
+const enName=(t,q)=>{if(!t||!window.speechSynthesis)return;EXP.forEach(([a,b])=>t=t.replace(a,b));const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.95;if(!q)speechSynthesis.cancel();speechSynthesis.speak(u)};
+const faTalking=()=>AC&&AC.currentTime<faEnd;
+function sayFa(ids,name){if(!S.voice||S.mute)return;ids=ids.filter(i=>PX[i]);clearTimeout(faT);faSrc.forEach(x=>{try{x.stop()}catch{}});faSrc=[];const pv=phoneFa();
+ if(pv&&(S.fav==='phone'||!FB||FB==='wait')){const u=new SpeechSynthesisUtterance(ids.map(i=>PH[i]).join(' '));u.voice=pv;u.lang=pv.lang;speechSynthesis.cancel();speechSynthesis.speak(u);enName(name,true);return}
+ if(!AC||!FB||FB==='wait')return;audio();window.speechSynthesis?.cancel();let t=AC.currentTime+.05;for(const i of ids){const[o,l]=PX[i],b=AC.createBufferSource(),g=AC.createGain();g.gain.value=1.5;b.buffer=FB;b.connect(g).connect(AC.destination);b.start(t,Math.max(0,o+.02),l+.08);faSrc.push(b);t+=l+.06}
+ faEnd=t;if(name)faT=setTimeout(()=>enName(name),(t-AC.currentTime)*1000)}
+const talk=(en,ids,name)=>S.vlang==='fa'?sayFa(ids,name):say(en);
+function faDist(m){if(S.metric)return m<950?'m'+Math.max(50,Math.round(m/100)*100):m<1250?'km1':m<1750?'km15':'km2';const f=m*3.28084;return f<950?'f'+(f<75?50:Math.max(100,Math.round(f/100)*100)):'mi'+Math.max(25,Math.min(100,Math.round(m/MI*4)*25))}
+const ORD={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6};
+function faStep(s){const t=s.text||'',sd=/left/.test(s.icon)?'left':/right/.test(s.icon)?'right':'';if(s.icon==='arrive')return'arrive';
+ if(s.icon==='round'){const m=t.match(/exit (\d)/i)||t.match(/(\d)(?:st|nd|rd|th) exit/i),w=t.match(/(first|second|third|fourth|fifth|sixth) exit/i),n=m?+m[1]:w?ORD[w[1].toLowerCase()]:0;return'round'+(n<7?n:0)}
+ if(s.icon==='uturn')return'uturn';if(/\bmerge\b/i.test(t))return'merge';if(!sd)return'straight';if(/\bexit\b/i.test(t))return'e'+sd;if(/sharp/.test(s.icon))return'sh'+sd;if(/slight/.test(s.icon))return(/\b(keep|ramp|fork|motorway|highway|freeway)\b/i.test(t)?'k':'s')+sd;return sd}
+const faName=s=>s.icon==='arrive'||!/^[\x20-\x7e]{2,60}$/.test(s.name||'')||s.name===s.text?'':s.name;
+const faTime=t=>{const m=Math.max(1,Math.round(t/60)),a=Object.keys(PX).filter(k=>/^t\d+$/.test(k)).map(k=>+k.slice(1));return m>135?null:'t'+a.reduce((p,c)=>Math.abs(c-m)<Math.abs(p-m)?c:p)};
 
 /* ---------- arrows ---------- */
 const ANG={straight:0,'slight right':38,right:90,'sharp right':138,'slight left':-38,left:-90,'sharp left':-138,uturn:180,none:0};
@@ -348,7 +402,7 @@ function gps(g){if(sim)return;const c=g.coords,ac=Math.max(3,c.accuracy||30),now
  fix(p,s,hv?c.heading:s>2?(Math.atan2(K.v[0],K.v[1])/R+360)%360:null,ac,Math.min(1.2,Math.max(0,(now-tm)/1000)))}
 function fix(p,s,h,ac,lag=0){const now=performance.now()-lag*1000;s=s||0;if(s>2.5)movedAt=Date.now();if(h!=null&&!isNaN(h)&&(s>1.2||!pos))hdg=h;
  const first=!pos;pos=p;spd=s;acc=ac||10;fixAt=now;snapP=null;if(!driving&&s>4){const r=roadAt(p,hdg,Math.min(13,acc+5));if(r){let b=1e9;for(let i=0;i<r.g.length-1;i++){const A=r.g[i],B=r.g[i+1],q=segNear(p,A,B);if(q.d<b){b=q.d;snapP=[A[0]+(B[0]-A[0])*q.t,A[1]+(B[1]-A[1])*q.t]}}}}
- $('gps').textContent=sim?'':'GPS \u00b1'+Math.round(acc*3.28084)+' ft';if(first){show=p.slice();showH=hdg;arriveHome()}
+ $('gps').textContent=sim?'':'GPS \u00b1'+(S.metric?Math.round(acc)+' m':Math.round(acc*3.28084)+' ft');if(first){show=p.slice();showH=hdg;arriveHome()}
  if(!sim)save('last',p);if(route&&driving)track();areaCheck();think()}
 /* the compass points the arrow while parked, until the car has moved */
 function compass(e){let h=e.webkitCompassHeading;if(h==null&&e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null||isNaN(h)||(e.webkitCompassAccuracy>40)||e.webkitCompassAccuracy<0)return;if(sim||spd>.7||Date.now()-movedAt<60000)return;hdg=(hdg+adiff(hdg,h)*.12+360)%360}
@@ -371,7 +425,7 @@ function track(){let s=snap(pos,idx-6,idx+250,prog);if(s.d>60)s=snap(pos);offD=s
  if(route.live&&!sim&&Date.now()-lastCalc>240000)reroute();
  guide()}
 async function reroute(msg){if(busy||!dest||sim)return;busy=true;lastCalc=Date.now();if(msg){off=0;toast(msg)}
- try{const r=await fastest(pos,dest.p,spd>3?hdg:null);if(!driving)return;const old=route,mid=r.coords[Math.floor(r.coords.length/2)];const changed=!msg&&snap(mid).d>90;route=r;idx=0;prog=0;showP=0;said.clear();if(changed){toast('Switched to a faster route');say('Switching to a faster route')}drawRoute();track()}
+ try{const r=await fastest(pos,dest.p,spd>3?hdg:null);if(!driving)return;const old=route,mid=r.coords[Math.floor(r.coords.length/2)];const changed=!msg&&snap(mid).d>90;route=r;idx=0;prog=0;showP=0;said.clear();if(changed){toast('Switched to a faster route');talk('Switching to a faster route',['faster'])}if(msg)talk('New route',['reroute']);drawRoute();track()}
  catch{if(msg)toast('Couldn’t reroute. Trying again shortly.')}finally{busy=false}}
 const tLeft=()=>{const s=route.steps;let a={at:0,t:0},b={at:route.len,t:route.dur};for(const x of s){if(x.at<=prog)a=x;else{b=x;break}}const f=b.at>a.at?(prog-a.at)/(b.at-a.at):0;return Math.max(0,route.dur-(a.t+(b.t-a.t)*Math.min(1,f)))};
 function guide(){const n=route.steps.findIndex(s=>s.at>prog+4);const s=route.steps[n];if(!s)return;const d=s.at-prog,nx=route.steps[n+1];
@@ -379,16 +433,16 @@ function guide(){const n=route.steps.findIndex(s=>s.at>prog+4);const s=route.ste
   const L=$('lanes');L.innerHTML='';if(s.lanes?.length>1)for(const l of s.lanes){const e=document.createElement('span');if(l.valid)e.className='on';e.innerHTML=arrow(l.indications?.[0]||'straight');L.append(e)}
   $('then').innerHTML='';if(nx&&nx.at-s.at<400){$('then').append('Then');$('then').insertAdjacentHTML('beforeend',arrow(nx.icon));$('then').append(nx.name||nx.text)}}
  $('tdist').textContent=fmtD(d);$('lanes').hidden=!($('lanes').children.length&&d<900);$('then').hidden=!($('then').childNodes.length&&d<700);
- const go=(k,t)=>{const id=key+k;if(!said.has(id)){said.add(id);say(t)}};
+ const go=(k,t,...f)=>{const id=key+k;if(!said.has(id)){said.add(id);talk(t,...f)}},A=faStep(s),nm=faName(s),D=()=>faDist(d);
  const now=Math.max(35,spd*5),near=Math.max(180,spd*18);
- if(d<now){go('n',s.icon==='arrive'?'You are arriving at your destination':s.text+(nx&&nx.at-s.at<130&&nx.icon!=='arrive'?', then '+nx.text[0].toLowerCase()+nx.text.slice(1):''));said.add(key+'m');said.add(key+'f')}
- else if(d<near){go('m',s.icon==='arrive'?'Your destination is in '+sayD(d):'In '+sayD(d)+', '+s.text[0].toLowerCase()+s.text.slice(1));said.add(key+'f')}
- else if(spd>20&&d<1700&&d>1100)go('f','In '+sayD(d)+', '+s.text[0].toLowerCase()+s.text.slice(1));
+ if(d<now){go('n',s.icon==='arrive'?'You are arriving at your destination':s.text+(nx&&nx.at-s.at<130&&nx.icon!=='arrive'?', then '+nx.text[0].toLowerCase()+nx.text.slice(1):''),s.icon==='arrive'?['near']:[A,...(nx&&nx.at-s.at<130&&nx.icon!=='arrive'?['then',faStep(nx)]:[])],nm);said.add(key+'m');said.add(key+'f')}
+ else if(d<near){go('m',s.icon==='arrive'?'Your destination is in '+sayD(d):'In '+sayD(d)+', '+s.text[0].toLowerCase()+s.text.slice(1),[D(),A==='arrive'?'near':A],nm);said.add(key+'f')}
+ else if(spd>20&&d<1700&&d>1100)go('f','In '+sayD(d)+', '+s.text[0].toLowerCase()+s.text.slice(1),[D(),A==='arrive'?'near':A],nm);
  $('eta').textContent=clock(tLeft());$('left').textContent=fmtT(tLeft())+', '+fmtD(route.len-prog)+(route.live?', live traffic':'')}
 function drawRoute(){const src=map.getSource('route');if(!src)return;if(!route)return src.setData(empty);const a=at(showP),c=driving?[a.q,...route.coords.slice(a.i+1)]:route.coords;src.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c.length>1?c:[c[0],c[0]]}})}
 function begin(isSim){driving=true;follow=true;idx=0;prog=showP=0;off=0;said.clear();lastCalc=Date.now();$('arrow').dataset.k='';map.getCanvas().blur();chrome();
- if(isSim){sim={p:0,t:performance.now(),back:pos};}else say((route.steps[0]?.text||'Starting route')+'. '+fmtT(route.dur).replace('min','minutes').replace('hr','hours')+' to your destination.');if(pos&&!isSim)track();else guide();drawRoute()}
-function arrived(){say('You have arrived');toast('You’ve arrived');const p=dest.p;stop(true);follow=false;map.flyTo({center:p,zoom:19,pitch:0,duration:2500});chrome()}
+ if(isSim){sim={p:0,t:performance.now(),back:pos};}else talk((route.steps[0]?.text||'Starting route')+'. '+fmtT(route.dur).replace('min','minutes').replace('hr','hours')+' to your destination.',['go',faTime(route.dur)]);if(pos&&!isSim)track();else guide();drawRoute()}
+function arrived(){talk('You have arrived',['arrive']);toast('You’ve arrived');const p=dest.p;stop(true);follow=false;map.flyTo({center:p,zoom:19,pitch:0,duration:2500});chrome()}
 function stop(keep){if(sim){pos=sim.back;show=pos.slice();spd=0;sim=null}driving=false;route=null;dest=null;pin.remove();drawRoute();if(!keep)follow=true;chrome()}
 setInterval(()=>{if(!sim)return;const n=performance.now(),dt=(n-sim.t)/1000;sim.t=n;const a=at(sim.p),here=limitHere;const next=route.steps.find(s=>s.at>sim.p+2),d=next?next.at-sim.p:999;const want=Math.min((here||40)/MPH*1.02,5+d/6);sim.v=(sim.v||4)+Math.max(-4*dt,Math.min(3*dt,want-(sim.v||4)));sim.p+=sim.v*dt;const q=at(sim.p);fix(q.q,sim.v,q.h,4)},500);
 
@@ -436,23 +490,24 @@ function think(){if(!pos)return;const r=roadAt(pos,hdg);limitHere=(driving&&rout
  if(over)miss*=.75;score=Math.round((1-miss)*100);blips=L;topHaz=L.top;
  const sc=$('score');sc.textContent=score;sc.style.color=score>=70?'#ff6a50':score>=40?'#ffc21a':'#fffaf1';
  const A=$('alert');if(topHaz&&topHaz.p>.22){A.hidden=false;A.classList.toggle('hot',score>=70);A.children[0].textContent=topHaz.h.t;A.children[1].textContent=topHaz.m<40?'here':fmtD(topHaz.m);
-  const id=topHaz.h.k+topHaz.h.p.map(x=>x.toFixed(3));if(topHaz.p>.45&&!warned.has(id)&&spd>3){warned.add(id);setTimeout(()=>warned.delete(id),240000);if(!window.speechSynthesis?.speaking)say(topHaz.h.t.replace(/^\d+ (\w+) stops logged here/,'$1 stops are common ahead').replace(/ camera.*/,' camera ahead').replace('You saw a cop here','You marked a cop ahead').replace('Cop you just marked','Cop ahead'))}}else A.hidden=true}
+  const id=topHaz.h.k+topHaz.h.p.map(x=>x.toFixed(3));if(topHaz.p>.45&&!warned.has(id)&&spd>3){warned.add(id);setTimeout(()=>warned.delete(id),240000);if(!window.speechSynthesis?.speaking&&!faTalking())talk(topHaz.h.t.replace(/^\d+ (\w+) stops logged here/,'$1 stops are common ahead').replace(/ camera.*/,' camera ahead').replace('You saw a cop here','You marked a cop ahead').replace('Cop you just marked','Cop ahead'),[({cam:'cam',stop:'trap',hide:'turn',drop:'drop'})[topHaz.h.k]||(Date.now()-topHaz.h.when<2700000?'police':'seen')])}}else A.hidden=true}
 let nextBeep=0;setInterval(()=>{const n=performance.now();if(S.beep&&score>=40&&spd>2.2&&n>nextBeep&&!$('dash').hidden){beep(score>=70?1450:1050);nextBeep=n+Math.max(150,1500-(score-40)*22)}},50);
 
 /* ---------- radar scope ---------- */
 const cx=$('scope').getContext('2d');
-function scope(t){const c=cx,Z=276,o=138;c.clearRect(0,0,Z,Z);c.save();c.beginPath();c.arc(o,o,134,0,7);c.clip();c.fillStyle=score>=70?'#5a140a':score>=40?'#4a3705':'#0b3a25';c.fillRect(0,0,Z,Z);
+function scope(t){const c=cx,Z=276,o=138;c.clearRect(0,0,Z,Z);c.save();c.beginPath();c.arc(o,o,134,0,7);c.clip();c.fillStyle=score>=70?'#5a140a':score>=40?'#4a3705':S.glow?'#4a0a30':'#0b3a25';c.fillRect(0,0,Z,Z);
  const a=t/900;if(c.createConicGradient){const g=c.createConicGradient(a,o,o);g.addColorStop(0,'#ffffff00');g.addColorStop(.75,'#ffffff00');g.addColorStop(1,'#ffffff66');c.fillStyle=g;c.fillRect(0,0,Z,Z)}
  c.strokeStyle='#ffffff55';c.lineWidth=2;for(const r of[48,92])c.beginPath(),c.arc(o,o,r,0,7),c.stroke();
  for(const b of blips){const r=Math.min(1,Math.sqrt(b.d/1600))*122,x=o+Math.sin(b.b*R)*r,y=o-Math.cos(b.b*R)*r;c.fillStyle=b.k==='cam'?'#ffc21a':b.k==='log'?'#ff2e9a':b.k==='stop'?'#ff6a50':'#fff';c.beginPath();c.arc(x,y,b.k==='hide'||b.k==='drop'?6:10,0,7);c.fill()}
- c.restore();c.strokeStyle='#fffaf1';c.lineWidth=5;c.beginPath();c.arc(o,o,134,0,7);c.stroke()}
+ c.restore();c.strokeStyle=S.glow?'#ff2e9a':'#fffaf1';c.lineWidth=S.glow?8:5;c.beginPath();c.arc(o,o,134,0,7);c.stroke()}
 
 /* ---------- frame loop: glides between GPS fixes ---------- */
-let baseZ=18.5,lastAcc=0,touching=false,lastTouch=0,last=0,camZ=17,lastLine=0,lastScope=0;
+let lastGlow=0,baseZ=18.5,lastAcc=0,touching=false,lastTouch=0,last=0,camZ=17,lastLine=0,lastScope=0;
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000);last=t;if(t-lastScope>66&&!$('dash').hidden){lastScope=t;scope(t)}if(!pos||!show)return;
  const age=(performance.now()-fixAt)/1000;let target,th;
  if(driving&&route&&off===0&&offD<Math.max(14,acc*1.2)){const want=prog+spd*Math.min(8,age);showP=Math.abs(want-showP)>80?want:showP+(want-showP)*Math.min(1,dt*4);const q=at(showP);target=q.q;th=at(Math.min(route.len,showP+8)).h;show=target.slice();if(t-lastLine>900){lastLine=t;drawRoute()}}
  else{target=move(snapP||pos,hdg,spd*Math.min(2,age));th=hdg;const k=Math.min(1,dt*5);show[0]+=(target[0]-show[0])*k;show[1]+=(target[1]-show[1])*k}
+ if(S.glow&&route&&t-lastGlow>120&&map.getLayer('rglow')){lastGlow=t;map.setPaintProperty('rglow','line-opacity',.55+.22*Math.sin(t/420))}
  if(t-lastAcc>400){lastAcc=t;const r=Math.min(acc,150);map.getSource('acc')?.setData(sim||acc<14?empty:{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[Array.from({length:49},(_,i)=>move(show,i*7.5,r))]}})}
  showH=(showH+adiff(showH,th)*Math.min(1,dt*4)+360)%360;me.setLngLat(show).setRotation(showH);
  if(follow&&!touching&&!$('top').hidden){let z=spd>27?16.7:spd>16?17.4:spd>7?18:18.5,pt=S.flat?0:58;if(driving){const s=route.steps.find(s=>s.at>prog+4);if(s&&s.at-prog<Math.max(110,spd*9)){z=19;pt=S.flat?0:44}}
@@ -463,18 +518,21 @@ requestAnimationFrame(frame);
 /* ---------- search ---------- */
 let sT,sN=0;
 const row=(b,s,fn)=>{const e=document.createElement('button');e.type='button';const x=document.createElement('b'),y=document.createElement('small');x.textContent=b;y.textContent=s;e.append(x,y);e.onclick=fn;return e};
-function showList(items,msg){const L=$('list');L.innerHTML='';items.forEach(i=>L.append(row(i.n,i.a,()=>pick(i))));if(msg){const p=document.createElement('p');p.textContent=msg;L.append(p)}L.hidden=!L.children.length}
+const CHIPS=[['Gas','gas station'],['Food','restaurant'],['Coffee','coffee'],['Groceries','grocery store'],['Pharmacy','pharmacy'],['Hospital','hospital'],['Persian food','Persian restaurant'],['Airport','airport']];
+const FAQ=[[/دالس/,'Dulles International Airport'],[/ریگان/,'Reagan National Airport'],[/بنزین/,'gas station'],[/داروخانه/,'pharmacy'],[/بیمارستان|اورژانس/,'hospital'],[/درمانگاه|دکتر/,'urgent care'],[/(سوپر|مغازه|فروشگاه).*ایرانی/,'Persian grocery'],[/کباب|ایرانی/,'Persian restaurant'],[/سوپر|خرید|میوه/,'grocery store'],[/رستوران|غذا/,'restaurant'],[/قهوه|کافه|چای/,'coffee'],[/نان|شیرینی/,'bakery'],[/فرودگاه/,'airport'],[/بانک|خودپرداز/,'bank'],[/مسجد/,'mosque'],[/پارکینگ/,'parking'],[/پارک/,'park'],[/پست/,'post office'],[/مدرسه/,'school'],[/کتابخانه/,'library'],[/هتل/,'hotel']];
+const unFa=q=>{q=q.replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/ي/g,'ی').replace(/ك/g,'ک');const f=FAQ.find(([k])=>k.test(q));return f?f[1]:q};
+function showList(items,msg,chips){const L=$('list');L.innerHTML='';if(chips){const c=document.createElement('div');c.id='chips';CHIPS.forEach(([n,q])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>search(q,true,true);c.append(b)});L.append(c)}if(pos)items=items.map(i=>({...i,a:fmtD(dist(pos,i.p))+(i.a?' · '+i.a:''),o:i}));items.forEach(i=>L.append(row(i.n,i.a,()=>pick(i.o||i))));if(msg){const p=document.createElement('p');p.textContent=msg;L.append(p)}L.hidden=!L.children.length}
 const near=pos=>pos||map.getCenter().toArray();
 async function sTom(q){const c=near(pos),e=encodeURIComponent,tail='&typeahead=true&limit=7&language=en-US',j=await get(TT==='orbis'?`https://api.tomtom.com/maps/orbis/places/search/${e(q)}.json?apiVersion=1&key=${e(KEY)}&geobias=point:${c[1]},${c[0]}`+tail:`https://api.tomtom.com/search/2/search/${e(q)}.json?key=${e(KEY)}&lat=${c[1]}&lon=${c[0]}`+tail);return j.results.map(r=>({n:r.poi?.name||r.address.freeformAddress,a:r.poi?r.address.freeformAddress:r.address.municipality||'',p:r.entryPoints?.[0]?[r.entryPoints[0].position.lon,r.entryPoints[0].position.lat]:[r.position.lon,r.position.lat]}))}
 async function sPho(q){const c=near(pos),j=await get(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${c[1].toFixed(4)}&lon=${c[0].toFixed(4)}&limit=8&lang=en`);return j.features.map(f=>{const p=f.properties,s=[p.housenumber,p.street].filter(Boolean).join(' ');return{n:p.name||s||p.city||'Unnamed place',a:[p.name?s:'',p.city||p.county,p.state].filter(Boolean).join(', '),p:f.geometry.coordinates}})}
 function sCen(q){return new Promise((ok,no)=>{const cb='cen'+Math.random().toString(36).slice(2),s=document.createElement('script'),t=setTimeout(()=>end(no),9000);const end=(f,v)=>{clearTimeout(t);s.remove();window[cb]=()=>{};f(v)};window[cb]=j=>end(ok,(j.result?.addressMatches||[]).map(m=>{const a=m.matchedAddress.split(', ');return{n:a[0],a:a.slice(1).join(', '),p:[m.coordinates.x,m.coordinates.y],sure:1}}));s.onerror=()=>end(no);s.src=`https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=jsonp&callback=${cb}&address=${encodeURIComponent(q)}`;document.head.append(s)})}
-async function search(q,goNow){const n=++sN;q=q.trim();if(q.length<3)return showList(q?[]:RECENT);
+async function search(q,goNow,cat){const n=++sN;q=q.trim();if(q.length<3)return showList(q?[]:RECENT,'',!q);const q0=q;q=unFa(q);cat=cat||q!==q0;
  const jobs=[KEY?sTom(q).catch(()=>sPho(q)):sPho(q)];if(/^\d+\s+\S+/.test(q)&&(goNow||q.length>9)&&!KEY)jobs.push(sCen(q));
  const r=await Promise.allSettled(jobs);if(n!==sN)return;stat('find',r[0].status==='fulfilled',r[0].status==='fulfilled'?'Live':'Not loading');
- let out=r.filter(x=>x.status==='fulfilled').flatMap(x=>x.value).sort((a,b)=>(b.sure||0)-(a.sure||0));out=out.filter((x,i)=>out.findIndex(y=>y.n.toLowerCase()===x.n.toLowerCase()&&dist(x.p,y.p)<150)===i).slice(0,8);
+ let out=r.filter(x=>x.status==='fulfilled').flatMap(x=>x.value).sort((a,b)=>(b.sure||0)-(a.sure||0));out=out.filter((x,i)=>out.findIndex(y=>y.n.toLowerCase()===x.n.toLowerCase()&&dist(x.p,y.p)<150)===i);if(cat&&pos)out.sort((a,b)=>dist(pos,a.p)-dist(pos,b.p));out=out.slice(0,8);
  showList(out,out.length?'':r.some(x=>x.status==='fulfilled')?'Nothing found. For an address, include the town and state.':'Search isn’t responding. Check your connection.');return out}
 $('q').oninput=e=>{clearTimeout(sT);sT=setTimeout(()=>search(e.target.value),450)};
-$('q').onfocus=()=>{if(!$('q').value)showList(RECENT)};
+$('q').onfocus=()=>{if(!$('q').value)showList(RECENT,'',true)};
 $('find').onsubmit=e=>{e.preventDefault();clearTimeout(sT);search($('q').value,true);$('q').blur()};
 async function pick(i){$('list').hidden=true;$('q').blur();$('q').value='';sN++;if(!pos)return toast('Still waiting for your GPS location');dest=i;RECENT=[{n:i.n,a:i.a,p:i.p},...RECENT.filter(r=>r.n!==i.n||dist(r.p,i.p)>50)].slice(0,8);save('recent',RECENT);
  pin.setLngLat(i.p).addTo(map);calc()}
@@ -488,7 +546,7 @@ $('toll').onclick=e=>{const b=e.target.closest('button');if(!b||(b.dataset.t==='
 function overview(){map.stop();map.setPadding({top:0,bottom:0,left:0,right:0});const b=new maplibregl.LngLatBounds();route.coords.forEach(c=>b.extend(c));const c=$('dash').offsetHeight;map.fitBounds(b,{padding:{top:110,bottom:c+30,left:40,right:70},pitch:0,bearing:0,duration:1200})}
 
 /* ---------- voice input ---------- */
-$('mic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return toast('Voice isn’t supported in this browser');audio();const r=new SR;r.lang='en-US';toast('Say a place, or “cop”');r.onresult=e=>{const t=e.results[0][0].transcript;if(/^\W*(cops?|police|speed trap)\W*$/i.test(t))mark();else{$('q').value=t;search(t,true)}};r.onerror=()=>toast('Didn’t catch that');try{r.start()}catch{}};
+$('mic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return toast('Voice isn’t supported in this browser');audio();const r=new SR;r.lang=S.lang==='fa'?'fa-IR':'en-US';toast('Say a place, or “cop”');r.onresult=e=>{const t=e.results[0][0].transcript;if(/^\W*(cops?|police|speed trap)\W*$/i.test(t)||/پلیس/.test(t))mark();else{$('q').value=t;search(t,true)}};r.onerror=()=>toast('Didn’t catch that');try{r.start()}catch{}};
 
 /* ---------- police log ---------- */
 function mark(){if(!pos)return toast('Waiting for GPS');if(sim)return toast('Marking is off during a preview');const m={p:pos.map(v=>+v.toFixed(6)),t:Date.now(),h:Math.round(hdg)};LOG.push(m);save('log',LOG);drawHaz();think();beep(900,60);toast('Cop marked',()=>{LOG=LOG.filter(x=>x!==m);save('log',LOG);drawHaz();think();toast('Removed')})}
@@ -496,6 +554,46 @@ $('cop').onclick=mark;
 function drawLog(){const L=$('log');L.innerHTML='';if(!LOG.length){L.textContent='Nothing yet. Tap “Cop here” when you pass one, and the app will warn you at that spot and hour next time.';return}
  const p=document.createElement('p');p.style.margin='0';p.textContent=LOG.length+' marked. Newest first.';L.append(p);[...LOG].reverse().slice(0,30).forEach(l=>{const d=document.createElement('div');d.className='src';d.style.alignItems='center';const b=document.createElement('span');b.textContent=new Date(l.t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});const x=document.createElement('button');x.className='btn';x.textContent='Delete';x.onclick=()=>{LOG=LOG.filter(y=>y!==l);save('log',LOG);drawLog();drawHaz()};d.append(b,x);L.append(d)})}
 function drawSrc(){const L=$('srcs');L.innerHTML='';for(const k in SRC){const d=document.createElement('div');d.className='src';const b=document.createElement('b'),i=document.createElement('i'),s=STAT[k];b.textContent=SRC[k];i.textContent=s?s.msg:'Not checked yet';i.className=s?(s.ok?'ok':'bad'):'';d.append(b,i);L.append(d)}}
+
+/* ---------- Farsi screen: text is written once in English above and translated here as it appears ---------- */
+const FA={"Salar’s GPS":"جی‌پی‌اس سالار","Satellite navigation with the fastest route and a warning before risky spots.":"مسیریاب ماهواره‌ای با سریع‌ترین مسیر و هشدار قبل از نقاط حساس.","Allow location when your phone asks. Set your destination before you drive.":"وقتی گوشی اجازهٔ موقعیت مکانی خواست، قبول کنید. مقصد را قبل از حرکت وارد کنید.","Start":"شروع","Loading map":"در حال بارگذاری نقشه","Where to?":"کجا می‌روید؟",
+"Then":"سپس","See it":"دیدن محل","Preview":"پیش‌نمایش","Tolls OK":"با عوارض","No tolls":"بدون عوارض","End":"پایان","Undo":"لغو","Cop here":"پلیس اینجاست","mph":"مایل در ساعت","Finding GPS":"در حال پیدا کردن موقعیت","Weak GPS":"جی‌پی‌اس ضعیف","Preview drive":"پیش‌نمایش مسیر","Location blocked":"موقعیت مکانی بسته است","Searching for GPS":"در جستجوی جی‌پی‌اس","here":"همین‌جا","Destination":"مقصد",
+"Gas":"پمپ بنزین","Food":"رستوران","Coffee":"قهوه","Groceries":"سوپرمارکت","Pharmacy":"داروخانه","Hospital":"بیمارستان","Persian food":"غذای ایرانی","Airport":"فرودگاه","Dropped pin":"نقطهٔ انتخاب‌شده",
+"Calculating":"در حال محاسبه","Comparing every road between here and there":"در حال بررسی همهٔ راه‌ها تا مقصد","No route found":"مسیری پیدا نشد","The routing service didn’t answer or no road connects these points. Try again in a moment.":"سرویس مسیریابی جواب نداد یا راهی بین این دو نقطه نیست. کمی بعد دوباره امتحان کنید.",
+"Still waiting for your GPS location":"هنوز موقعیت شما پیدا نشده است","Nothing found. For an address, include the town and state.":"چیزی پیدا نشد. برای آدرس، نام شهر و ایالت را هم به انگلیسی بنویسید.","Search isn’t responding. Check your connection.":"جستجو جواب نمی‌دهد. اینترنت را بررسی کنید.",
+"Speed camera":"دوربین کنترل سرعت","Median turnaround":"محل احتمالی توقف پلیس","Cop you just marked":"پلیسی که همین الان ثبت کردید","You saw a cop here":"قبلاً اینجا پلیس دیده‌اید",
+"Rerouting":"در حال پیدا کردن مسیر جدید","Switched to a faster route":"مسیر سریع‌تری انتخاب شد","Couldn’t reroute. Trying again shortly.":"مسیر جدید پیدا نشد. دوباره امتحان می‌کنیم.","You’ve arrived":"به مقصد رسیدید","Cop marked":"محل پلیس ثبت شد","Removed":"حذف شد","Marking is off during a preview":"در پیش‌نمایش نمی‌شود پلیس ثبت کرد","Waiting for GPS":"منتظر جی‌پی‌اس",
+"Sound on":"صدا روشن شد","Sound off":"صدا قطع شد","3D buildings on":"ساختمان‌های سه‌بعدی روشن شد","3D buildings off":"ساختمان‌های سه‌بعدی خاموش شد","Voice isn’t supported in this browser":"این مرورگر ورودی صوتی ندارد","Say a place, or “cop”":"نام محل را بگویید، یا بگویید «پلیس»","Didn’t catch that":"متوجه نشدم","This browser has no GPS access":"این مرورگر به جی‌پی‌اس دسترسی ندارد",
+"Location is blocked. Allow it for this site in your browser settings, then reload.":"دسترسی به موقعیت بسته است. در تنظیمات مرورگر اجازه بدهید و صفحه را دوباره باز کنید.","GPS is only approximate. Turn on Precise Location for this browser.":"موقعیت شما دقیق نیست. گزینهٔ Precise Location را برای مرورگر روشن کنید.",
+"Settings":"تنظیمات","Language":"زبان","Screen":"زبان صفحه","GPS voice":"زبان صدای راهنما","Farsi speaker":"گویندهٔ فارسی","Recorded Iranian voice":"صدای ضبط‌شدهٔ ایرانی","Distances in":"واحد مسافت","Miles and feet":"مایل و فوت","Kilometers and meters":"کیلومتر و متر","Talk even in silent mode":"پخش صدا در حالت سکوت","May pause your music":"ممکن است موسیقی را متوقف کند",
+"Live traffic":"ترافیک زنده","Without a key, the fastest route uses normal road speeds. Add a free TomTom key and every route counts current traffic, rechecks while you drive, and switches if something faster opens up.":"بدون کلید، مسیر با سرعت معمول جاده‌ها حساب می‌شود. با کلید رایگان TomTom، ترافیک همین لحظه هم حساب می‌شود و اگر راه سریع‌تری باز شود، مسیر عوض می‌شود.","Get a key":"گرفتن کلید","Save":"ذخیره","Saved only in this browser.":"فقط در همین مرورگر ذخیره می‌شود.","Checking key":"در حال بررسی کلید","Working. Live traffic is on.":"درست است. ترافیک زنده روشن شد.","Key removed.":"کلید حذف شد.",
+"Driving":"رانندگی","Voice directions":"راهنمای صوتی","Threat beeps":"بوق هشدار","Faster beeps mean higher risk ahead":"بوق تندتر یعنی خطر بیشتر در جلو","No toll roads":"بدون جادهٔ عوارضی","Off gives the absolute fastest route, tolls included":"اگر خاموش باشد، سریع‌ترین مسیر حتی با عوارض انتخاب می‌شود","Warn me when I'm over by":"هشدار وقتی از سرعت مجاز بیشتر شد","1 mph":"۱ مایل","5 mph":"۵ مایل","8 mph":"۸ مایل","10 mph":"۱۰ مایل",
+"Map":"نقشه","Street and place names":"نام خیابان‌ها و محل‌ها","Off leaves pure satellite":"اگر خاموش باشد، فقط تصویر ماهواره‌ای می‌ماند","Sharpest satellite":"واضح‌ترین تصویر","Uses more mobile data":"اینترنت بیشتری مصرف می‌کند","Pink glow":"درخشش صورتی","Dim the map at night":"کم کردن نور نقشه در شب","Want sharper photos? A free Mapbox token switches the map to Mapbox aerial imagery. Choose “Start without a credit card” when you sign up.":"برای عکس‌های واضح‌تر، می‌توانید یک توکن رایگان Mapbox بگیرید. هنگام ثبت‌نام، گزینهٔ «Start without a credit card» را انتخاب کنید.","Get a token":"گرفتن توکن","Working. Mapbox photos are on.":"درست است. عکس‌های Mapbox روشن شد.","That token didn’t work.":"این توکن کار نکرد.","Using the standard photos.":"عکس‌های معمولی استفاده می‌شود.",
+"My police log":"محل‌های پلیس که ثبت کرده‌ام","Nothing yet. Tap “Cop here” when you pass one, and the app will warn you at that spot and hour next time.":"هنوز چیزی ثبت نشده. وقتی پلیس دیدید، «پلیس اینجاست» را بزنید تا دفعهٔ بعد در همان محل و ساعت هشدار بدهد.","Delete":"حذف","What the threat score knows":"امتیاز خطر از کجا می‌آید","It shows the odds from the sources below. It can't sense a radar gun, so a low score doesn't mean the road is clear.":"این عدد احتمال خطر را از منابع زیر حساب می‌کند. رادار پلیس را حس نمی‌کند، پس عدد پایین یعنی «خطر کمتر»، نه «بدون پلیس».",
+"Satellite images":"تصاویر ماهواره‌ای","Street names":"نام خیابان‌ها","Fastest route":"سریع‌ترین مسیر","Place search":"جستجوی محل","Speed limits":"سرعت مجاز","Speed cameras (open map)":"دوربین‌های سرعت","DC camera list (official)":"دوربین‌های رسمی واشنگتن","Radar and laser stops, Montgomery County MD":"کنترل سرعت با رادار، مونتگمری مریلند","Live":"فعال","Live, extra detail here":"فعال، با جزئیات بیشتر","Not checked yet":"هنوز بررسی نشده","Not loading":"باز نمی‌شود","Tiles not loading":"باز نمی‌شود","Busy, retrying":"شلوغ است، دوباره امتحان می‌شود","No live traffic":"بدون ترافیک زنده","Covers DC only":"فقط واشنگتن","Covers Montgomery County only":"فقط مونتگمری",
+"live traffic":"با ترافیک زنده","Fastest route with traffic right now":"سریع‌ترین مسیر با ترافیک همین لحظه","Fastest route at normal road speeds. No live traffic.":"سریع‌ترین مسیر با سرعت معمول جاده‌ها، بدون ترافیک زنده.","This one may still include a toll.":"شاید این مسیر هم عوارض داشته باشد.","Includes a toll.":"این مسیر عوارض دارد."};
+const fd=t=>String(t).replace(/\d/g,c=>'۰۱۲۳۴۵۶۷۸۹'[c]).replace(/(?<=[۰-۹])\.(?=[۰-۹])/g,'٫');
+const UN={ft:'فوت',mi:'مایل',m:'متر',km:'کیلومتر'};
+function tr(t){const k=t.trim().replace(/\s+/g,' ');if(!k)return t;if(FA[k])return t.replace(t.trim(),FA[k]);let m;
+ if(m=k.match(/^([\d.]+) (ft|mi|m|km)$/))return fd(m[1])+' '+UN[m[2]];
+ if(m=k.match(/^GPS ±(\d+) (ft|m)$/))return'دقت '+fd(m[1])+' '+UN[m[2]];
+ if(m=k.match(/^(\d+) min$/))return fd(m[1])+' دقیقه';if(m=k.match(/^(\d+) hr (\d+) min$/))return fd(m[1])+' ساعت و '+fd(m[2])+' دقیقه';
+ if(m=k.match(/^(\d+:\d+)\s?(AM|PM)$/i))return fd(m[1])+(/a/i.test(m[2])?' صبح':+m[1].split(':')[0]%12<8&&+m[1].split(':')[0]%12>0?' عصر':m[1].startsWith('12')?' ظهر':' شب');
+ if(m=k.match(/^Speed camera (\d+)$/))return'دوربین کنترل سرعت '+m[1];if(m=k.match(/^(.+) camera(?: (\d+))?$/))return(/red/i.test(m[1])?'دوربین چراغ قرمز':/stop/i.test(m[1])?'دوربین تابلوی ایست':/speed/i.test(m[1])?'دوربین کنترل سرعت':'دوربین راهنمایی')+(m[2]?' '+m[2]:'');
+ if(m=k.match(/^(\d+) (laser|radar) stops logged here$/))return fd(m[1])+' بار کنترل سرعت در این محل';if(m=k.match(/^Limit drops to (\d+)$/))return'سرعت مجاز '+m[1]+' می‌شود';
+ if(m=k.match(/^(\d+) (roads nearby|nearby|cameras|stops? nearby)$/))return fd(m[1])+(m[2][0]==='r'?' خیابان در اطراف':' مورد در اطراف');if(m=k.match(/^(\d+) marked\. Newest first\.$/))return fd(m[1])+' مورد ثبت شده';
+ if(m=k.match(/^iPhone voice \((.+)\)$/))return'صدای آیفون ('+m[1]+')';if(m=k.match(/^That key didn’t work/))return'این کلید کار نکرد. دوباره بررسی کنید.';
+ if(m=k.match(/^([\d.]+ (?:ft|mi|m|km)) · (.+)$/))return tr(m[1])+' · '+m[2];if(m=k.match(/^([^·]*min) · ([\d.]+ \w+)$/))return tr(m[1])+' · '+tr(m[2]);
+ if(/^\d.*min, [\d.]+ \w+/.test(k))return k.split(', ').map(tr).join('، ');
+ if(/^Fastest route (with|at)/.test(k)){let o=/^Fastest route with/.test(k)?FA["Fastest route with traffic right now"]:FA["Fastest route at normal road speeds. No live traffic."];if(m=k.match(/includes (.+?) of delay/))o+='، با '+tr(m[1])+' تأخیر';if(!/\.$/.test(o))o+='.';for(const x of["This one may still include a toll.","Includes a toll."])if(k.includes(x))o+=' '+FA[x];if(m=k.match(/Arrive (.+?)\.?$/))o+=' رسیدن: '+tr(m[1])+'.';return o}
+ return t}
+const ORI=new WeakMap,ROOTS=['top','dash','toast','sheet','intro'];
+const KEEP=e=>e?.closest?.('#tname,#cname,#caddr,#limit,#mph,#score,.seg,script,style')&&!['Destination','Dropped pin'].includes(e.textContent);
+function trNode(n){const v=n.data,o=ORI.get(n);if(S.lang==='fa'&&KEEP(n.parentElement))return;if(S.lang==='fa'){if(o&&o.fa===v)return;const f=tr(v);if(f!==v){ORI.set(n,{en:v,fa:f});n.data=f}}else if(o&&o.fa===v){ORI.delete(n);n.data=o.en}}
+function trAll(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())trNode(n)}
+new MutationObserver(L=>{if(S.lang!=='fa')return;for(const m of L){if(m.type==='characterData')trNode(m.target);else m.addedNodes.forEach(n=>n.nodeType===3?trNode(n):n.nodeType===1&&trAll(n))}}).observe(document.body,{subtree:true,childList:true,characterData:true});
+function paintLang(){const fa=S.lang==='fa';document.documentElement.lang=S.lang;document.body.classList.toggle('fa',fa);document.title=fa?FA["Salar’s GPS"]:'Salar’s GPS';ROOTS.forEach(i=>trAll($(i)));$('q').placeholder=fa?FA["Where to?"]:'Where to?';for(const[id,k]of[['lang0','lang'],['lang1','lang'],['lang2','vlang']])$(id).querySelectorAll('button').forEach(b=>{const on=b.dataset.l===S[k];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('s_loud').checked=S.loud}
+async function setLang(l,id){const v=id!=='lang1',scr=id!=='lang2';if(scr)S.lang=l;if(v){S.vlang=l;S.loud=l==='fa'}save('set',S);paintLang();if(ready)applyMap();loud();if(v&&l==='fa'){await loadFa();sayFa(['hello'])}}
 
 /* ---------- interface state ---------- */
 let tT;function toast(m,undo){const T=$('toast');T.hidden=false;T.firstElementChild.textContent=m;const b=T.lastElementChild;b.hidden=!undo;b.onclick=()=>{undo()};clearTimeout(tT);tT=setTimeout(()=>T.hidden=true,undo?6000:3200)}
@@ -518,12 +616,16 @@ $('go').onclick=()=>{audio();begin(false)};$('demo').onclick=()=>{audio();begin(
 $('peek').onclick=()=>map.flyTo({center:dest.p,zoom:18.7,pitch:0,duration:1800,padding:{top:0,bottom:$('dash').offsetHeight,left:0,right:0}});
 $('cx').onclick=()=>stop();$('end').onclick=()=>stop();
 $('gear').onclick=()=>{$('sheet').hidden=false;$('key').value=KEY;$('mbx').value=MBX;drawLog();drawSrc()};$('shut').onclick=()=>$('sheet').hidden=true;
-for(const k of['voice','beep','tolls','labels','hd','night']){const e=$('s_'+k);e.checked=S[k];e.onchange=()=>{S[k]=e.checked;save('set',S);if(k==='hd')resat();applyMap();if(k==='tolls'){if(driving)reroute('Rerouting');else if(dest)calc()}}}
+for(const k of['voice','beep','tolls','labels','hd','night','loud','glow']){const e=$('s_'+k);e.checked=S[k];e.onchange=()=>{S[k]=e.checked;save('set',S);if(k==='hd')resat();loud();applyMap();if(k==='tolls'){if(driving)reroute('Rerouting');else if(dest)calc()}}}
 $('s_over').value=S.over;$('s_over').onchange=e=>{S.over=+e.target.value;save('set',S)};
 $('ksave').onclick=async()=>{const k=$('key').value.trim(),old=KEY;if(!k){KEY='';save('key','');traffic();$('kmsg').textContent='Key removed.';return}$('kmsg').textContent='Checking key';KEY=k;try{const c=near(pos);await tomtom(c,move(c,90,3000));save('key',k);traffic();$('kmsg').textContent='Working. Live traffic is on.'}catch(e){KEY=old;$('kmsg').textContent='That key didn’t work ('+e.message+'). Check it and try again.'}};
 $('msave').onclick=async()=>{const k=$('mbx').value.trim();if(!k){MBX='';save('mbx','');resat();$('mmsg').textContent='Using the standard photos.';return}try{const r=await fetch('https://api.mapbox.com/v4/mapbox.satellite/1/0/0@2x.jpg90?access_token='+encodeURIComponent(k));if(!r.ok)throw 0;MBX=k;save('mbx',k);resat();$('mmsg').textContent='Working. Mapbox photos are on.'}catch{$('mmsg').textContent='That token didn’t work.'}};
-$('start').onclick=()=>{startCompass();audio();if(window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(''));$('intro').hidden=true;document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');document.querySelector('.maplibregl-ctrl-attrib')?.removeAttribute('open');chrome();startGps()};
+for(const id of['lang0','lang1','lang2'])$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;audio();setLang(b.dataset.l,id)};
+$('s_metric').value=S.metric?'1':'';$('s_metric').onchange=e=>{S.metric=!!e.target.value;save('set',S)};$('s_fav').onchange=e=>{S.fav=e.target.value;save('set',S);if(S.vlang==='fa')sayFa(['hello'])};
+const favs=()=>{if(phoneFa()&&!$('s_fav').querySelector('[value=phone]')){const o=document.createElement('option');o.value='phone';o.textContent='iPhone voice ('+phoneFa().name+')';$('s_fav').append(o)}$('s_fav').value=S.fav};favs();if(window.speechSynthesis)speechSynthesis.onvoiceschanged=favs;
+$('start').onclick=()=>{startCompass();audio();loud();if(S.vlang==='fa')loadFa();if(window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(''));$('intro').hidden=true;document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');document.querySelector('.maplibregl-ctrl-attrib')?.removeAttribute('open');chrome();startGps()};
 setInterval(()=>ready&&night(),600000);
+document.body.classList.toggle('glow',S.glow);paintLang();
 let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&ready){const c=map.getCenter();map.jumpTo({center:[c.lng+.12,c.lat]})}},33);
 </script>
 </body>
