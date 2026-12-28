@@ -303,7 +303,9 @@ body:not(.fa) .faonly{display:none}
 const $=i=>document.getElementById(i), MI=1609.344, MPH=2.236936;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('be_'+k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem('be_'+k,JSON.stringify(v))}catch{}};
-const S=Object.assign({voice:true,beep:true,tolls:false,over:5,labels:true,hd:true,night:true,b3d:false,flat:false,mute:false,zoom:0,lang:'en',vlang:'en',metric:false,fav:'rec',loud:false,glow:true,gold:false,who:'',mecar:true,focus:true,easy:false,flow:false,replay:true},load('set',{}));
+/* the look for someone opening the app for the first time. Anyone with saved settings keeps their own */
+const FIRST=load('set',null)?{}:{theme:'bold',car:'sport'};
+const S=Object.assign({voice:true,beep:true,tolls:false,over:5,labels:true,hd:true,night:true,b3d:false,flat:false,mute:false,zoom:0,lang:'en',vlang:'en',metric:false,fav:'rec',loud:false,glow:true,gold:false,who:'',mecar:true,focus:true,easy:false,flow:false,replay:true},FIRST,load('set',{}));
 {const q=new URLSearchParams(location.search).get('lang');if(q==='fa'||q==='en'){S.lang=S.vlang=q;if(q==='fa'){S.loud=true;if(!S.dad){S.dad=1;S.gold=true;S.who='بابا جان';if(S.whos)S.whos.fa='بابا جان'}}save('set',S)}if(!S.t2){S.t2=1;S.tolls=true;save('set',S)}}
 S.vlang=S.lang;if(!S.sep){S.sep=1;const fa=/[\u0600-\u06ff]/.test(S.who);S.whos={en:fa?'':S.who,fa:fa?S.who:''};if(load('photo','')){save(fa||S.dad?'photo_fa':'photo_en',load('photo',''));save('photo','')}save('set',S)}
 let PHOTO=load('photo_'+S.lang,''),noToll=S.tolls;S.who=S.whos[S.lang]||'';
@@ -872,7 +874,7 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="find.js?v=1"></script>
 <script src="leave.js?v=1"></script>
 <script src="replay.js?v=1"></script>
-<script src="share.js?v=2"></script>
+<script src="share.js?v=3"></script>
 <script src="police.js?v=1"></script>
 </body>
 </html>
