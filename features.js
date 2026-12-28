@@ -97,7 +97,7 @@ function ahead(p,max,reach,cone){const d=dist(pos,p);if(d>max)return null;if(dri
 function closest(L,...a){let b=null;for(const p of L){const m=ahead(p,...a);if(m!=null&&(!b||m<b.m))b={p,m}}return b}
 const once=p=>{const k=p.map(v=>v.toFixed(3)).join(),t=told.get(k);if(t&&Date.now()-t<600000)return false;told.set(k,Date.now());return true};
 /* no recorded Farsi clips exist for these, so Farsi gets a soft chime and the words on screen */
-const tell=t=>{if(S.vlang==='fa'){if(S.voice)beep(760,140,.12);return}if(!window.speechSynthesis?.speaking)say(t)};
+const tell=t=>{if(S.vlang==='fa'){if(S.voice)beep(760,140,.12);return}if(!window.speechSynthesis?.speaking&&!faTalking())say(t)};
 function extras(now){if(!pos||!now&&performance.now()-extraAt<450)return;extraAt=performance.now();loadPlates();loadDeer();
  const E=$('extra'),show1=(k,t,m)=>{E.hidden=false;E.className=k;if(E.children[0].dataset.t!==t){E.children[0].dataset.t=t;E.children[0].textContent=t}E.children[1].textContent=m==null?'':m<40?'here':fmtD(m)};
  const moving=spd>3,sun=sunAt(pos,Date.now());
