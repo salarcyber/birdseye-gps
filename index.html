@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://server.arcgisonline.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;900&family=Vazirmatn:wght@500;700;900&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.13.0/dist/maplibre-gl.css" rel="stylesheet">
+<script defer src="scanner.js?v=10"></script>
 <style>
 :root{color-scheme:dark;--road:#1b1916;--road2:#2b2824;--line:#48433c;--ink:#fffaf1;--dim:#c3bbae;--sign:#00663b;--si:#fff;--n:255 46 154;--route:rgb(var(--n));--on:#fff;--warn:#ffc21a;--hot:#ff4326;
 --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
@@ -69,7 +70,7 @@ svg{display:block}
 #alert.hot{background:var(--hot);color:#fff}
 #alert span:last-child{white-space:nowrap;font-weight:900;font-size:22px}
 #toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(var(--dash,150px) + 26px);background:#fffaf1;color:#17130a;font-weight:700;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;max-width:92vw}
-#toast button{background:#17130a;color:#fff;border-radius:8px;min-height:40px;padding:0 14px}
+#toast button{flex:none;background:#17130a;color:#fff;border-radius:8px;min-height:40px;padding:0 14px}
 
 #side{position:fixed;z-index:4;right:10px;bottom:calc(var(--dash,150px) + 34px);display:grid;gap:8px}
 #side .ic{width:50px;height:50px;background:var(--road);border-radius:14px}
@@ -476,7 +477,8 @@ function poly6(s){let i=0,la=0,lo=0;const o=[];while(i<s.length){for(const k of[
 const VT={4:'arrive',5:'arrive',6:'arrive',9:'slight right',10:'right',11:'sharp right',12:'uturn',13:'uturn',14:'sharp left',15:'left',16:'slight left',18:'slight right',19:'slight left',20:'slight right',21:'slight left',23:'slight right',24:'slight left',26:'round'};
 const LB=[[4,'sharp left'],[8,'left'],[16,'slight left'],[2,'straight'],[32,'slight right'],[64,'right'],[128,'sharp right'],[256,'uturn'],[512,'slight left'],[1024,'slight right']];
 const vLanes=L=>{if(!L?.length)return;const act=L.some(x=>x.active);return L.map(x=>{const on=act?x.active:x.valid,b=on||x.directions||0;return{valid:!!on,indications:[(LB.find(([k])=>b&k)||[0,'straight'])[1]]}})};
-async function valhalla(a,b,h){const q={locations:[{lon:a[0],lat:a[1],...(h!=null?{heading:Math.round(h)}:{})},{lon:b[0],lat:b[1]}],costing:'auto',costing_options:{auto:noToll?{use_tolls:0,exclude_tolls:true}:{}},alternates:2,units:'miles',turn_lanes:true};
+let AVOID=[]; /* outlines the route must stay out of, filled by features.js */
+async function valhalla(a,b,h){const q={locations:[{lon:a[0],lat:a[1],...(h!=null?{heading:Math.round(h)}:{})},{lon:b[0],lat:b[1]}],costing:'auto',costing_options:{auto:noToll?{use_tolls:0,exclude_tolls:true}:{}},alternates:2,units:'miles',turn_lanes:true,...(AVOID.length?{exclude_polygons:AVOID}:{})};
  const j=await get('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(q)));const all=[j.trip,...(j.alternates||[]).map(x=>x.trip)],r=all.reduce((p,c)=>c.summary.time<p.summary.time?c:p),l=r.legs[0],c=poly6(l.shape),o=mkRoute(c,r.summary.time,[]);let t=0;
  for(const m of l.maneuvers){if(![4,5,6].includes(m.type))o.names.push([o.cum[m.begin_shape_index],(m.street_names||[])[0]||'']);if(![7,8,17,22,27].includes(m.type))o.steps.push({at:o.cum[m.begin_shape_index],t,icon:VT[m.type]||'straight',name:[4,5,6].includes(m.type)?'Destination':(m.street_names||[])[0]||(m.instruction.match(/\bonto? (?!the |your )(.+?)\.?$/)||[])[1]||m.instruction.replace(/\.$/,''),text:m.instruction.replace(/\.$/,''),lanes:vLanes(m.lanes)});t+=m.time}o.from='valhalla';o.toll=!!r.summary.has_toll;return o}
 const camel=m=>(m||'').replace(/[A-Z]/g,c=>' '+c.toLowerCase());
@@ -866,6 +868,7 @@ setInterval(()=>ready&&night(),600000);
 document.body.classList.toggle('glow',S.glow);paintTheme();paintLang();
 let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&ready){const c=map.getCenter();map.jumpTo({center:[c.lng+.12,c.lat]})}},33);
 </script>
+<script src="features.js?v=11"></script>
 <script src="find.js?v=1"></script>
 <script src="leave.js?v=1"></script>
 <script src="replay.js?v=1"></script>
