@@ -18,6 +18,8 @@ export const COPS = { life: 60 * 6e4, doubted: 15 * 6e4, same: 120, reach: 0.25,
    state, so it is fetched here at most twice an hour and a phone only gets the ones near it. The video itself goes straight
    from the state to the phone. Only phones with the owner's or tester's link can ask. */
 export const CAMS = { feed: 'https://511.vdot.virginia.gov/services/511/map/layers/map/cams', fresh: 30 * 6e4, keep: 24 * 36e5, most: 300, widest: 4, day: 600 };
+/* Crashes, stalled cars and hazards from the same public 511 map. Kept for just over a minute */
+export const ROAD = { feed: 'https://511.vdot.virginia.gov/services/511/map/layers/map/incidents', fresh: 75e3, keep: 15 * 6e4, most: 150, day: 1500 };
 const BAD_LOGINS = 20; // per network, per day
 
 const PACK = 100;
@@ -120,6 +122,19 @@ export class Vault extends DurableObject {
       .sort((a, b) => metres([a[1], a[2]], [mx, my]) - metres([b[1], b[2]], [mx, my])).slice(0, CAMS.most)
       .map(([id, x, y, name, still, video]) => ({ id, p: [x, y], name, still, video })) };
   }
+  async roadNews(code, box, phone, now = Date.now()) {
+    if (!code || code !== this.read('code')) return { error: 'link' };
+    if (!this.room('road', phone, ROAD.day)) return { error: 'limit' };
+    if (!this.road || now - this.road.at > ROAD.fresh && now > (this.roadRetry || 0)) {
+      this.roadLoading ??= loadRoad().finally(() => { this.roadLoading = null; });
+      try { this.road = { at: now, list: await this.roadLoading }; }
+      catch (e) { console.warn('incidents', String(e)); this.roadRetry = now + 3e4; }
+    }
+    /* old crash reports are worse than none */
+    if (!this.road || now - this.road.at > ROAD.keep) return { error: 'road' };
+    const [w, s, e, n] = box;
+    return { age: Math.round((now - this.road.at) / 1000), list: this.road.list.filter(c => c.p[0] >= w && c.p[0] <= e && c.p[1] >= s && c.p[1] <= n).slice(0, ROAD.most) };
+  }
   locked(phone) { return this.count(`${this.today().day}|login|${phone}`) >= BAD_LOGINS; }
   badLogin(phone) { this.add(`${this.today().day}|login|${phone}`); }
   owner(change) {
@@ -151,6 +166,24 @@ async function loadCams() {
   const list = readCams(await r.json());
   if (!list.length) throw Error('empty list');
   return list;
+}
+export function readRoad(j) {
+  /* the state answers "no results found" when nothing is going on */
+  if (j?.success === false && /no results/i.test(j.error || '')) return [];
+  if (!Array.isArray(j?.features)) throw Error('unexpected answer');
+  const seen = new Set();
+  return j.features.flatMap(f => {
+    const p = f?.properties || {}, [x, y] = (f?.geometry?.coordinates || []).map(Number), id = String(p.id || f?.id || ''), t = v => String(v || '').replace(/\s+/g, ' ').trim();
+    if (!/^[\w-]{3,60}$/.test(id) || seen.has(id) || !(x > -84 && x < -75 && y > 36 && y < 40)) return [];
+    seen.add(id);
+    return [{ id, p: [+x.toFixed(5), +y.toFixed(5)], type: t(p.type).slice(0, 60), road: t(p.route).slice(0, 60), text: t(p.message_511).slice(0, 500), big: /major|severe|high/i.test(p.priority || '') }];
+  });
+}
+async function loadRoad() {
+  const r = await fetch(ROAD.feed, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12000) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok && !(j?.success === false)) throw Error('HTTP ' + r.status);
+  return readRoad(j);
 }
 const decode = t => { try { return decodeURIComponent(t); } catch { return ''; } };
 const sha = async t => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
@@ -184,10 +217,10 @@ export default {
       return r.error ? say(r.error === 'limit' ? 429 : r.error === 'link' ? 401 : 503, { error: r.error }) : say(200, { token: r.key, tiles: PACK });
     }
     if (url.pathname === '/owner' && req.method === 'POST') return owner(req, env, vault, say);
-    if (url.pathname === '/cams' && req.method === 'GET') {
+    if ((url.pathname === '/cams' || url.pathname === '/road') && req.method === 'GET') {
       const box = (url.searchParams.get('box') || '').split(',').map(v => v.trim() ? +v : NaN), [w, s, e, n] = box;
       if (box.length !== 4 || !box.every(Number.isFinite) || !(w < e && s < n) || e - w > CAMS.widest || n - s > CAMS.widest) return say(400, { error: 'place' });
-      const r = await vault.camsNear(code, box, await phoneId(req, env));
+      const r = await vault[url.pathname === '/road' ? 'roadNews' : 'camsNear'](code, box, await phoneId(req, env));
       return r.error ? say(r.error === 'limit' ? 429 : r.error === 'link' ? 401 : 503, r) : say(200, r);
     }
     if (url.pathname === '/cops' || url.pathname === '/cops/vote') return cops(req, env, url, say);

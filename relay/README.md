@@ -26,7 +26,9 @@ A small free server (Cloudflare Worker) that lets testers of the GPS app use the
 
 `/cams?t=code&box=west,south,east,north` lists Virginia's traffic cameras in that area. The list comes from the public one behind [511.vdot.virginia.gov](https://511.vdot.virginia.gov/) and is refreshed at most twice an hour. Pictures and video are not copied: phones load them from the state.
 
-**This is for the owner and testers only for now.** VDOT's terms for showing its video in a public app have not been reviewed yet. Do that before the app is released.
+`/road` with the same address parts lists crashes, stalled cars and hazards from the same map, refreshed about once a minute.
+
+**These are for the owner and testers only for now.** VDOT's terms for showing its video in a public app have not been reviewed yet. Do that before the app is released.
 
 ## Limits
 

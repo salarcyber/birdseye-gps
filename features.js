@@ -101,6 +101,8 @@ const tell=t=>{if(S.vlang==='fa'){if(S.voice)beep(760,140,.12);return}if(!window
 function extras(now){if(!pos||!now&&performance.now()-extraAt<450)return;extraAt=performance.now();loadPlates();loadDeer();
  const E=$('extra'),show1=(k,t,m)=>{E.hidden=false;E.className=k;if(E.children[0].dataset.t!==t){E.children[0].dataset.t=t;E.children[0].textContent=t}E.children[1].textContent=m==null?'':m<40?'here':fmtD(m)};
  const moving=spd>3,sun=sunAt(pos,Date.now());
+ /* crashes and closed roads, see crashes.js */
+ const rd=window.ROAD?.now();if(rd)return show1(rd.c.big||rd.c.k==='crash'?'crash':'crash soft',ROAD.words(rd.c),rd.m);
  /* ice and flood warnings, see weather.js */
  const wx=window.WX?.now();if(wx)return show1(wx.c,wx.t,wx.m);
  const cam=S.plates&&moving&&closest(PLATES,450,40,25);if(cam){if(cam.m<400&&once(cam.p))tell('Plate camera ahead');return show1('plates','Plate camera',cam.m)}
