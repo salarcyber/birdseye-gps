@@ -9,9 +9,13 @@ export const LIMITS = {
   route: { month: 14000, day: 900, phone: 300 },
   search: { month: 1700, day: 150, phone: 60 },
   tiles: { month: 140000, day: 9000, phone: 2500 },
+  /* Mapbox: 20,000 free photo tiles a month with no card. Counted in packs of 100 that a phone asks for */
+  photos: { month: 150, day: 30, phone: 10 },
 };
 const BAD_LOGINS = 20; // per network, per day
 
+const PACK = 100;
+const MAPBOX = 'https://api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/512/1/0/0?access_token=';
 const TOMTOM = 'https://api.tomtom.com';
 const ALLOWED = [
   ['route', 'POST', /^\/maps\/orbis\/routing\/routes\/calculate$/],
@@ -44,12 +48,12 @@ export class Vault extends DurableObject {
 
   hello(code) {
     if (!code || code !== this.read('code')) return null;
-    return { tomtom: !!this.read('tomtom'), mapbox: this.read('mapbox') };
+    return { tomtom: !!this.read('tomtom'), mapbox: !!this.read('mapbox') };
   }
   /* Counts one request and hands back the key, or says why not */
   take(code, kind, phone) {
     if (!code || code !== this.read('code')) return { error: 'link' };
-    const key = this.read('tomtom');
+    const key = this.read(kind === 'photos' ? 'mapbox' : 'tomtom');
     if (!key) return { error: 'nokey' };
     const { day, month } = this.today(), L = LIMITS[kind];
     const rows = [[`${month}|${kind}`, L.month], [`${day}|${kind}`, L.day], [`${day}|${kind}|${phone}`, L.phone]];
@@ -95,6 +99,10 @@ export default {
       const r = await vault.hello(code);
       return r ? say(200, r) : say(401, { error: 'link' });
     }
+    if (url.pathname === '/photos' && req.method === 'POST') {
+      const r = await vault.take(code, 'photos', await phoneId(req, env));
+      return r.error ? say(r.error === 'limit' ? 429 : r.error === 'link' ? 401 : 503, { error: r.error }) : say(200, { token: r.key, tiles: PACK });
+    }
     if (url.pathname === '/owner' && req.method === 'POST') return owner(req, env, vault, say);
     if (url.pathname.startsWith('/tt/')) return tomtom(req, env, vault, url, code, cors, say);
     return say(404, { error: 'path' });
@@ -120,11 +128,14 @@ async function owner(req, env, vault, say) {
   }
   if (typeof b.mapbox === 'string') {
     if (b.mapbox && !/^pk\.[\w.-]{10,400}$/.test(b.mapbox)) return say(400, { error: 'key' });
-    /* Phones load Mapbox photos directly, so testers' phones do receive this token. Only share one that Mapbox
-       refuses outside the app's address: this request comes from no web page, so a locked token must fail here. */
+    /* Mapbox's terms forbid passing its photos through another server, so testers' phones do receive this token.
+       Only share one that works from the app's address and is refused from anywhere else. Both are asked, because
+       a refusal alone can also mean a problem with the account. */
     if (b.mapbox) {
-      const r = await fetch('https://api.mapbox.com/v4/mapbox.satellite/1/0/0@2x.jpg90?access_token=' + b.mapbox);
-      if (r.status !== 403) return say(409, { error: r.ok ? 'unlocked' : 'mapbox' });
+      const from = headers => fetch(MAPBOX + b.mapbox, { headers });
+      const [app, other] = await Promise.all([from({ referer: env.APP_ORIGIN + '/' }), from({ referer: 'https://example.com/' })]);
+      if (!app.ok) return say(409, { error: 'mapbox' });
+      if (other.status !== 403) return say(409, { error: 'unlocked' });
     }
     change.mapbox = b.mapbox;
   }

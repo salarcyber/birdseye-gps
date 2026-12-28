@@ -32,7 +32,7 @@ test('tester gets a route; the key goes only to TomTom', async () => {
   assert.equal(u.host, 'api.tomtom.com'); assert.equal(u.searchParams.get('key'), KEY);
   assert.equal(u.searchParams.get('t'), null); assert.equal(u.searchParams.get('traffic'), 'true');
   const h = await (await call('/hello?t=' + code)).json();
-  assert.deepEqual(h, { tomtom: true, mapbox: '' });
+  assert.deepEqual(h, { tomtom: true, mapbox: false });
 });
 test('newer routing service gets body and headers', async () => {
   seen = [];
@@ -71,13 +71,21 @@ test('one phone runs out alone; others keep working', async () => {
 });
 test('Mapbox token is shared only when locked to the app address', async () => {
   const mb = 'pk.abcdefghijklmnop.qrst';
-  reply = () => new Response('img'); assert.equal((await own({ mapbox: mb })).status, 409);
-  assert.equal((await (await call('/hello?t=' + code)).json()).mapbox, '');
-  reply = () => new Response('', { status: 401 }); assert.equal((await own({ mapbox: mb })).status, 409);
-  reply = () => new Response('', { status: 403 }); assert.equal((await own({ mapbox: mb })).status, 200);
+  const why = async () => { const r = await own({ mapbox: mb }); return [r.status, (await r.json()).error]; };
+  reply = () => new Response('img'); assert.deepEqual(await why(), [409, 'unlocked']);
+  reply = () => new Response('', { status: 401 }); assert.deepEqual(await why(), [409, 'mapbox']);
+  reply = () => new Response('', { status: 403 }); assert.deepEqual(await why(), [409, 'mapbox'], 'refused everywhere is not the same as locked');
+  assert.equal((await (await call('/hello?t=' + code)).json()).mapbox, false);
+  reply = r => new Response('', { status: r.headers.get('referer') === ORIGIN + '/' ? 200 : 403 }); assert.deepEqual(await why(), [200, undefined]);
   assert.equal((await own({ mapbox: 'sk.abcdefghijklmnop.q' })).status, 400);
   reply = () => Response.json({ ok: 1 });
-  assert.equal((await (await call('/hello?t=' + code)).json()).mapbox, mb);
+  assert.equal((await (await call('/hello?t=' + code)).json()).mapbox, true);
+  const pack = (t, ip) => call('/photos?t=' + t, { method: 'POST', headers: { 'cf-connecting-ip': ip } });
+  assert.deepEqual(await (await pack(code, '3.3.3.3')).json(), { token: mb, tiles: 100 });
+  assert.equal((await pack('wrong', '3.3.3.3')).status, 401);
+  for (let i = 0; i < 9; i++) await pack(code, '3.3.3.3');
+  assert.equal((await pack(code, '3.3.3.3')).status, 429, 'one phone cannot use up the photos');
+  assert.equal((await pack(code, '3.3.3.4')).status, 200);
 });
 test('a new link switches the old one off', async () => {
   const n = (await (await own({ newLink: true })).json()).code;

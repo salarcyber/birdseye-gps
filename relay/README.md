@@ -12,7 +12,7 @@ A small free server (Cloudflare Worker) that lets testers of the GPS app use the
 - The tester link carries `?t=code`. With that code a phone can call `/tt/...`, which adds the key and forwards to TomTom. Only routes, search and traffic colors are allowed.
 - "Make a new link" in Settings replaces the code, so the old link stops working.
 - When a limit is reached the relay answers 429 and `share.js` goes back to the free route and search services.
-- A Mapbox token is different: phones load those photos directly, so testers' phones do receive it. The relay only accepts a token that is locked to the app's web address in Mapbox, and it cannot count its use.
+- A Mapbox token is different: Mapbox's terms don't allow passing its photos through another server, so testers' phones do receive it. The relay only accepts a token that is locked to the app's web address in Mapbox, and hands it out with packs of 100 photo tiles that the app counts.
 
 ## Limits
 
@@ -23,6 +23,9 @@ They are in `LIMITS` in `src/index.js` and count everyone on the tester link. To
 | Routes | 14,000 | 900 | 300 |
 | Searches | 1,700 | 150 | 60 |
 | Traffic tiles | 140,000 | 9,000 | 2,500 |
+| Mapbox photo tiles | 15,000 | 3,000 | 1,000 |
+
+Mapbox gives an account with no card 20,000 photo tiles a month. The owner's own phone uses the same allowance.
 
 ## Turning it on
 

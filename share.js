@@ -27,6 +27,7 @@ Object.assign(FA,{
 "The key server needs a password of at least 12 characters.":"سرور کلید به رمزی با حداقل ۱۲ حرف نیاز دارد.",
 "Couldn’t reach the key server. Try again.":"سرور کلید در دسترس نبود. دوباره امتحان کنید.",
 "Works on this phone. To share it, use a Mapbox token locked to this app’s web address.":"در این گوشی کار می‌کند. برای اشتراک، توکن نقشه باید به آدرس این برنامه محدود شده باشد.",
+"Works on this phone, but Mapbox refused to share it. Check the token’s web address in Mapbox.":"در این گوشی کار می‌کند، ولی Mapbox اجازهٔ اشتراک نداد. آدرس وب توکن را در Mapbox بررسی کنید.",
 "Live traffic is on. It was shared with you, so you don’t need a key.":"ترافیک زنده روشن است. با شما به اشتراک گذاشته شده و به کلید نیازی ندارید."});
 
 /* ---------- testers: send TomTom requests to the key server ---------- */
@@ -44,18 +45,28 @@ async function viaRelay(u,opt={}){
   return r}
  catch(e){if(!opt.signal?.aborted)pause('all',2);throw e}
  finally{clearTimeout(t)}}
-function unshare(){pass='';save('pass','');if(KEY===SHARED){KEY='';traffic()}if(mbShared&&MBX===mbShared){MBX='';resat()}mbShared='';paint()}
+/* Mapbox photos: the server hands out the token with a pack of 100 photo tiles. When packs run out, the standard photos show */
+let left=0,asking=false;const today=()=>new Date().toISOString().slice(0,10);
+const keepPack=()=>save('photos',{token:mbShared,left,day:today()});
+function usePhotos(token,n){left=n;if(MBX===token)return;MBX=mbShared=token;resat()}
+function noPhotos(){if(mbShared&&MBX===mbShared){MBX='';resat()}mbShared='';left=0;save('photos','')}
+async function morePhotos(){
+ if(asking||!pass)return;const p=load('photos','');if(p&&p.day===today()&&p.left>0&&!mbShared)return usePhotos(p.token,p.left);
+ asking=true;try{const r=await realFetch(RELAY+'/photos?t='+encodeURIComponent(pass),{method:'POST'});if(!r.ok)return noPhotos();const j=await r.json();usePhotos(j.token,j.tiles);keepPack()}
+ catch{noPhotos()}finally{asking=false}}
+function countPhoto(u){if(!mbShared||MBX!==mbShared||!u.startsWith('https://api.mapbox.com/'))return;left--;if(left%10===0)keepPack();if(left<=0)morePhotos()}
+function unshare(){pass='';save('pass','');if(KEY===SHARED){KEY='';traffic()}noPhotos();paint()}
 /* asks what is shared; a switched-off link gets a plain "no" here and the phone goes back to the free services */
 async function hello(){
  if(!pass)return;let r;try{r=await realFetch(RELAY+'/hello?t='+encodeURIComponent(pass))}catch{return}
  if(r.status===401)return unshare();if(!r.ok)return;
  const j=await r.json();
  if(j.tomtom&&!KEY){KEY=SHARED;traffic()}else if(!j.tomtom&&KEY===SHARED){KEY='';traffic()}
- if(j.mapbox&&!MBX){MBX=mbShared=j.mapbox;resat()}
+ if(j.mapbox&&!MBX)await morePhotos();else if(!j.mapbox&&mbShared)noPhotos();
  paint()}
 
 /* ---------- owner: Save also shares ---------- */
-const WHY={password:'That password isn’t right.',locked:'Too many wrong tries. Try again tomorrow.',setup:'The key server needs a password of at least 12 characters.',unlocked:'Works on this phone. To share it, use a Mapbox token locked to this app’s web address.'};
+const WHY={password:'That password isn’t right.',locked:'Too many wrong tries. Try again tomorrow.',setup:'The key server needs a password of at least 12 characters.',unlocked:'Works on this phone. To share it, use a Mapbox token locked to this app’s web address.',mapbox:'Works on this phone, but Mapbox refused to share it. Check the token’s web address in Mapbox.'};
 const NOREACH='Couldn’t reach the key server. Try again.';
 async function tell(body,pw=owner){
  let r;try{r=await realFetch(RELAY+'/owner',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+encodeURIComponent(pw)},body:JSON.stringify(body)})}catch{throw Error(NOREACH)}
@@ -94,7 +105,7 @@ function build(){
   sure=0;try{await tell({newLink:true});el('shlink').hidden=true;m.textContent='Done. Send people the new link.'}catch(x){m.textContent=x.message}};
  const saveKey=el('ksave').onclick,saveMap=el('msave').onclick,open=el('gear').onclick;
  el('ksave').onclick=async e=>{const v=el('key').value.trim();await saveKey(e);await pushSaved('tomtom','key',v,el('kmsg'));if(!KEY)hello();paint()};
- el('msave').onclick=async e=>{const v=el('mbx').value.trim();await saveMap(e);if(load('mbx','')===v)mbShared='';await pushSaved('mapbox','mbx',v,el('mmsg'));if(!MBX)hello();paint()};
+ el('msave').onclick=async e=>{const v=el('mbx').value.replace(/\s+/g,'');await saveMap(e);if(load('mbx','')===v)mbShared='';await pushSaved('mapbox','mbx',v,el('mmsg'));if(!MBX)hello();paint()};
  el('gear').onclick=e=>{open(e);el('key').value=mine().tomtom;el('mbx').value=mine().mapbox;paint()}}
 function paint(){
  if(!el('share'))return;const guest=KEY===SHARED&&!owner,about=el('shguest').previousElementSibling;
@@ -104,8 +115,8 @@ function paint(){
  if(el('shp').dataset.t!==t){el('shp').dataset.t=t;el('shp').textContent=t}}
 
 if(RELAY){
- window.fetch=(u,o)=>pass&&typeof u==='string'&&u.startsWith(TT_HOST)&&(new URL(u).searchParams.get('key')===SHARED||o?.headers?.['TomTom-Api-Key']===SHARED)?viaRelay(u,o):realFetch(u,o);
- map.setTransformRequest(u=>u.startsWith(TT_HOST)&&u.includes('key='+SHARED)?{url:relayUrl(u)}:undefined);
+ window.fetch=(u,o)=>{if(typeof u==='string')countPhoto(u);return pass&&typeof u==='string'&&u.startsWith(TT_HOST)&&(new URL(u).searchParams.get('key')===SHARED||o?.headers?.['TomTom-Api-Key']===SHARED)?viaRelay(u,o):realFetch(u,o)};
+ map.setTransformRequest(u=>{countPhoto(u);return u.startsWith(TT_HOST)&&u.includes('key='+SHARED)?{url:relayUrl(u)}:undefined});
  if(pass&&!KEY){KEY=SHARED;traffic()}
  build();paint();hello()}
 }
