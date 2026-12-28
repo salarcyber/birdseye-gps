@@ -160,3 +160,18 @@ test('cameras: an outage at the state keeps the last list', async () => {
   reply = () => new Response('', { status: 500 }); const later = await o.camsNear(code, box, 'p', Date.now() + 36e5); assert.equal(later.cams.length, 2);
   assert.equal((await o.camsNear(code, box, 'p', Date.now() + 30 * 36e5)).error, 'cams', 'but not for more than a day'); reply = () => Response.json({ ok: 1 });
 });
+
+/* ---- crashes ---- */
+const crash = (id, x, y, o = {}) => ({ type: 'Feature', id, properties: { id, priority: 'Minor', route: 'I-66E', type: 'Vehicle Accident', message_511: 'On I-66 at mile marker 50, motorists can expect delays  due to a vehicle crash. The east right shoulder is closed.', ...o }, geometry: { type: 'Point', coordinates: [x, y] } });
+const road = (t = code) => call(`/road?t=${t}&box=-77.7,38.8,-77.3,39.2`);
+test('crashes near the phone, without junk', async () => {
+  seen = []; reply = () => Response.json({ type: 'FeatureCollection', features: [crash('IN-1', -77.5, 39), crash('IN-1', -77.5, 39), crash('IN-2', -80, 37), crash('<b>', -77.5, 39), {}] });
+  const j = await (await road()).json(); assert.equal(j.list.length, 1); assert.equal(j.list[0].road, 'I-66E'); assert.ok(!j.list[0].text.includes('  ')); assert.ok(j.age < 3);
+  await road(); assert.equal(seen.length, 1, 'asked once a minute'); assert.equal((await road('wrong')).status, 401);
+});
+test('crashes: none is not an error, and old ones are not shown', async () => {
+  const ns = await mf.getDurableObjectNamespace('VAULT'), o = ns.get(ns.idFromName('main')), box = [-78, 38, -77, 40], t = Date.now();
+  reply = () => Response.json({ error: 'no results found', success: false }); assert.deepEqual((await o.roadNews(code, box, 'p', t + 2 * 6e4)).list, []);
+  reply = () => new Response('', { status: 500 }); assert.deepEqual((await o.roadNews(code, box, 'p', t + 5 * 6e4)).list, []); assert.equal((await o.roadNews(code, box, 'p', t + 20 * 6e4)).error, 'road');
+  reply = () => Response.json({ ok: 1 });
+});
