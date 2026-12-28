@@ -14,6 +14,14 @@ A small free server (Cloudflare Worker) that lets testers of the GPS app use the
 - When a limit is reached the relay answers 429 and `share.js` goes back to the free route and search services.
 - A Mapbox token is different: Mapbox's terms don't allow passing its photos through another server, so testers' phones do receive it. The relay only accepts a token that is locked to the app's web address in Mapbox, and hands it out with packs of 100 photo tiles that the app counts.
 
+## Shared cop spots
+
+"Cop here" in the app also sends the place, direction and time to `/cops`, and every phone using the app asks for spots within about 17 miles of it. No tester link is needed and nothing says who sent a spot.
+
+- A spot lasts an hour. "Yes" to "Police still there?" starts the hour again.
+- "No" from the phone that added it, or from two different networks, removes it. One other "No" leaves it 15 more minutes.
+- The caps are in `COPS` in `src/index.js`. Anyone can write a program that sends fake spots, so lower them if that ever happens.
+
 ## Limits
 
 They are in `LIMITS` in `src/index.js` and count everyone on the tester link. TomTom's free monthly allowance (December 2026) is 20,000 routes, 2,500 searches and 200,000 traffic tiles.

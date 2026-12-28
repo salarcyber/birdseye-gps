@@ -101,6 +101,8 @@ const tell=t=>{if(S.vlang==='fa'){if(S.voice)beep(760,140,.12);return}if(!window
 function extras(now){if(!pos||!now&&performance.now()-extraAt<450)return;extraAt=performance.now();loadPlates();loadDeer();
  const E=$('extra'),show1=(k,t,m)=>{E.hidden=false;E.className=k;if(E.children[0].dataset.t!==t){E.children[0].dataset.t=t;E.children[0].textContent=t}E.children[1].textContent=m==null?'':m<40?'here':fmtD(m)};
  const moving=spd>3,sun=sunAt(pos,Date.now());
+ /* ice and flood warnings, see weather.js */
+ const wx=window.WX?.now();if(wx)return show1(wx.c,wx.t,wx.m);
  const cam=S.plates&&moving&&closest(PLATES,450,40,25);if(cam){if(cam.m<400&&once(cam.p))tell('Plate camera ahead');return show1('plates','Plate camera',cam.m)}
  const deer=S.deer&&spd>11&&sun.alt<6&&closest(DEER,600,150,25);if(deer){if(Date.now()>deerNext&&once(deer.p)){deerNext=Date.now()+240000;tell('Deer crash area ahead. Watch the roadside')}return show1('deer','Deer crash area',deer.m)}
  if(S.glare&&moving&&sun.alt>0&&sun.alt<16){const into=h=>Math.abs(adiff(h,sun.az))<22,ways=driving&&route?[80,200,350,500].filter(m=>pn+m<route.len).map(m=>at(pn+m).h):[hdg];

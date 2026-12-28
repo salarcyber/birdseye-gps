@@ -101,3 +101,41 @@ test('wrong passwords lock that network out', async () => {
 test('an empty or short password never works', async () => {
   for (const pw of ['', 'short']) { const m = make(pw); assert.equal((await own({}, pw, '1.1.1.1', m)).status, 503); await m.dispose(); }
 });
+
+/* ---- shared cop spots ---- */
+const post = (path, body, ip) => call(path, { method: 'POST', body: JSON.stringify(body), headers: { 'cf-connecting-ip': ip } });
+const list = async (x = -77.5, y = 39) => (await (await call(`/cops?at=${x},${y}`)).json()).cops;
+const spot = (id, p = [-77.5, 39]) => ({ id, pass: 'secret-' + id, p, h: 361 });
+test('a cop marked on one phone shows on others nearby, with nothing about who sent it', async () => {
+  assert.deepEqual(await (await post('/cops', spot('spot-one'), '2.0.0.1')).json(), { id: 'spot-one' });
+  const [c] = await list(); assert.deepEqual(Object.keys(c).sort(), ['ago', 'h', 'id', 'p']); assert.equal(c.h, 1); assert.ok(c.ago < 5);
+  assert.equal((await list(-77.7, 39.1)).length, 1); assert.equal((await list(-80, 39)).length, 0);
+});
+test('sending it twice, or two drivers at one police car, makes one spot', async () => {
+  await post('/cops', spot('spot-one'), '2.0.0.1');
+  assert.deepEqual(await (await post('/cops', spot('spot-two', [-77.5005, 39.0003]), '2.0.0.2')).json(), { id: 'spot-one' });
+  assert.equal((await list()).length, 1);
+});
+test('one No shortens it, Yes restores it, two Nos remove it', async () => {
+  const no = ip => post('/cops/vote', { id: 'spot-one', yes: false }, ip);
+  await no('2.0.0.3'); assert.ok((await list())[0].ago >= 44 * 60);
+  await no('2.0.0.3'); assert.equal((await list()).length, 1, 'the same phone twice counts once');
+  await post('/cops/vote', { id: 'spot-one', yes: true }, '2.0.0.4'); assert.ok((await list())[0].ago < 5);
+  await no('2.0.0.3'); assert.deepEqual(await (await no('2.0.0.5')).json(), { gone: true }); assert.equal((await list()).length, 0);
+});
+test('the phone that added it can take it back alone', async () => {
+  await post('/cops', spot('spot-mine'), '2.0.0.1');
+  await post('/cops/vote', { id: 'spot-mine', yes: false, pass: 'secret-guess' }, '2.0.0.9'); assert.equal((await list()).length, 1);
+  await post('/cops/vote', { id: 'spot-mine', yes: false, pass: 'secret-spot-mine' }, '2.0.0.9'); assert.equal((await list()).length, 0);
+});
+test('spots run out after an hour', async () => {
+  const ns = await mf.getDurableObjectNamespace('VAULT'), o = ns.get(ns.idFromName('cops')), t = Date.now();
+  await o.copAdd({ id: 'spot-old', pass: 'x', p: [-70, 40], h: 0 }, 'p', t - 61 * 6e4); await o.copAdd({ id: 'spot-ok', pass: 'x', p: [-70, 40.1], h: 0 }, 'p', t - 59 * 6e4);
+  assert.deepEqual((await list(-70, 40)).map(c => c.id), ['spot-ok']);
+});
+test('bad spots and floods are refused', async () => {
+  for (const b of [null, {}, { id: 'x' }, { ...spot('spot-bad'), p: [500, 1] }, { ...spot('spot-bad'), p: ['a', 1] }, { ...spot('spot-bad'), pass: '' }, { ...spot("a';DROP") }]) assert.equal((await post('/cops', b, '2.0.0.1')).status, 400);
+  assert.equal((await call('/cops?at=')).status, 400); assert.equal((await call('/cops?at=1,2', { headers: { origin: 'https://evil.example' } })).status, 403);
+  let last; for (let i = 0; i < 61; i++) last = await post('/cops', spot('flood-' + i + '-x', [10 + i / 50, 10]), '4.4.4.4');
+  assert.equal(last.status, 429); assert.equal((await post('/cops', spot('spot-fine', [20, 20]), '4.4.4.5')).status, 200);
+});
