@@ -329,7 +329,7 @@ const map=new maplibregl.Map({container:'map',center:load('last',[-96,38]),zoom:
    {id:'thead',type:'fill',source:'tarrow',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#fff','fill-outline-color':'#17130a'}},
    {id:'b3d',type:'fill-extrusion',source:'osm','source-layer':'building',minzoom:15,layout:{visibility:'none'},paint:{'fill-extrusion-color':'#f4efe6','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.55}},
    {id:'hazHeat',type:'circle',source:'haz',minzoom:10,filter:['==',['get','k'],'stop'],paint:{'circle-color':'#ff4326','circle-opacity':.45,'circle-stroke-color':'#fff','circle-stroke-width':1.5,'circle-radius':['interpolate',['linear'],['zoom'],10,['min',8,['+',2,['sqrt',['get','n']]]],17,['min',46,['+',12,['*',3,['sqrt',['get','n']]]]]]}},
-   {id:'hazDot',type:'circle',source:'haz',minzoom:9,filter:['!=',['get','k'],'stop'],paint:{'circle-color':['match',['get','k'],'cam','#ffc21a','log',NEON(),'#fff'],'circle-stroke-color':'#17130a','circle-stroke-width':3,'circle-radius':['interpolate',['linear'],['zoom'],9,4,17,13]}},
+   {id:'hazDot',type:'circle',source:'haz',minzoom:9,filter:['match',['get','k'],['stop','hide'],false,true],paint:{'circle-color':['match',['get','k'],'cam','#ffc21a','log',NEON(),'#fff'],'circle-stroke-color':'#17130a','circle-stroke-width':3,'circle-radius':['interpolate',['linear'],['zoom'],9,4,17,13]}},
    {id:'num',type:'symbol',source:'osm','source-layer':'housenumber',minzoom:17.500,layout:{'text-field':['get','housenumber'],'text-font':['Noto Sans Regular'],'text-size':12},paint:halo},
    {id:'poi',type:'symbol',source:'osm','source-layer':'poi',minzoom:16,filter:['<=',['get','rank'],20],layout:{'text-field':['coalesce',['get','name:en'],['get','name']],'text-font':['Noto Sans Regular'],'text-size':12,'text-max-width':8},paint:{...halo,'text-color':'#ffe9b0'}},
    {id:'streets',type:'symbol',source:'osm','source-layer':'transportation_name',minzoom:12,layout:{'symbol-placement':'line','text-field':['coalesce',['get','name:en'],['get','name'],['get','ref']],'text-font':['Noto Sans Bold'],'text-size':['interpolate',['linear'],['zoom'],12,11,18,17],'text-pitch-alignment':'viewport'},paint:halo},
@@ -345,7 +345,9 @@ function focusMap(){if(!ready)return;const f=S.focus&&driving,end=f&&route&&rout
  const v=(l,on)=>map.setLayoutProperty(l,'visibility',on?'visible':'none');v('poi',S.labels&&!f);v('places',S.labels&&!f&&$('intro').hidden);v('num',S.labels&&(!f||end));v('streets',S.labels);
  map.setFilter('streets',f?['all',['!=',LAB,cur],['any',['==',LAB,nx?.name||'-'],['match',['get','class'],['motorway','trunk','primary','secondary','tertiary'],true,false]]]:null);night()}
 const nextStep=()=>route?.steps.find(s=>s.at>2&&s.at>pn-1&&!s.done);
-function curRoad(){let n='';for(const s of route?.steps||[]){if(s.at>pn-1&&!s.done)break;if(s.name&&s.name!==s.text&&ROADW.test(s.name)&&!/^Exit|toward/i.test(s.name))n=s.name}return n||roadNow||''}
+/* the road under the car: the open map first, because the labels on screen come from it, then the name the route gives. A name that lasts under 15 m, such as a side street in a junction, is ignored */
+function roadName(p){const q=at(p),r=roadAt(q.q,q.h,14);if(r?.name)return r.name;let n;for(const x of route.names){if(x[0]>p+1)break;n=x[1]}return n??(r?'':roadNow)}
+function curRoad(){if(!route)return roadNow;const k=Math.round(pn/4)+'|'+ROADS.length+'|'+roadNow;if(k===roadK)return roadIs;roadK=k;const n=roadName(pn);if(n!==roadIs&&(roadIs==null||roadName(Math.min(route.len,pn+15))===n))roadIs=n;return roadIs}
 function applyMap(){labK='';focusMap();map.setLayoutProperty('b3d','visibility',S.b3d?'visible':'none');map.setLayoutProperty('rglow','visibility',S.glow?'visible':'none');map.setLayoutProperty('hazText','visibility',S.lang==='fa'?'none':'visible');document.body.classList.toggle('glow',S.glow);night();$('b3d').classList.toggle('on',S.b3d);$('tilt').classList.toggle('on',S.flat);$('snd').classList.toggle('on',S.mute);$('snd').querySelector('.w').setAttribute('d',S.mute?'M17 9l5 6M22 9l-5 6':'M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11')}
 let ready=false;
 const fold=()=>{const a=document.querySelector('.maplibregl-ctrl-attrib');a?.classList.remove('maplibregl-compact-show');a?.removeAttribute('open')};map.once('load',fold);
@@ -397,8 +399,11 @@ function arrow(m,cls){if(m==='arrive')return'<svg viewBox="0 0 64 64" fill="none
  return s+(a?`<path d="M${x} 58V${cy+6}Q${x} ${cy} ${(x+ex)/2} ${(cy+ey)/2}L${ex} ${ey}"/>`:`<path d="M32 58V8"/>`)+`<path d="M${h(-42)}L${ex} ${ey}L${h(42)}"/></svg>`}
 
 /* ---------- routing: only the single fastest route is ever returned ---------- */
-function mkRoute(coords,dur,steps,x={}){const cum=[0];for(let i=1;i<coords.length;i++)cum.push(cum[i-1]+dist(coords[i-1],coords[i]));return{coords,cum,len:cum.at(-1),dur,steps,limits:[],...x}}
+function mkRoute(coords,dur,steps,x={}){const cum=[0];for(let i=1;i<coords.length;i++)cum.push(cum[i-1]+dist(coords[i-1],coords[i]));return{coords,cum,len:cum.at(-1),dur,steps,limits:[],names:[],...x}}
 const nameOf=s=>[s.ref&&s.ref.split(';')[0],s.name].filter((v,i,a)=>v&&a.indexOf(v)===i).slice(0,2).join(' ');
+/* some services file every ramp under a slight turn, even one that is a real left or right at a junction */
+function squareUp(r){for(const s of r.steps){if(!/^(straight|slight left|slight right)$/.test(s.icon))continue;const t=s.text||'',say=/^turn (left|right)\b/i.exec(t),a=adiff(at(s.at-25,r).h,at(s.at+25,r).h);
+ if(say)s.icon=say[1].toLowerCase();else if(s.at>25&&Math.abs(a)>60&&!/\b(keep|bear|slight|fork|merge|exit|straight|continue)\b/i.test(t)&&!s.icon.endsWith(a<0?'right':'left'))s.icon=a<0?'left':'right'}return r}
 function osrmText(s){const m=s.maneuver,mod=m.modifier||'straight',n=s.name||(s.ref||'').split(';')[0],to=s.destinations?s.destinations.split(',').slice(0,2).join(','):'',on=n?' onto '+n:'',side=mod.includes('left')?'left':'right';
  switch(m.type){case'arrive':return'Arrive at your destination';case'depart':return'Head out'+(n?' on '+n:'');
  case'roundabout':case'rotary':return'At the roundabout, take exit '+(m.exit||1)+on;case'roundabout turn':return'At the roundabout, turn '+mod+on;
@@ -413,17 +418,17 @@ async function tollOn(coords){const o=mkRoute(coords,0,[]),stp=Math.max(150,o.le
 async function osrm(a,b,h){if(noToll){try{return await osrm1(a,b,h,'&exclude=toll')}catch(e){if(e.code!==400)throw e}const j=await osrmGet(a,b,h,'');for(const r of j.routes.sort((x,y)=>x.duration-y.duration))if(!await tollOn(r.geometry.coordinates))return osrmRead(r);const e=Error('Toll road on this route');e.toll=true;throw e}return osrm1(a,b,h,'')}
 const osrm1=async(...q)=>{const j=await osrmGet(...q);return osrmRead(j.routes.reduce((p,c)=>c.duration<p.duration?c:p))};
 async function osrmGet(a,b,h,x){const u=`https://router.project-osrm.org/route/v1/driving/${a.map(v=>v.toFixed(6))};${b.map(v=>v.toFixed(6))}?alternatives=3&steps=true&geometries=geojson&overview=full`+(h!=null?`&bearings=${Math.round(h)%360},60;`:'')+x;const j=await get(u);if(!j.routes?.length)throw Error('No route');return j}
-function osrmRead(r){let d=0,t=0;const st=[];
- for(const s of r.legs[0].steps){const m=s.maneuver,skip=['new name','notification','exit roundabout','exit rotary'].includes(m.type)||(m.type==='continue'&&m.modifier==='straight');
+function osrmRead(r){let d=0,t=0;const st=[],nm=[];
+ for(const s of r.legs[0].steps){if(s.maneuver.type!=='arrive')nm.push([d,s.name||(s.ref||'').split(';')[0]]);const m=s.maneuver,skip=['new name','notification','exit roundabout','exit rotary'].includes(m.type)||(m.type==='continue'&&m.modifier==='straight');
   if(!skip)st.push({at:d,t,icon:m.type==='arrive'?'arrive':/^(roundabout|rotary)$/.test(m.type)?'round':m.modifier||'straight',name:m.type==='arrive'?'Destination':(s.destinations&&/ramp|fork/.test(m.type)?s.destinations.split(',').slice(0,2).join(','):nameOf(s)),text:osrmText(s),lanes:s.intersections?.[0]?.lanes});d+=s.distance;t+=s.duration}
- const o=mkRoute(r.geometry.coordinates,r.duration,st);const k=o.len/(d||1);st.forEach(s=>s.at*=k);o.from='osrm';if(noToll)o.toll=false;return o}
+ const o=mkRoute(r.geometry.coordinates,r.duration,st);const k=o.len/(d||1);st.forEach(s=>s.at*=k);o.names=nm.map(([d,n])=>[d*k,n]);o.from='osrm';if(noToll)o.toll=false;return o}
 function poly6(s){let i=0,la=0,lo=0;const o=[];while(i<s.length){for(const k of[0,1]){let b,sh=0,r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const v=r&1?~(r>>1):r>>1;k?lo+=v:la+=v}o.push([lo/1e6,la/1e6])}return o}
 const VT={4:'arrive',5:'arrive',6:'arrive',9:'slight right',10:'right',11:'sharp right',12:'uturn',13:'uturn',14:'sharp left',15:'left',16:'slight left',18:'slight right',19:'slight left',20:'slight right',21:'slight left',23:'slight right',24:'slight left',26:'round'};
 const LB=[[4,'sharp left'],[8,'left'],[16,'slight left'],[2,'straight'],[32,'slight right'],[64,'right'],[128,'sharp right'],[256,'uturn'],[512,'slight left'],[1024,'slight right']];
 const vLanes=L=>{if(!L?.length)return;const act=L.some(x=>x.active);return L.map(x=>{const on=act?x.active:x.valid,b=on||x.directions||0;return{valid:!!on,indications:[(LB.find(([k])=>b&k)||[0,'straight'])[1]]}})};
 async function valhalla(a,b,h){const q={locations:[{lon:a[0],lat:a[1],...(h!=null?{heading:Math.round(h)}:{})},{lon:b[0],lat:b[1]}],costing:'auto',costing_options:{auto:noToll?{use_tolls:0,exclude_tolls:true}:{}},alternates:2,units:'miles',turn_lanes:true};
  const j=await get('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(q)));const all=[j.trip,...(j.alternates||[]).map(x=>x.trip)],r=all.reduce((p,c)=>c.summary.time<p.summary.time?c:p),l=r.legs[0],c=poly6(l.shape),o=mkRoute(c,r.summary.time,[]);let t=0;
- for(const m of l.maneuvers){if(![7,8,17,22,27].includes(m.type))o.steps.push({at:o.cum[m.begin_shape_index],t,icon:VT[m.type]||'straight',name:[4,5,6].includes(m.type)?'Destination':(m.street_names||[])[0]||(m.instruction.match(/\bonto? (?!the |your )(.+?)\.?$/)||[])[1]||m.instruction.replace(/\.$/,''),text:m.instruction.replace(/\.$/,''),lanes:vLanes(m.lanes)});t+=m.time}o.from='valhalla';o.toll=!!r.summary.has_toll;return o}
+ for(const m of l.maneuvers){if(![4,5,6].includes(m.type))o.names.push([o.cum[m.begin_shape_index],(m.street_names||[])[0]||'']);if(![7,8,17,22,27].includes(m.type))o.steps.push({at:o.cum[m.begin_shape_index],t,icon:VT[m.type]||'straight',name:[4,5,6].includes(m.type)?'Destination':(m.street_names||[])[0]||(m.instruction.match(/\bonto? (?!the |your )(.+?)\.?$/)||[])[1]||m.instruction.replace(/\.$/,''),text:m.instruction.replace(/\.$/,''),lanes:vLanes(m.lanes)});t+=m.time}o.from='valhalla';o.toll=!!r.summary.has_toll;return o}
 const camel=m=>(m||'').replace(/[A-Z]/g,c=>' '+c.toLowerCase());
 async function orbis(a,b,h){const pt=c=>({type:'Point',coordinates:c}),body=JSON.stringify({routePlanningLocations:{origin:pt(a),destination:pt(b)},routeType:'fast',traffic:'live',travelMode:'car',maxPathAlternativeRoutes:2,guidance:'instructions',instructionPhonetics:'ipa',...(noToll?{avoids:['tollRoads']}:{}),...(h!=null?{vehicleHeadingInDegrees:Math.round(h)%360}:{})});
  const call=l=>get('https://api.tomtom.com/maps/orbis/routing/routes/calculate',{method:'POST',headers:{'Content-Type':'application/json','TomTom-Api-Key':KEY,'TomTom-Api-Version':'3','Accept-Language':'en-US',Attributes:`routes(summary,legs(summary,path),sections${l?',sections.lanes':''},instructions)`},body},20000);
@@ -431,7 +436,7 @@ async function orbis(a,b,h){const pt=c=>({type:'Point',coordinates:c}),body=JSON
  const T=x=>x.summary.travelDurationInSeconds,q=j.routes.reduce((p,c)=>T(c)<T(p)?c:p),sec=q.sections||{},o=mkRoute(q.legs.flatMap(l=>l.path.coordinates),T(q),[],{live:true,delay:q.summary.trafficDelayDurationInSeconds||0,from:'orbis',toll:!!(sec.toll?.length||sec.tollRoad?.length)}),k=o.len/(q.summary.lengthInMeters||o.len),n=o.cum.length-1,C=i=>o.cum[Math.min(n,i)];
  for(const s of sec.speedLimit||[]){const v=s.speedRestrictions?.find(x=>x.type==='maximum')?.inKilometersPerHour;if(v)o.limits.push([C(s.startPathIndex),C(s.endPathIndex),Math.round(v/1.609)])}
  o.jams=(sec.traffic||[]).filter(x=>/moderate|major|undefined/.test(x.delayMagnitude||'')).map(x=>[C(x.startPathIndex),C(x.endPathIndex)]);
- for(const i of q.instructions||[]){const m=i.maneuver||'';if(/^(continueStraight|crossBorder|waypoint)/.test(m))continue;const at=i.routeOffsetInMeters*k,road=i.nextRoadInformation||{},sg=i.signpost,num=(road.roadShields||[])[0]?.roadNumber?.text||(road.roadNumbers||[])[0]?.identifier?.text,nm=(road.roadNames||[])[0]?.identifier?.text||road.streetName?.text,way=sg?.towardName?.text||nm||num||'',txt=(i.message||i.instructionMessage||'').replace(/<[^>]+>/g,'').replace(/\.$/,'');
+ for(const i of q.instructions||[]){const m=i.maneuver||'',at=i.routeOffsetInMeters*k,road=i.nextRoadInformation||{},sg=i.signpost,num=(road.roadShields||[])[0]?.roadNumber?.text||(road.roadNumbers||[])[0]?.identifier?.text,nm=(road.roadNames||[])[0]?.identifier?.text||road.streetName?.text,way=sg?.towardName?.text||nm||num||'',txt=(i.message||i.instructionMessage||'').replace(/<[^>]+>/g,'').replace(/\.$/,'');if(nm||num||!/^(arrive|waypoint|continueStraight|crossBorder)/.test(m))o.names.push([at,nm||num||'']);if(/^(continueStraight|crossBorder|waypoint)/.test(m))continue;
   const near=(i.routePath||[]).reduce((p,c)=>!p||Math.abs(c.distanceFromRouteStartInMeters-i.routeOffsetInMeters)<Math.abs(p.distanceFromRouteStartInMeters-i.routeOffsetInMeters)?c:p,null);
   const side=/Left/.test(m)?'left':/Right/.test(m)?'right':'',icon=/^arrive/.test(m)?'arrive':/oundabout/.test(m)?'round':m==='makeUTurn'?'uturn':side?(/Sharp/.test(m)?'sharp ':/^turn(Left|Right)$/.test(m)?'':'slight ')+side:'straight';
   if(m==='exitRoundabout')continue;
@@ -441,12 +446,12 @@ async function orbis(a,b,h){const pt=c=>({type:'Point',coordinates:c}),body=JSON
 async function tomtom(a,b,h){const order=TT==='orbis'?[orbis,ttOld]:[ttOld,orbis];let err;for(const f of order){try{const r=await f(a,b,h),m=f===orbis?'orbis':'old';if(m!==TT){TT=m;save('ttmode',m);traffic()}return r}catch(e){err=err||e}}throw err}
 async function ttOld(a,b,h){const u=`https://api.tomtom.com/routing/1/calculateRoute/${a[1]},${a[0]}:${b[1]},${b[0]}/json?key=${encodeURIComponent(KEY)}&routeType=fastest&traffic=true&travelMode=car&maxAlternatives=3&instructionsType=text&language=en-US&sectionType=speedLimit&sectionType=toll&computeTravelTimeFor=all`+(noToll?'&avoid=tollRoads':'')+(h!=null?`&vehicleHeading=${Math.round(h)%360}`:'');
  const j=await get(u);const r=j.routes.reduce((p,c)=>c.summary.travelTimeInSeconds<p.summary.travelTimeInSeconds?c:p),pts=r.legs.flatMap(l=>l.points).map(p=>[p.longitude,p.latitude]),o=mkRoute(pts,r.summary.travelTimeInSeconds,[],{live:true,delay:r.summary.trafficDelayInSeconds||0}),k=o.len/(r.summary.lengthInMeters||o.len);
- for(const i of r.guidance?.instructions||[]){const m=i.maneuver||'';if(/^(STRAIGHT|FOLLOW)$/.test(m))continue;const side=m.includes('LEFT')?'left':m.includes('RIGHT')?'right':'';
+ for(const i of r.guidance?.instructions||[]){const m=i.maneuver||'',rd=i.street||(i.roadNumbers||[])[0];if(rd||!/ARRIVE|WAYPOINT|STRAIGHT|FOLLOW/.test(m))o.names.push([i.routeOffsetInMeters*k,rd||'']);if(/^(STRAIGHT|FOLLOW)$/.test(m))continue;const side=m.includes('LEFT')?'left':m.includes('RIGHT')?'right':'';
   o.steps.push({at:i.routeOffsetInMeters*k,t:i.travelTimeInSeconds,icon:/ARRIVE/.test(m)?'arrive':/ROUNDABOUT/.test(m)?'round':/U_?TURN/.test(m)?'uturn':side?(/SHARP/.test(m)?'sharp ':/BEAR|KEEP|EXIT|ENTER/.test(m)?'slight ':'')+side:'straight',name:/ARRIVE/.test(m)?'Destination':i.signpostText||i.street||(i.roadNumbers||[])[0]||i.message,text:(i.message||'').replace(/<[^>]+>/g,'')})}
  for(const s of r.sections||[])if(s.maxSpeedLimitInKmh)o.limits.push([o.cum[s.startPointIndex],o.cum[s.endPointIndex],Math.round(s.maxSpeedLimitInKmh/1.609)]);o.from='tomtom';o.toll=(r.sections||[]).some(x=>/^TOLL/.test(x.sectionType||''));return o}
 /* with tolls off, a route is only accepted once its source says it has none */
 async function fastest(a,b,h){const tries=[...(KEY?[tomtom]:[]),...(noToll?[valhalla,osrm]:[osrm,valhalla])];let err,tolled=false;
- for(const f of tries){try{const r=await f(a,b,h);if(noToll&&r.toll!==false){tolled=tolled||r.toll===true;err=Error('Toll road on this route');continue}stat('route',true,r.live?'Live traffic':'No live traffic');return r}catch(e){err=e;if(e.toll)tolled=true;if(f===tomtom)stat('route',false,'TomTom: '+e.message)}}
+ for(const f of tries){try{const r=await f(a,b,h);if(noToll&&r.toll!==false){tolled=tolled||r.toll===true;err=Error('Toll road on this route');continue}stat('route',true,r.live?'Live traffic':'No live traffic');return squareUp(r)}catch(e){err=e;if(e.toll)tolled=true;if(f===tomtom)stat('route',false,'TomTom: '+e.message)}}
  stat('route',false,err?.message||'Failed');if(tolled)err.tolled=true;throw err}
 
 /* ---------- position ---------- */
@@ -476,7 +481,7 @@ function compass(e){let h=e.webkitCompassHeading;if(h==null&&e.absolute&&e.alpha
 /* ---------- live position ----------
    GPS describes where the car was a moment ago. LAT is that delay, learned by comparing the phone's turn sensor with GPS direction.
    pn is where the car is now along the route; everything on screen uses it. */
-let LAT=load('lat',.75),YM=load('ymode',-1),YB=[],YT=0,Ya=0,Yb=0,HB=[],calAt=0,accL=0,adj=0,pn=0;
+let LAT=load('lat',.75),YM=load('ymode',-1),YB=[],YT=0,Ya=0,Yb=0,HB=[],calAt=0,accL=0,adj=0,pn=0,roadK='',roadIs=null;
 function motion(e){const r=e.rotationRate,g=e.accelerationIncludingGravity;if(!r||!g||r.alpha==null||g.x==null)return;const n=Math.hypot(g.x,g.y,g.z),t=performance.now(),dt=Math.min(.25,(t-YT)/1000);YT=t;if(n<4||n>22)return;
  Ya+=(r.alpha*g.z+r.beta*g.x+r.gamma*g.y)/n*dt;Yb+=(r.alpha*g.x+r.beta*g.y+r.gamma*g.z)/n*dt;if(!YB.length||t-YB.at(-1)[0]>45){YB.push([t,Ya,Yb]);while(YB[0][0]<t-16000)YB.shift()}}
 /* sensor heading at a time; browsers differ in axis order and sign, so all four readings are tried once and the matching one is kept */
@@ -486,7 +491,7 @@ function learn(){const t=fixAt;if(spd<2.2)return;const u=HB.length?HB.at(-1)[1]+
  const n=HB.length,tot=Math.abs(HB[n-1][1]-HB[0][1]),rest=Math.abs(HB[n-1][1]-HB[n-3][1]);if(tot<45||rest>9)return;let best=[1e9];
  for(let m=0;m<4;m++)for(let L=0;L<=2.2;L+=.1){const d=HB.filter(h=>h[0]-L*1000>YB[0][0]).map(h=>h[1]-yAt(h[0]-L*1000,m));if(d.length<6)continue;const a=d.reduce((x,y)=>x+y)/d.length,v=Math.sqrt(d.reduce((x,y)=>x+(y-a)**2,0)/d.length);if(v<best[0])best=[v,m,L]}
  calAt=t;if(best[0]>9)return;const w=YM===best[1]?.35:.7;YM=best[1];LAT=Math.max(.2,Math.min(1.8,LAT*(1-w)+best[2]*w));save('lat',+LAT.toFixed(2));save('ymode',YM)}
-function prepTurns(){for(const s of route.steps){s.ang=s.icon==='arrive'?0:adiff(at(s.at-22).h,at(s.at+22).h);s.done=false}adj=0}
+function prepTurns(){for(const s of route.steps){s.ang=s.icon==='arrive'?0:adiff(at(s.at-22).h,at(s.at+22).h);s.done=false}adj=0;roadK='';roadIs=null}
 /* best estimate of the car's position along the route right now */
 function leadP(){const now=performance.now(),T=Math.min(8,Math.max(0,(now-fixAt)/1000))+(sim?0:LAT),ac=sim?0:accL,Tb=ac<-.3?Math.min(T,spd/-ac):T;let p=prog+Math.max(0,spd*Tb+.5*ac*Math.min(Tb,2.5)**2)+adj;
  if(!sim&&sensing())for(const s of route.steps){if(s.at<prog-30)continue;if(s.at>p+60)break;if(s.done||Math.abs(s.ang)<48||Math.abs(s.at-p)>60)continue;const f=(yAt(now)-yAt(now-4500))*Math.sign(s.ang)/Math.abs(s.ang);
@@ -505,7 +510,7 @@ function startGps(){if(!navigator.geolocation)return toast('This browser has no 
 /* ---------- driving along the route ---------- */
 let route=null,dest=null,idx=0,prog=0,showP=0,off=0,busy=false,said=new Set,lastCalc=0;
 function snap(p,from=0,to=1e9,near=null){let best={d:1e9};const c=route.coords;to=Math.min(to,c.length-1);for(let i=Math.max(0,from);i<to;i++){const s=segNear(p,c[i],c[i+1]),q=route.cum[i]+s.t*(route.cum[i+1]-route.cum[i]),w=s.d+(near==null?0:Math.max(0,Math.abs(q-near)-spd*3-60)*.05);if(best.w==null||w<best.w)best={d:s.d,w,i,p:q}}return best}
-function at(p){const c=route.cum;p=Math.max(0,Math.min(route.len,p));let lo=0,hi=c.length-1;while(lo<hi-1){const m=lo+hi>>1;c[m]<=p?lo=m:hi=m}const t=(p-c[lo])/((c[hi]-c[lo])||1),a=route.coords[lo],b=route.coords[hi];return{q:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],h:brg(a,b),i:lo}}
+function at(p,r=route){const c=r.cum;p=Math.max(0,Math.min(r.len,p));let lo=0,hi=c.length-1;while(lo<hi-1){const m=lo+hi>>1;c[m]<=p?lo=m:hi=m}const t=(p-c[lo])/((c[hi]-c[lo])||1),a=r.coords[lo],b=r.coords[hi];return{q:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],h:brg(a,b),i:lo}}
 function track(){let s=snap(pos,idx-6,idx+250,prog);if(s.d>60)s=snap(pos);offD=s.d;
  const wrong=(spd>2&&s.d>Math.max(28,acc*1.4))||(spd>4&&s.d>18&&Math.abs(adiff(hdg,at(s.p).h))>100);
  if(wrong){if(++off>=3)reroute('Rerouting')}else{off=0;idx=s.i;prog=s.p}
