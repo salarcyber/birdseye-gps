@@ -697,7 +697,7 @@ function base(h){if(h.k==='cam')return .95;if(h.k==='hide')return .28;if(h.k==='
 let roadNow='',topSpot=null;
 function mphShow(){const e=$('mph'),x=vNow()*MPH,was=+e.textContent,v=x>1&&Math.abs(x-was)<.75?was:Math.round(x),over=limitHere&&v>=limitHere+ +S.over;if(e.textContent!==''+v)e.textContent=v;e.classList.toggle('over',!!over);return over}
 function think(){if(!pos)return;window.STILL?.check();const r=roadAt(pos,hdg);roadNow=r?.name||'';limitHere=(driving&&routeLim(pn))||r?.lim||null;$('lim').textContent=limitHere||'–';
- const over=mphShow();
+ const over=mphShow(),v=Math.round(vNow()*MPH);
  $('road').textContent=sim?'Preview drive':r?.name||(acc>60?'Weak GPS':'mph');
  if(over&&Date.now()-overSaid>45000){overSaid=Date.now();if(S.beep){beep(620,160);setTimeout(()=>beep(620,160),220)}}
  const all=[...CAMS,...DC,...HIDE,...STOPS,...logHaz()];
