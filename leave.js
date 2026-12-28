@@ -57,7 +57,7 @@ async function throughLot(a,r){const gap=dist(a,r.coords[0]);if(gap<16||gap>600|
  return mkRoute([...e.coords,...r.coords.slice(J.i+1)],e.dur+r.dur-tx,[...e.steps.filter(s=>s.icon!=='arrive'),...r.steps.filter(s=>s.at>X).map(s=>({...s,at:s.at+shift,t:s.t-tx+e.dur}))],
   {...Object.fromEntries(['live','delay','from','toll'].filter(k=>k in r).map(k=>[k,r[k]])),limits:cut(r.limits),jams:cut(r.jams),names:[...e.names.filter(v=>v[0]<e.len-5),...(nm?[[e.len,nm[1]]]:[]),...r.names.filter(v=>v[0]>X).map(v=>[v[0]+shift,v[1]])],lot:true})}
 async function leaveRoute(a,b,h,start){
- if(sim)return fastest(a,b,h);if(spd>1.5){const r=await fastest(a,b,h);return quiet?throughLot(a,r):r}
+ if(sim)return fastest(a,b,h);if(spd>1.5){const r=await fastest(a,b,h);return quiet&&spd<7?throughLot(a,r):r}
  const P=carSpot();if(!start)return fastest(a,b,h??P?.h??null);
  if(!P){const r=await throughLot(a,await fastest(a,b,null));r.leave={k:'line'};return r}
  let r=await throughLot(P.p,await fastest(P.p,b,null)),gap=dist(P.p,r.coords[0]),out=null;const W=wayIn(P);
@@ -92,10 +92,10 @@ const mapped=()=>!roadC||dist(roadC,pos)>2800||!!roadAt(pos,hdg,spd<7?Math.max(9
 const atEnd=()=>dest&&dist(pos,dest.p)<350&&route&&route.len-prog<600;
 /* true when the car is off the line somewhere the map doesn't cover, or has only just left its spot: look again silently, without announcing a new route each time */
 function leaveTrack(wrong){if(sim)return false;if(active){off=0;return true}
- if(!wrong){if(offD<15)quiet=0;return false}
+ if(!wrong){if(offD<15){quiet=0;quietP=null}return false}
  const m=mapped(),just=Date.now()-Math.max(leftAt,quiet)<25000;if(m&&!just)return false;
  if(!m){quiet=Date.now();if(spd<2.5&&dist(pos,dest.p)<45){setTimeout(()=>driving&&!sim&&dist(pos,dest.p)<60&&arrived());return true}}if(++off<3)return true;
- if(!busy&&Date.now()-lastCalc>(m?4000:15000)&&(m||!quietP||dist(quietP,pos)>60)){quietP=pos.slice();reroute('',true)}return true}
+ if(!busy&&Date.now()-lastCalc>(m||!quietP||spd>=7?4000:15000)&&(m||!quietP||dist(quietP,pos)>60)){quietP=pos.slice();reroute('',true)}return true}
 
 /* ---------- the sign ---------- */
 let aimR=null,aimV=null;
@@ -113,7 +113,7 @@ function leaveSign(){const off=!active&&quiet&&offD>20&&!sim&&!mapped();if(!acti
 Object.assign(LEAVE,{route:leaveRoute,begin:leaveBegin,track:leaveTrack,sign:leaveSign,sure:()=>!!carSpot(),
  again(){if(route?.leave){const k=active?.k;leaveBegin(k!==route.leave.k)}else if(active)leaveEnd()},
  active:()=>!!active,
- stop(){if(active)arrowOn(!S.nv);active=null;quiet=0;leftAt=0},
+ stop(){if(active)arrowOn(!S.nv);active=null;quiet=0;quietP=null;leftAt=0},
  fix(p,s,h){carFix(p,s,h);if(active){const d=dist(p,active.P?.p||active.at);if(d>12&&s>2.5||d>60)leaveEnd()}},
  /* what the map shows while waiting to leave: the car as it really stands, or a plain dot when its direction isn't known */
  view(){const v=driving&&active?(active.P?{p:active.P.p,h:active.P.h}:{p:pos,h:0,flat:true}):null;me.getElement().classList.toggle('lost',!!v?.flat);return v}});
