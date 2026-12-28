@@ -652,26 +652,18 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/100
 requestAnimationFrame(frame);
 
 /* ---------- search ---------- */
-let sT,sN=0;
+let sT,sN=0,CC='';
 const row=(b,s,fn)=>{const e=document.createElement('button');e.type='button';const x=document.createElement('b'),y=document.createElement('small');x.textContent=b;y.textContent=s;e.append(x,y);e.onclick=fn;return e};
 const CHIPS=[['Gas','gas station'],['Food','restaurant'],['Coffee','coffee'],['Groceries','grocery store'],['Pharmacy','pharmacy'],['Hospital','hospital'],['Persian food','Persian restaurant'],['Airport','airport']];
 const FAQ=[[/دالس/,'Dulles International Airport'],[/ریگان/,'Reagan National Airport'],[/بنزین/,'gas station'],[/داروخانه/,'pharmacy'],[/بیمارستان|اورژانس/,'hospital'],[/درمانگاه|دکتر/,'urgent care'],[/(سوپر|مغازه|فروشگاه).*ایرانی/,'Persian grocery'],[/کباب|ایرانی/,'Persian restaurant'],[/سوپر|خرید|میوه/,'grocery store'],[/رستوران|غذا/,'restaurant'],[/قهوه|کافه|چای/,'coffee'],[/نان|شیرینی/,'bakery'],[/فرودگاه/,'airport'],[/بانک|خودپرداز/,'bank'],[/مسجد/,'mosque'],[/پارکینگ/,'parking'],[/پارک/,'park'],[/پست/,'post office'],[/مدرسه/,'school'],[/کتابخانه/,'library'],[/هتل/,'hotel']];
 const unFa=q=>{q=q.replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/ي/g,'ی').replace(/ك/g,'ک');const f=FAQ.find(([k])=>k.test(q));return f?f[1]:q};
 function showList(items,msg,chips){const L=$('list');L.innerHTML='';if(chips){const c=document.createElement('div');c.id='chips';CHIPS.forEach(([n,q])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>search(q,true,true);c.append(b)});L.append(c)}if(pos)items=items.map(i=>({...i,a:fmtD(dist(pos,i.p))+(i.a?' · '+i.a:''),o:i}));items.forEach(i=>L.append(row(i.n,i.a,()=>pick(i.o||i))));if(msg){const p=document.createElement('p');p.textContent=msg;L.append(p)}L.hidden=!L.children.length}
 const near=pos=>pos||map.getCenter().toArray();
-async function sTom(q){const c=near(pos),e=encodeURIComponent,tail='&typeahead=true&limit=7&language=en-US',j=await get(TT==='orbis'?`https://api.tomtom.com/maps/orbis/places/search/${e(q)}.json?apiVersion=1&key=${e(KEY)}&geobias=point:${c[1]},${c[0]}`+tail:`https://api.tomtom.com/search/2/search/${e(q)}.json?key=${e(KEY)}&lat=${c[1]}&lon=${c[0]}`+tail);return j.results.map(r=>({n:r.poi?.name||r.address.freeformAddress,a:r.poi?r.address.freeformAddress:r.address.municipality||'',p:r.entryPoints?.[0]?[r.entryPoints[0].position.lon,r.entryPoints[0].position.lat]:[r.position.lon,r.position.lat]}))}
-async function sPho(q){const c=near(pos),j=await get(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${c[1].toFixed(4)}&lon=${c[0].toFixed(4)}&limit=8&lang=en`);return j.features.map(f=>{const p=f.properties,s=[p.housenumber,p.street].filter(Boolean).join(' ');return{n:p.name||s||p.city||'Unnamed place',a:[p.name?s:'',p.city||p.county,p.state].filter(Boolean).join(', '),p:f.geometry.coordinates}})}
+async function sTom(q){const c=near(pos),e=encodeURIComponent,tail='&typeahead=true&limit=7&language=en-US'+(CC?'&countrySet='+CC:''),j=await get(TT==='orbis'?`https://api.tomtom.com/maps/orbis/places/search/${e(q)}.json?apiVersion=1&key=${e(KEY)}&geobias=point:${c[1]},${c[0]}`+tail:`https://api.tomtom.com/search/2/search/${e(q)}.json?key=${e(KEY)}&lat=${c[1]}&lon=${c[0]}`+tail);return j.results.map(r=>({n:r.poi?.name||r.address.freeformAddress,a:r.poi?r.address.freeformAddress:r.address.municipality||'',p:r.entryPoints?.[0]?[r.entryPoints[0].position.lon,r.entryPoints[0].position.lat]:[r.position.lon,r.position.lat]}))}
 function sCen(q){return new Promise((ok,no)=>{const cb='cen'+Math.random().toString(36).slice(2),s=document.createElement('script'),t=setTimeout(()=>end(no),9000);const end=(f,v)=>{clearTimeout(t);s.remove();window[cb]=()=>{};f(v)};window[cb]=j=>end(ok,(j.result?.addressMatches||[]).map(m=>{const a=m.matchedAddress.split(', ');return{n:a[0],a:a.slice(1).join(', '),p:[m.coordinates.x,m.coordinates.y],sure:1}}));s.onerror=()=>end(no);s.src=`https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=jsonp&callback=${cb}&address=${encodeURIComponent(q)}`;document.head.append(s)})}
-async function search(q,goNow,cat){const n=++sN;q=q.trim();if(q.length<3)return showList(q?[]:RECENT,'',!q);const q0=q;q=unFa(q);cat=cat||q!==q0;
- const jobs=[KEY?sTom(q).catch(()=>sPho(q)):sPho(q)];if(/^\d+\s+\S+/.test(q)&&(goNow||q.length>9)&&!KEY)jobs.push(sCen(q));
- const r=await Promise.allSettled(jobs);if(n!==sN)return;stat('find',r[0].status==='fulfilled',r[0].status==='fulfilled'?'Live':'Not loading');
- let out=r.filter(x=>x.status==='fulfilled').flatMap(x=>x.value).sort((a,b)=>(b.sure||0)-(a.sure||0));out=out.filter((x,i)=>out.findIndex(y=>y.n.toLowerCase()===x.n.toLowerCase()&&dist(x.p,y.p)<150)===i);if(cat&&pos)out.sort((a,b)=>dist(pos,a.p)-dist(pos,b.p));out=out.slice(0,8);
- showList(out,out.length?'':r.some(x=>x.status==='fulfilled')?'Nothing found. For an address, include the town and state.':'Search isn’t responding. Check your connection.');return out}
-$('q').oninput=e=>{clearTimeout(sT);sT=setTimeout(()=>search(e.target.value),450)};
-$('q').onfocus=()=>{if(!$('q').value)showList(RECENT,'',true)};
-$('find').onsubmit=e=>{e.preventDefault();clearTimeout(sT);search($('q').value,true);$('q').blur()};
+/* search() and the microphone are in find.js */
 async function pick(i){$('list').hidden=true;$('q').blur();$('q').value='';sN++;if(!pos)return toast('Still waiting for your GPS location');dest=i;RECENT=[{n:i.n,a:i.a,p:i.p},...RECENT.filter(r=>r.n!==i.n||dist(r.p,i.p)>50)].slice(0,8);save('recent',RECENT);
- pin.setLngLat(i.p).addTo(map);noToll=S.tolls;calc()}
+ pin.setLngLat(i.p).addTo(map);noToll=S.tolls;return calc()}
 async function calc(){const i=dest;$('cname').textContent=i.n;$('caddr').textContent=i.a||'';$('ctime').textContent='Calculating';$('cnote').textContent='Comparing every road between here and there';$('go').disabled=$('demo').disabled=true;route=null;drawRoute();follow=false;tollUi();chrome();const run=++calcN;
  try{const r=await fastest(pos,i.p,null);if(dest!==i||run!==calcN)return;route=r;showP=0;drawRoute();$('ctime').textContent=fmtT(r.dur)+' · '+fmtD(r.len);
   $('cnote').textContent=(r.live?'Fastest route with traffic right now'+(r.delay>60?', includes '+fmtT(r.delay)+' of delay':'')+'.':'Fastest route at normal road speeds. No live traffic.')+(r.toll?' Includes a toll.':noToll?' No toll roads.':'')+' Arrive '+clock(r.dur)+'.';$('go').disabled=$('demo').disabled=false}
@@ -680,9 +672,6 @@ async function calc(){const i=dest;$('cname').textContent=i.n;$('caddr').textCon
 let calcN=0;const tollUi=()=>{$('toll').querySelectorAll('button').forEach(b=>{const on=(b.dataset.t==='1')===noToll;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('s_tolls').checked=S.tolls};
 $('toll').onclick=e=>{const b=e.target.closest('button');if(!b||(b.dataset.t==='1')===noToll)return;noToll=!noToll;calc()};
 function overview(){map.stop();map.setPadding({top:0,bottom:0,left:0,right:0});const b=new maplibregl.LngLatBounds();route.coords.forEach(c=>b.extend(c));const c=$('dash').offsetHeight;map.fitBounds(b,{padding:{top:110,bottom:c+30,left:40,right:70},pitch:0,bearing:0,duration:1200})}
-
-/* ---------- voice input ---------- */
-$('mic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return toast('Voice isn’t supported in this browser');audio();const r=new SR;r.lang=S.lang==='fa'?'fa-IR':'en-US';toast('Say a place, or “cop”');r.onresult=e=>{const t=e.results[0][0].transcript;if(/^\W*(cops?|police|speed trap)\W*$/i.test(t)||/پلیس/.test(t))mark();else{$('q').value=t;search(t,true)}};r.onerror=()=>toast('Didn’t catch that');try{r.start()}catch{}};
 
 /* ---------- police log ---------- */
 function mark(){if(!pos)return toast('Waiting for GPS');if(sim)return toast('Marking is off during a preview');const m={p:pos.map(v=>+v.toFixed(6)),t:Date.now(),h:Math.round(hdg)};LOG.push(m);save('log',LOG);drawHaz();think();beep(900,60);toast('Cop marked',()=>{LOG=LOG.filter(x=>x!==m);save('log',LOG);drawHaz();think();toast('Removed')})}
@@ -820,5 +809,6 @@ setInterval(()=>ready&&night(),600000);
 document.body.classList.toggle('glow',S.glow);paintTheme();paintLang();
 let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&ready){const c=map.getCenter();map.jumpTo({center:[c.lng+.12,c.lat]})}},33);
 </script>
+<script src="find.js?v=1"></script>
 </body>
 </html>
