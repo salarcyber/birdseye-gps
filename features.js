@@ -26,7 +26,7 @@ Object.assign(FA,{
 document.head.insertAdjacentHTML('beforeend',`<style>
 #extra{background:#17130aee;color:#fffaf1;border-left:7px solid #5ad1ff;border-radius:12px;padding:9px 14px;display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-weight:700;font-size:17px;line-height:1.2;margin-top:8px}
 #extra[hidden]{display:none}#extra.deer{border-color:#c98a4b}#extra.glare{border-color:#ffe14d}#extra span:last-child{white-space:nowrap;font-weight:900;font-size:20px}
-.turning #extra{display:none}.fa #extra{direction:rtl}
+.easy #extra{position:relative;z-index:1}.turning #extra{display:none}.fa #extra{direction:rtl}
 #plates{margin-top:8px}#plates .seg button{min-height:44px;font-size:16px}#plates p{margin:6px 0 0;font-size:15px}
 </style>`);
 $('alert').insertAdjacentHTML('afterend','<div id="extra" hidden role="status"><span></span><span></span></div>');
