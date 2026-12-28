@@ -11,6 +11,8 @@ export const LIMITS = {
   tiles: { month: 140000, day: 9000, phone: 2500 },
   /* Mapbox: 20,000 free photo tiles a month with no card. Counted in packs of 100 that a phone asks for */
   photos: { month: 150, day: 30, phone: 10 },
+  /* Google Street View: 10,000 free pictures a month, then paid. The cap keeps this server from ever asking for a paid one */
+  house: { month: 9000, day: 600, phone: 150 },
 };
 /* Cop spots shared between drivers. One mobile network address can be many phones, so the caps are generous */
 export const COPS = { life: 60 * 6e4, doubted: 15 * 6e4, same: 120, reach: 0.25, most: 2000, addDay: 60, voteDay: 200, everyDay: 6000 };
@@ -58,12 +60,12 @@ export class Vault extends DurableObject {
 
   hello(code) {
     if (!code || code !== this.read('code')) return null;
-    return { tomtom: !!this.read('tomtom'), mapbox: !!this.read('mapbox') };
+    return { tomtom: !!this.read('tomtom'), mapbox: !!this.read('mapbox'), google: !!this.read('google') };
   }
   /* Counts one request and hands back the key, or says why not */
   take(code, kind, phone) {
     if (!code || code !== this.read('code')) return { error: 'link' };
-    const key = this.read(kind === 'photos' ? 'mapbox' : 'tomtom');
+    const key = this.read({ photos: 'mapbox', house: 'google' }[kind] || 'tomtom');
     if (!key) return { error: 'nokey' };
     const { day, month } = this.today(), L = LIMITS[kind];
     const rows = [[`${month}|${kind}`, L.month], [`${day}|${kind}`, L.day], [`${day}|${kind}|${phone}`, L.phone]];
@@ -135,14 +137,16 @@ export class Vault extends DurableObject {
     const [w, s, e, n] = box;
     return { age: Math.round((now - this.road.at) / 1000), list: this.road.list.filter(c => c.p[0] >= w && c.p[0] <= e && c.p[1] >= s && c.p[1] <= n).slice(0, ROAD.most) };
   }
+  /* the key without counting, for the free "is there a picture" question */
+  googleKey(code) { return !code || code !== this.read('code') ? { error: 'link' } : this.read('google') ? { key: this.read('google') } : { error: 'nokey' }; }
   locked(phone) { return this.count(`${this.today().day}|login|${phone}`) >= BAD_LOGINS; }
   badLogin(phone) { this.add(`${this.today().day}|login|${phone}`); }
   owner(change) {
-    for (const k of ['tomtom', 'mapbox']) if (k in change) this.write(k, change[k]);
+    for (const k of ['tomtom', 'mapbox', 'google']) if (k in change) this.write(k, change[k]);
     if (change.newLink || !this.read('code')) {
       this.write('code', [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''));
     }
-    return { code: this.read('code'), tomtom: !!this.read('tomtom'), mapbox: !!this.read('mapbox') };
+    return { code: this.read('code'), tomtom: !!this.read('tomtom'), mapbox: !!this.read('mapbox'), google: !!this.read('google') };
   }
 }
 
@@ -185,6 +189,31 @@ async function loadRoad() {
   if (!r.ok && !(j?.success === false)) throw Error('HTTP ' + r.status);
   return readRoad(j);
 }
+/* ---- a street picture of the destination (Google Street View Static API) ----
+   Google's terms: no storing, no passing pictures through another server, and never on the same screen as another company's map.
+   So this only finds the right spot and direction, and the phone loads the picture from Google itself. The key travels in that
+   address, as Google intends for websites; it only works from the app's own web address (checked when the owner saves it). */
+const GOOGLE = 'https://maps.googleapis.com/maps/api/streetview';
+const course = (a, b) => (Math.atan2((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]) * 180 / Math.PI + 360) % 360;
+/* road: where the trip ends. at: the building, when known. address: with a house number, or '' */
+export async function findHouse(key, origin, { road, at, address }) {
+  const ask = async q => {
+    const r = await fetch(GOOGLE + '/metadata?' + new URLSearchParams({ ...q, source: 'outdoor', key }), { headers: { referer: origin + '/' }, signal: AbortSignal.timeout(8000) });
+    const j = await r.json();
+    if (!['OK', 'ZERO_RESULTS', 'NOT_FOUND'].includes(j.status)) throw Error(j.status || 'HTTP ' + r.status);
+    return j.status === 'OK' && j.pano_id ? { pano: j.pano_id, p: [+j.location.lng, +j.location.lat], date: /^\d{4}(-\d\d)?/.exec(j.date || '')?.[0] || '' } : null;
+  };
+  /* the address first: it lands on the street in front of the house, not on the one behind it */
+  let found = address ? await ask({ location: address }) : null, byAddress = !!found && metres(found.p, road) < 200;
+  if (!byAddress) found = at ? await ask({ location: road[1] + ',' + road[0], radius: '45' }) : null;
+  if (!found) return null;
+  const q = { size: '640x480', source: 'outdoor', return_error_code: 'true' }, d = at && metres(found.p, at);
+  if (at && d > 4 && d < 130) Object.assign(q, { pano: found.pano, heading: course(found.p, at).toFixed(1), fov: String(Math.round(Math.min(90, Math.max(48, 2 * Math.atan(14 / d) * 180 / Math.PI)))) });
+  /* without a direction Google turns the camera to the address itself */
+  else if (byAddress) Object.assign(q, { location: address, fov: '80' });
+  else return null;
+  return { url: GOOGLE + '?' + new URLSearchParams({ ...q, key }), date: found.date };
+}
 const decode = t => { try { return decodeURIComponent(t); } catch { return ''; } };
 const sha = async t => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
 /* A short scrambled stand-in for the network address, so no real address is stored */
@@ -216,6 +245,7 @@ export default {
       const r = await vault.take(code, 'photos', await phoneId(req, env));
       return r.error ? say(r.error === 'limit' ? 429 : r.error === 'link' ? 401 : 503, { error: r.error }) : say(200, { token: r.key, tiles: PACK });
     }
+    if (url.pathname === '/house' && req.method === 'POST') return house(req, env, vault, code, say);
     if (url.pathname === '/owner' && req.method === 'POST') return owner(req, env, vault, say);
     if ((url.pathname === '/cams' || url.pathname === '/road') && req.method === 'GET') {
       const box = (url.searchParams.get('box') || '').split(',').map(v => v.trim() ? +v : NaN), [w, s, e, n] = box;
@@ -252,6 +282,21 @@ async function cops(req, env, url, say) {
   return r.error ? say(429, r) : say(200, r);
 }
 
+async function house(req, env, vault, code, say) {
+  const place = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 85;
+  let b;
+  try { b = JSON.parse((await req.text()).slice(0, 1000)); } catch { return say(400, { error: 'body' }); }
+  const address = typeof b?.address === 'string' && /^\d/.test(b.address) ? b.address.replace(/\s+/g, ' ').trim().slice(0, 160) : '';
+  if (!b || !place(b.road) || (b.at != null && !place(b.at)) || (!address && !b.at)) return say(400, { error: 'body' });
+  const why = e => (e === 'limit' ? 429 : e === 'link' ? 401 : 503), k = await vault.googleKey(code);
+  if (k.error) return say(why(k.error), { error: k.error });
+  let found;
+  try { found = await findHouse(k.key, env.APP_ORIGIN, { road: b.road, at: b.at || null, address }); } catch (e) { console.warn('street view', String(e).replaceAll(k.key, '')); return say(502, { error: 'google' }); }
+  if (!found) return say(200, { none: true });
+  const got = await vault.take(code, 'house', await phoneId(req, env));
+  return got.error ? say(why(got.error), { error: got.error }) : say(200, found);
+}
+
 async function owner(req, env, vault, say) {
   const want = env.OWNER_PASSWORD || '';
   if (want.length < 12) return say(503, { error: 'setup' });
@@ -281,6 +326,17 @@ async function owner(req, env, vault, say) {
       if (other.status !== 403) return say(409, { error: 'unlocked' });
     }
     change.mapbox = b.mapbox;
+  }
+  if (typeof b.google === 'string') {
+    if (b.google && !/^[\w.-]{20,200}$/.test(b.google)) return say(400, { error: 'key' });
+    /* the picture itself is asked for, because the free question can work while billing is still off */
+    if (b.google) {
+      const from = referer => fetch(GOOGLE + '?' + new URLSearchParams({ size: '100x100', location: '38.8977,-77.0365', radius: '500', return_error_code: 'true', key: b.google }), { headers: { referer } });
+      const [app, other] = await Promise.all([from(env.APP_ORIGIN + '/'), from('https://example.com/')]);
+      if (!app.ok) return say(409, { error: 'google' });
+      if (other.ok) return say(409, { error: 'gopen' });
+    }
+    change.google = b.google;
   }
   return say(200, await vault.owner(change));
 }

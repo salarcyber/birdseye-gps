@@ -67,12 +67,13 @@ async function hello(){
  paint()}
 
 /* ---------- owner: Save also shares ---------- */
-const WHY={password:'That password isn’t right.',locked:'Too many wrong tries. Try again tomorrow.',setup:'The key server needs a password of at least 12 characters.',unlocked:'Works on this phone. To share it, use a Mapbox token locked to this app’s web address.',mapbox:'Works on this phone, but Mapbox refused to share it. Check the token’s web address in Mapbox.'};
+const WHY={google:'Google refused that key. Check that billing is on and Street View Static API is turned on.',gopen:'That key works from any website. In Google, limit it to this app’s web address first.',key:'That doesn’t look like a key.',password:'That password isn’t right.',locked:'Too many wrong tries. Try again tomorrow.',setup:'The key server needs a password of at least 12 characters.',unlocked:'Works on this phone. To share it, use a Mapbox token locked to this app’s web address.',mapbox:'Works on this phone, but Mapbox refused to share it. Check the token’s web address in Mapbox.'};
 const NOREACH='Couldn’t reach the key server. Try again.';
 async function tell(body,pw=owner){
  let r;try{r=await realFetch(RELAY+'/owner',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+encodeURIComponent(pw)},body:JSON.stringify(body)})}catch{throw Error(NOREACH)}
  const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(WHY[j.error]||NOREACH);
- code=j.code;save('mycode',code)}
+ code=j.code;save('mycode',code);return j}
+window.SHARE={tell,get owner(){return !!owner}};
 /* keys typed on this phone, leaving out shared ones */
 const mine=()=>({tomtom:KEY===SHARED?'':KEY,mapbox:mbShared&&MBX===mbShared?'':MBX});
 async function pushSaved(name,stored,value,msg){

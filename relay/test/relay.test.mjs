@@ -32,7 +32,7 @@ test('tester gets a route; the key goes only to TomTom', async () => {
   assert.equal(u.host, 'api.tomtom.com'); assert.equal(u.searchParams.get('key'), KEY);
   assert.equal(u.searchParams.get('t'), null); assert.equal(u.searchParams.get('traffic'), 'true');
   const h = await (await call('/hello?t=' + code)).json();
-  assert.deepEqual(h, { tomtom: true, mapbox: false });
+  assert.deepEqual(h, { tomtom: true, mapbox: false, google: false });
 });
 test('newer routing service gets body and headers', async () => {
   seen = [];
@@ -175,3 +175,26 @@ test('crashes: none is not an error, and old ones are not shown', async () => {
   reply = () => new Response('', { status: 500 }); assert.deepEqual((await o.roadNews(code, box, 'p', t + 5 * 6e4)).list, []); assert.equal((await o.roadNews(code, box, 'p', t + 20 * 6e4)).error, 'road');
   reply = () => Response.json({ ok: 1 });
 });
+
+/* ---- picture of the destination ---- */
+const G = 'g'.repeat(39), house = (b, t = code) => call('/house?t=' + t, { method: 'POST', body: JSON.stringify(b) });
+const gURL = x => { const u = new URL(x.url || x); return { path: u.pathname, q: Object.fromEntries(u.searchParams), referer: x.headers?.get?.('referer') }; };
+test('google key: only one locked to the app is kept', async () => {
+  assert.equal((await house({ road: [-77.5, 39], at: [-77.5, 39.0003] })).status, 503, 'no key yet');
+  reply = () => new Response('', { status: 403 }); assert.equal((await own({ google: G })).status, 409);
+  reply = () => new Response('img'); assert.equal((await (await own({ google: G })).json()).error, 'gopen');
+  reply = q => new Response('img', { status: q.headers.get('referer').includes('example.com') ? 403 : 200 }); const r = await own({ google: G }); assert.equal(r.status, 200); assert.equal((await r.json()).google, true);
+});
+test('house picture faces the building', async () => {
+  const meta = (o = {}) => Response.json({ status: 'OK', pano_id: 'P1', location: { lat: 39, lng: -77.5 }, date: '2024-05', ...o });
+  seen = []; reply = () => meta(); const j = await (await house({ road: [-77.5, 39], at: [-77.4998, 39], address: '123 Main St, Ashburn, VA' })).json(), u = gURL(j);
+  assert.equal(j.date, '2024-05'); assert.equal(u.q.pano, 'P1'); assert.ok(Math.abs(u.q.heading - 90) < 1, 'looks east'); assert.equal(u.q.size, '640x480'); assert.equal(seen.length, 1);
+  const a = gURL(await (await house({ road: [-77.5, 39], at: null, address: '123 Main St' })).json()); assert.equal(a.q.location, '123 Main St'); assert.equal(a.q.heading, undefined);
+  /* the address was found in another town: go by the map instead */
+  reply = q => meta(/Main/.test(decodeURIComponent(q.url)) ? { location: { lat: 40, lng: -77.5 } } : {}); const b = gURL(await (await house({ road: [-77.5, 39], at: [-77.5, 39.0002], address: '123 Main St' })).json()); assert.ok(b.q.heading < 1 || b.q.heading > 359);
+  reply = () => Response.json({ status: 'ZERO_RESULTS' }); assert.deepEqual(await (await house({ road: [-77.5, 39], at: [-77.5, 39.0002] })).json(), { none: true });
+  reply = () => Response.json({ status: 'REQUEST_DENIED' }); assert.equal((await house({ road: [-77.5, 39], at: [-77.5, 39.0002] })).status, 502);
+  assert.equal((await house({ road: [-77.5, 39], at: null })).status, 400); assert.equal((await house({ road: [-77.5, 39], at: null, address: '123 Main St' }, 'wrong')).status, 401);
+  reply = () => Response.json({ ok: 1 });
+});
+test('house pictures stop before Google would charge', async () => { const src = await (await import('node:fs/promises')).readFile(new URL('../src/index.js', import.meta.url), 'utf8'); assert.ok(+/house: \{ month: (\d+)/.exec(src)[1] < 10000); });
