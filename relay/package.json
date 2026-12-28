@@ -1,0 +1,22 @@
+{
+  "name": "gps-key-relay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "miniflare": "^5.20261217.1",
+    "wrangler": "^4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "OWNER_PASSWORD": {
+        "description": "Make up a password of at least 12 characters and save it. You type it once in the GPS app to share your keys. Do not put a TomTom or Mapbox key here."
+      }
+    }
+  }
+}

@@ -1,0 +1,173 @@
+/* Key relay for the GPS app. It holds the owner's TomTom key and Mapbox token, so phones with the
+   tester link can use them without the TomTom key ever leaving this server.
+   No key belongs in this file: the owner sends keys from the app's Settings. */
+import { DurableObject } from 'cloudflare:workers';
+
+/* TomTom's free allowance is per month: 20,000 routes, 2,500 searches, 200,000 traffic tiles (docs.tomtom.com/pricing,
+   Dec 2026). These caps stay under it, which leaves room for the owner's phone: it calls TomTom directly. */
+export const LIMITS = {
+  route: { month: 14000, day: 900, phone: 300 },
+  search: { month: 1700, day: 150, phone: 60 },
+  tiles: { month: 140000, day: 9000, phone: 2500 },
+  /* Mapbox: 20,000 free photo tiles a month with no card. Counted in packs of 100 that a phone asks for */
+  photos: { month: 150, day: 30, phone: 10 },
+};
+const BAD_LOGINS = 20; // per network, per day
+
+const PACK = 100;
+const MAPBOX = 'https://api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/512/1/0/0?access_token=';
+const TOMTOM = 'https://api.tomtom.com';
+const ALLOWED = [
+  ['route', 'POST', /^\/maps\/orbis\/routing\/routes\/calculate$/],
+  ['route', 'GET', /^\/routing\/1\/calculateRoute\/[^/]+\/json$/],
+  ['search', 'GET', /^\/(search\/2|maps\/orbis\/places)\/(?!batch)[a-z]+(\/[^/]*){1,3}$/i],
+  ['tiles', 'GET', /^\/maps\/orbis\/traffic\/flow\/raster\/tile\/\d+\/\d+\/\d+$/],
+  ['tiles', 'GET', /^\/traffic\/map\/4\/tile\/flow\/[\w-]+\/\d+\/\d+\/\d+\.png$/],
+];
+const PASS_HEADERS = ['content-type', 'accept-language', 'attributes', 'tomtom-api-version'];
+
+export class Vault extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS kept (k TEXT PRIMARY KEY, v TEXT)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS used (k TEXT PRIMARY KEY, n INTEGER)');
+  }
+  read(k) { return this.sql.exec('SELECT v FROM kept WHERE k=?', k).toArray()[0]?.v || ''; }
+  write(k, v) { this.sql.exec('INSERT OR REPLACE INTO kept VALUES (?,?)', k, v); }
+  count(k) { return this.sql.exec('SELECT n FROM used WHERE k=?', k).toArray()[0]?.n || 0; }
+  add(k) { this.sql.exec('INSERT INTO used VALUES (?,1) ON CONFLICT(k) DO UPDATE SET n=n+1', k); }
+  today() {
+    const day = new Date().toISOString().slice(0, 10), month = day.slice(0, 7);
+    if (this.day !== day) {
+      this.day = day;
+      this.sql.exec("DELETE FROM used WHERE k NOT LIKE ? AND k NOT LIKE ?", day + '|%', month + '|%');
+    }
+    return { day, month };
+  }
+
+  hello(code) {
+    if (!code || code !== this.read('code')) return null;
+    return { tomtom: !!this.read('tomtom'), mapbox: !!this.read('mapbox') };
+  }
+  /* Counts one request and hands back the key, or says why not */
+  take(code, kind, phone) {
+    if (!code || code !== this.read('code')) return { error: 'link' };
+    const key = this.read(kind === 'photos' ? 'mapbox' : 'tomtom');
+    if (!key) return { error: 'nokey' };
+    const { day, month } = this.today(), L = LIMITS[kind];
+    const rows = [[`${month}|${kind}`, L.month], [`${day}|${kind}`, L.day], [`${day}|${kind}|${phone}`, L.phone]];
+    if (rows.some(([k, max]) => this.count(k) >= max)) return { error: 'limit' };
+    rows.forEach(([k]) => this.add(k));
+    return { key };
+  }
+  locked(phone) { return this.count(`${this.today().day}|login|${phone}`) >= BAD_LOGINS; }
+  badLogin(phone) { this.add(`${this.today().day}|login|${phone}`); }
+  owner(change) {
+    for (const k of ['tomtom', 'mapbox']) if (k in change) this.write(k, change[k]);
+    if (change.newLink || !this.read('code')) {
+      this.write('code', [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''));
+    }
+    return { code: this.read('code'), tomtom: !!this.read('tomtom'), mapbox: !!this.read('mapbox') };
+  }
+}
+
+const decode = t => { try { return decodeURIComponent(t); } catch { return ''; } };
+const sha = async t => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+/* A short scrambled stand-in for the network address, so no real address is stored */
+async function phoneId(req, env) {
+  const ip = req.headers.get('cf-connecting-ip') || 'none';
+  const net = ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip;
+  return [...(await sha(net + '|' + env.OWNER_PASSWORD)).slice(0, 8)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+export default {
+  async fetch(req, env) {
+    const cors = {
+      'access-control-allow-origin': env.APP_ORIGIN,
+      'access-control-allow-methods': 'GET, POST',
+      'access-control-allow-headers': 'authorization, ' + PASS_HEADERS.join(', '),
+      'access-control-max-age': '86400',
+      vary: 'origin',
+    };
+    const say = (status, body) => Response.json(body, { status, headers: { ...cors, 'cache-control': 'no-store' } });
+    if (req.headers.get('origin') !== env.APP_ORIGIN) return say(403, { error: 'origin' });
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    const url = new URL(req.url), vault = env.VAULT.get(env.VAULT.idFromName('main')), code = url.searchParams.get('t') || '';
+
+    if (url.pathname === '/hello' && req.method === 'GET') {
+      const r = await vault.hello(code);
+      return r ? say(200, r) : say(401, { error: 'link' });
+    }
+    if (url.pathname === '/photos' && req.method === 'POST') {
+      const r = await vault.take(code, 'photos', await phoneId(req, env));
+      return r.error ? say(r.error === 'limit' ? 429 : r.error === 'link' ? 401 : 503, { error: r.error }) : say(200, { token: r.key, tiles: PACK });
+    }
+    if (url.pathname === '/owner' && req.method === 'POST') return owner(req, env, vault, say);
+    if (url.pathname.startsWith('/tt/')) return tomtom(req, env, vault, url, code, cors, say);
+    return say(404, { error: 'path' });
+  },
+};
+
+async function owner(req, env, vault, say) {
+  const want = env.OWNER_PASSWORD || '';
+  if (want.length < 12) return say(503, { error: 'setup' });
+  const phone = await phoneId(req, env);
+  if (await vault.locked(phone)) return say(429, { error: 'locked' });
+  const got = decode((req.headers.get('authorization') || '').replace(/^Bearer /, ''));
+  if (!crypto.subtle.timingSafeEqual(await sha(got), await sha(want))) {
+    await vault.badLogin(phone);
+    return say(401, { error: 'password' });
+  }
+  let b;
+  try { b = JSON.parse((await req.text()).slice(0, 2000) || '{}'); } catch { return say(400, { error: 'body' }); }
+  const change = { newLink: b.newLink === true };
+  if (typeof b.tomtom === 'string') {
+    if (!/^[\w-]{0,200}$/.test(b.tomtom)) return say(400, { error: 'key' });
+    change.tomtom = b.tomtom;
+  }
+  if (typeof b.mapbox === 'string') {
+    if (b.mapbox && !/^pk\.[\w.-]{10,400}$/.test(b.mapbox)) return say(400, { error: 'key' });
+    /* Mapbox's terms forbid passing its photos through another server, so testers' phones do receive this token.
+       Only share one that works from the app's address and is refused from anywhere else. Both are asked, because
+       a refusal alone can also mean a problem with the account. */
+    if (b.mapbox) {
+      const from = headers => fetch(MAPBOX + b.mapbox, { headers });
+      const [app, other] = await Promise.all([from({ referer: env.APP_ORIGIN + '/' }), from({ referer: 'https://example.com/' })]);
+      if (!app.ok) return say(409, { error: 'mapbox' });
+      if (other.status !== 403) return say(409, { error: 'unlocked' });
+    }
+    change.mapbox = b.mapbox;
+  }
+  return say(200, await vault.owner(change));
+}
+
+async function tomtom(req, env, vault, url, code, cors, say) {
+  const path = url.pathname.slice(3);
+  let plain;
+  try { plain = decodeURIComponent(path); } catch { return say(400, { error: 'path' }); }
+  const rule = ALLOWED.find(([, m, re]) => m === req.method && re.test(path));
+  if (!rule || /(^|[\\/])\.\.([\\/]|$)/.test(plain)) return say(404, { error: 'path' });
+  const body = req.method === 'POST' ? await req.text() : undefined;
+  if (body?.length > 20000) return say(413, { error: 'body' });
+
+  const got = await vault.take(code, rule[0], await phoneId(req, env));
+  if (got.error) return say(got.error === 'limit' ? 429 : got.error === 'link' ? 401 : 503, { error: got.error });
+
+  const to = new URL(TOMTOM + path), headers = {};
+  for (const [k, v] of url.searchParams) if (k !== 't' && k !== 'key') to.searchParams.append(k, v);
+  for (const h of PASS_HEADERS) if (req.headers.has(h)) headers[h] = req.headers.get(h);
+  if (rule[1] === 'POST') headers['tomtom-api-key'] = got.key;
+  else to.searchParams.set('key', got.key);
+
+  let r;
+  try { r = await fetch(to, { method: req.method, headers, body, redirect: 'manual' }); } catch { return say(502, { error: 'tomtom' }); }
+  const out = { ...cors, 'content-type': r.headers.get('content-type') || 'application/json' };
+  if (!r.ok) {
+    /* never let an error message carry the key back out */
+    const t = (await r.text()).replaceAll(got.key, '');
+    return new Response(t, { status: r.status >= 400 ? r.status : 502, headers: { ...out, 'cache-control': 'no-store' } });
+  }
+  if (rule[0] === 'tiles') out['cache-control'] = 'private, max-age=120';
+  return new Response(r.body, { headers: out });
+}
