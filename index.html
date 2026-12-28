@@ -277,6 +277,7 @@ body:not(.fa) .faonly{display:none}
   <div style="display:flex;gap:8px;margin:8px 0"><input id="mbx" placeholder="Mapbox token (optional)" aria-label="Mapbox token" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="msave">Save</button></div><small id="mmsg"></small>
   <label class="sw"><span>Neon glow</span><input type="checkbox" id="s_glow"></label>
   <label class="sw"><span>Dim the map at night</span><input type="checkbox" id="s_night"></label>
+  <label class="sw"><span>Drive replay<small>After a drive, watch it from above or see the way back out. Saved only on this phone. Turning it off erases it</small></span><input type="checkbox" id="s_replay"></label>
   <h3>My police log</h3>
   <div id="log"></div>
   <h3>What the threat score knows</h3>
@@ -302,7 +303,7 @@ body:not(.fa) .faonly{display:none}
 const $=i=>document.getElementById(i), MI=1609.344, MPH=2.236936;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('be_'+k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem('be_'+k,JSON.stringify(v))}catch{}};
-const S=Object.assign({voice:true,beep:true,tolls:false,over:5,labels:true,hd:true,night:true,b3d:false,flat:false,mute:false,zoom:0,lang:'en',vlang:'en',metric:false,fav:'rec',loud:false,glow:true,gold:false,who:'',mecar:true,focus:true,easy:false,flow:false},load('set',{}));
+const S=Object.assign({voice:true,beep:true,tolls:false,over:5,labels:true,hd:true,night:true,b3d:false,flat:false,mute:false,zoom:0,lang:'en',vlang:'en',metric:false,fav:'rec',loud:false,glow:true,gold:false,who:'',mecar:true,focus:true,easy:false,flow:false,replay:true},load('set',{}));
 {const q=new URLSearchParams(location.search).get('lang');if(q==='fa'||q==='en'){S.lang=S.vlang=q;if(q==='fa'){S.loud=true;if(!S.dad){S.dad=1;S.gold=true;S.who='بابا جان';if(S.whos)S.whos.fa='بابا جان'}}save('set',S)}if(!S.t2){S.t2=1;S.tolls=true;save('set',S)}}
 S.vlang=S.lang;if(!S.sep){S.sep=1;const fa=/[\u0600-\u06ff]/.test(S.who);S.whos={en:fa?'':S.who,fa:fa?S.who:''};if(load('photo','')){save(fa||S.dad?'photo_fa':'photo_en',load('photo',''));save('photo','')}save('set',S)}
 let PHOTO=load('photo_'+S.lang,''),noToll=S.tolls;S.who=S.whos[S.lang]||'';
@@ -316,6 +317,7 @@ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,f)=>{a=rgb(a);
 if(!THEMES[S.theme])S.theme=S.nv?'nv':S.gold?'gold':'pink';if(!S.cust)S.cust={};
 /* the colors in use. Words that would be too hard to read on the bars switch to black or white by themselves */
 function colors(k=S.theme,c=S.cust){const b=THEMES[k][1],o={s:'#00663b',p:'#1b1916',t:'#fffaf1',...b,...c};o.r=c.r||(c.a?c.a:b.r)||o.a;if(contrast(o.t,o.p)<4.5)o.t=lum(o.p)>.18?'#17130a':'#fffaf1';o.si=lum(o.s)>.3?'#17130a':'#ffffff';o.on=lum(o.a)>.3?'#17130a':'#ffffff';return o}
+let RPL=null;/* the drive replay that is playing, see replay.js */
 let COL=colors();const NEON=()=>COL.a;
 /* ---------- geometry ---------- */
 const R=Math.PI/180;
@@ -526,7 +528,7 @@ function gps(g){if(sim)return;const c=g.coords,ac=Math.max(3,c.accuracy||30),now
 function fix(p,s,h,ac,lag=0){const now=performance.now()-lag*1000;s=s||0;if(s>2.5)movedAt=Date.now();if(h!=null&&!isNaN(h)&&(s>1.2||!pos))hdg=h;
  const first=!pos;{const q=(now-fixAt)/1000;accL=pos&&q>.2&&q<3?accL*.45+.55*Math.max(-4.5,Math.min(3,(s-spd)/q)):0}pos=p;spd=s;acc=ac||10;fixAt=now;if(!sim)learn();LEAVE.fix?.(p,s,h);snapP=null;if(!driving&&s>4){const r=roadAt(p,hdg,Math.min(13,acc+5));if(r){let b=1e9;for(let i=0;i<r.g.length-1;i++){const A=r.g[i],B=r.g[i+1],q=segNear(p,A,B);if(q.d<b){b=q.d;snapP=[A[0]+(B[0]-A[0])*q.t,A[1]+(B[1]-A[1])*q.t]}}}}
  $('gps').textContent=sim?'':'GPS \u00b1'+(S.metric?Math.round(acc)+' m':Math.round(acc*3.28084)+' ft');$('gps').classList.toggle('bad',acc>30);if(first){show=p.slice();showH=hdg;arriveHome()}
- if(!sim)save('last',p);if(route&&driving)track();areaCheck();think()}
+ if(!sim){save('last',p);window.trailFix?.(p,s)}if(route&&driving)track();areaCheck();think()}
 /* the compass points the arrow while parked, until the car has moved */
 function compass(e){let h=e.webkitCompassHeading;if(h==null&&e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null||isNaN(h)||(e.webkitCompassAccuracy>40)||e.webkitCompassAccuracy<0)return;if(sim||spd>.7||Date.now()-movedAt<60000||LEAVE.sure?.())return;hdg=(hdg+adiff(hdg,h)*.12+360)%360}
 /* ---------- live position ----------
@@ -610,7 +612,7 @@ function guide(){if(LEAVE.sign?.())return;const n=route.steps.findIndex(s=>s.at>
  $('eta').textContent=clock(tLeft());$('left').textContent=fmtT(tLeft())+', '+fmtD(route.len-pn)+(route.live?', live traffic':'')}
 function drawRoute(){const src=map.getSource('route');if(!src)return;map.getSource('jam')?.setData({type:'FeatureCollection',features:(route?.jams||[]).filter(j=>j[1]>(driving?showP:0)+5).map(j=>{const A=at(Math.max(j[0],driving?showP:0)),B=at(j[1]);return{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[A.q,...route.coords.slice(A.i+1,B.i+1),B.q]}}})});if(!route||!driving){turnOnMap(null)}if(!route)return src.setData(empty);const a=at(showP),c=driving?[a.q,...route.coords.slice(a.i+1)]:route.coords;src.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c.length>1?c:[c[0],c[0]]}})}
 function begin(isSim){driving=true;pn=0;prepTurns();follow=true;idx=0;prog=showP=0;off=0;said.clear();lastCalc=Date.now();$('arrow').dataset.k='';map.getCanvas().blur();chrome();
- if(isSim){sim={p:0,t:performance.now(),back:pos};}else if(!LEAVE.begin?.(true))talk((route.steps[0]?.text||'Starting route')+'. '+fmtT(route.dur).replace('min','minutes').replace('hr','hours')+' to your destination.',['go',faTime(route.dur)]);if(pos&&!isSim)track();else guide();drawRoute()}
+ if(isSim){sim={p:0,t:performance.now(),back:pos};}else if(!LEAVE.begin?.(true))talk((route.steps[0]?.text||'Starting route')+'. '+fmtT(route.dur).replace('min','minutes').replace('hr','hours')+' to your destination.',['go',faTime(route.dur)]);if(!isSim)window.trailBegin?.();if(pos&&!isSim)track();else guide();drawRoute()}
 /* left or right of the road, from the building's own position (side.js). Address searches without one look the house number up on the map */
 const SIDE_G={at,adiff,brg,dist,move,segNear};
 function arriveSide(){if(typeof destSide==='undefined'||!route||!dest)return null;const pin=dest.s===undefined?dest.p:dest.s;
@@ -685,7 +687,7 @@ function scope(t){const c=cx,Z=276,o=138;c.clearRect(0,0,Z,Z);c.save();c.beginPa
 
 /* ---------- frame loop: glides between GPS fixes ---------- */
 const ringEl=me.getElement().querySelector('.ring');let faceOn=false,lastAim=0,lastGlow=0,lastGuide=0,baseZ=18.5,lastAcc=0,touching=false,lastTouch=0,last=0,camZ=17,lastLine=0,lastScope=0;
-function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000);last=t;if(t-lastScope>(performance.now()-flash<200?30:66)&&!$('dash').hidden){lastScope=t;scope(t)}if(!pos||!show)return;if(t-lastAim>150){lastAim=t;aimAt()}
+function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000);last=t;if(RPL)return RPL.tick(dt);if(t-lastScope>(performance.now()-flash<200?30:66)&&!$('dash').hidden){lastScope=t;scope(t)}if(!pos||!show)return;if(t-lastAim>150){lastAim=t;aimAt()}
  const age=(performance.now()-fixAt)/1000;let target,th;const L=LEAVE.view?.();
  if(L){target=L.p;th=L.h;show=L.p.slice()}
  else if(driving&&route&&off===0&&offD<Math.max(14,acc*1.2)){advance(dt);if(t-lastGuide>180){lastGuide=t;guide()}const q=at(showP);target=q.q;th=at(Math.min(route.len,showP+8)).h;show=target.slice();if(t-lastLine>900){lastLine=t;drawRoute()}}
@@ -728,7 +730,8 @@ function drawLog(){const L=$('log');L.innerHTML='';if(!LOG.length){L.textContent
 function drawSrc(){const L=$('srcs');L.innerHTML='';for(const k in SRC){const d=document.createElement('div');d.className='src';const b=document.createElement('b'),i=document.createElement('i'),s=STAT[k];b.textContent=SRC[k];i.textContent=s?s.msg:'Not checked yet';i.className=s?(s.ok?'ok':'bad'):'';d.append(b,i);L.append(d)}}
 
 /* ---------- Farsi screen: text is written once in English above and translated here as it appears ---------- */
-const FA={"Theme and colors":"پوسته و رنگ‌ها","Or make your own. Pick a theme, then change any color.":"یا پوستهٔ خودتان را بسازید. یکی را انتخاب کنید و هر رنگی را عوض کنید.","Glow and buttons":"درخشش و دکمه‌ها","Route line":"خط مسیر","Direction signs":"تابلوهای راهنما","Bars and menus":"نوارها و منوها","Words and numbers":"نوشته‌ها و عددها","Undo my colors":"برگرداندن رنگ‌ها","Hot pink":"صورتی","Ocean":"اقیانوس","Purple":"بنفش","Racing red":"قرمز مسابقه","Lime":"لیمویی","Sunset":"غروب","Ice":"یخ","Black and white":"سیاه و سفید","Easy to read":"خوانا","Bright day":"روز روشن",
+const FA={"Drive replay":"بازپخش رانندگی","After a drive, watch it from above or see the way back out. Saved only on this phone. Turning it off erases it":"بعد از رانندگی، آن را از بالا ببینید یا راه برگشت به بیرون را پیدا کنید. فقط روی همین گوشی می‌ماند. با خاموش کردن پاک می‌شود","Watch my drive":"تماشای رانندگی من","Way back out":"راه برگشت به بیرون","Your drive":"رانندگی شما","Follow this line to get out":"برای بیرون رفتن این خط را دنبال کنید","This is the way you came in, turned around. Watch for one-way signs.":"این همان راهی است که آمدید، برعکس. مراقب تابلوهای یک‌طرفه باشید.","Play again":"پخش دوباره","Keep it on my map":"روی نقشه بماند","Make a video":"ساخت ویدیو","Making your video. Keep the app open.":"ویدیو در حال ساخت است. برنامه را باز نگه دارید.","Your video is ready":"ویدیوی شما آماده است","It shows where you started and where you stopped.":"ویدیو نشان می‌دهد از کجا راه افتادید و کجا ایستادید.","Save or share":"ذخیره یا ارسال","Close":"بستن","Could not make the video on this phone":"ساخت ویدیو روی این گوشی ممکن نشد",
+"Theme and colors":"پوسته و رنگ‌ها","Or make your own. Pick a theme, then change any color.":"یا پوستهٔ خودتان را بسازید. یکی را انتخاب کنید و هر رنگی را عوض کنید.","Glow and buttons":"درخشش و دکمه‌ها","Route line":"خط مسیر","Direction signs":"تابلوهای راهنما","Bars and menus":"نوارها و منوها","Words and numbers":"نوشته‌ها و عددها","Undo my colors":"برگرداندن رنگ‌ها","Hot pink":"صورتی","Ocean":"اقیانوس","Purple":"بنفش","Racing red":"قرمز مسابقه","Lime":"لیمویی","Sunset":"غروب","Ice":"یخ","Black and white":"سیاه و سفید","Easy to read":"خوانا","Bright day":"روز روشن",
 "One thing at a time":"هر بار فقط یک کار","Only the next move, very big. The map comes back at each turn, or when you tap":"فقط حرکت بعدی، خیلی بزرگ. نقشه سر هر پیچ یا با لمس صفحه برمی‌گردد",
 "Night vision":"دید در شب",
 "My car on the map":"ماشین من روی نقشه","Arrow":"پیکان","Sports car":"ماشین اسپرت","SUV":"شاسی‌بلند","Pickup truck":"وانت","Race car":"ماشین مسابقه","Taxi":"تاکسی","Delivery car":"ماشین پیک","Motorcycle":"موتورسیکلت","Semi truck":"تریلی","Tank":"تانک","Fighter jet":"جنگنده","Airplane":"هواپیما","Helicopter":"هلیکوپتر","Drone":"پهپاد","Rocket":"موشک","UFO":"بشقاب‌پرنده","Magic carpet":"قالیچهٔ پرنده","Shark":"کوسه","Ghost":"روح","Hacker cursor":"نشانگر هکر",
@@ -868,5 +871,6 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="features.js?v=11"></script>
 <script src="find.js?v=1"></script>
 <script src="leave.js?v=1"></script>
+<script src="replay.js?v=1"></script>
 </body>
 </html>
