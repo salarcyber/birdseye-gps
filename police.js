@@ -21,7 +21,7 @@ $('gauges').insertAdjacentHTML('beforeend','<div id="stillq" role="status"></div
 $('gauges').insertAdjacentHTML('afterend','<div id="still"><button type="button" id="stilly"><svg viewBox="0 0 36 36"><path d="M6 19l8 8L30 9"/></svg><span>Yes</span></button><button type="button" id="stilln"><svg viewBox="0 0 36 36"><path d="M8 8l20 20M28 8L8 28"/></svg><span>No</span></button></div>');
 
 /* REACH: close enough to see the spot. SAME: marks this close together are one spot. AWAY: past this, the next visit asks again. */
-const REACH=45,SAME=120,AWAY=400,SHOW=15000,WAIT=20000,FRESH=120000;
+const REACH=45,SAME=120,AWAY=400,SHOW=10000,WAIT=20000,FRESH=120000;
 let asking=null,timer=0,waiting=null,before=null,done=[];
 const turning=()=>driving&&$('turn').classList.contains('now');
 function close(){clearTimeout(timer);asking=null;document.body.classList.remove('asking');$('stillq').textContent=''}
