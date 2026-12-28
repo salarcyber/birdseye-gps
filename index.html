@@ -137,7 +137,7 @@ body.glow{--g:0 0 16px rgb(var(--n)/0.60),0 0 42px rgb(var(--n)/0.27)}
 #intro .seg{margin-bottom:12px}
 #chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
 #list #chips button{width:auto;min-height:44px;padding:4px 14px;border:0;border-radius:22px;background:var(--road2);font-weight:700}
-body:not(.fa) .faonly{display:none}
+body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
 .fa,.fa button,.fa input,.fa select{font-family:Vazirmatn,Overpass,Tahoma,sans-serif}
 .fa #mph,.fa #limit,.fa #score{font-family:Overpass,Arial,sans-serif}
 .fa #card,.fa #sheet>div,.fa #intro>div,.fa #alert,.fa #trip,.fa #list,.fa #toast,.fa #find,.fa #turn>div{direction:rtl}
@@ -877,7 +877,8 @@ setInterval(()=>ready&&night(),600000);
 document.body.classList.toggle('glow',S.glow);paintTheme();paintLang();
 let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&ready){const c=map.getCenter();map.jumpTo({center:[c.lng+.12,c.lat]})}},33);
 </script>
-<script src="features.js?v=11"></script>
+<script src="voices.js?v=1"></script>
+<script src="features.js?v=12"></script>
 <script src="find.js?v=1"></script>
 <script src="leave.js?v=1"></script>
 <script src="replay.js?v=1"></script>
