@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://server.arcgisonline.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;900&family=Vazirmatn:wght@500;700;900&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.13.0/dist/maplibre-gl.css" rel="stylesheet">
+<script defer src="scanner.js?v=10"></script>
 <style>
 :root{color-scheme:dark;--road:#1b1916;--road2:#2b2824;--line:#48433c;--ink:#fffaf1;--dim:#c3bbae;--sign:#00663b;--si:#fff;--n:255 46 154;--route:rgb(var(--n));--on:#fff;--warn:#ffc21a;--hot:#ff4326;
 --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
@@ -69,7 +70,7 @@ svg{display:block}
 #alert.hot{background:var(--hot);color:#fff}
 #alert span:last-child{white-space:nowrap;font-weight:900;font-size:22px}
 #toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(var(--dash,150px) + 26px);background:#fffaf1;color:#17130a;font-weight:700;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;max-width:92vw}
-#toast button{background:#17130a;color:#fff;border-radius:8px;min-height:40px;padding:0 14px}
+#toast button{flex:none;background:#17130a;color:#fff;border-radius:8px;min-height:40px;padding:0 14px}
 
 #side{position:fixed;z-index:4;right:10px;bottom:calc(var(--dash,150px) + 34px);display:grid;gap:8px}
 #side .ic{width:50px;height:50px;background:var(--road);border-radius:14px}
