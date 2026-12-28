@@ -421,7 +421,8 @@ function poly6(s){let i=0,la=0,lo=0;const o=[];while(i<s.length){for(const k of[
 const VT={4:'arrive',5:'arrive',6:'arrive',9:'slight right',10:'right',11:'sharp right',12:'uturn',13:'uturn',14:'sharp left',15:'left',16:'slight left',18:'slight right',19:'slight left',20:'slight right',21:'slight left',23:'slight right',24:'slight left',26:'round'};
 const LB=[[4,'sharp left'],[8,'left'],[16,'slight left'],[2,'straight'],[32,'slight right'],[64,'right'],[128,'sharp right'],[256,'uturn'],[512,'slight left'],[1024,'slight right']];
 const vLanes=L=>{if(!L?.length)return;const act=L.some(x=>x.active);return L.map(x=>{const on=act?x.active:x.valid,b=on||x.directions||0;return{valid:!!on,indications:[(LB.find(([k])=>b&k)||[0,'straight'])[1]]}})};
-async function valhalla(a,b,h){const q={locations:[{lon:a[0],lat:a[1],...(h!=null?{heading:Math.round(h)}:{})},{lon:b[0],lat:b[1]}],costing:'auto',costing_options:{auto:noToll?{use_tolls:0,exclude_tolls:true}:{}},alternates:2,units:'miles',turn_lanes:true};
+let AVOID=[]; /* outlines the route must stay out of, filled by features.js */
+async function valhalla(a,b,h){const q={locations:[{lon:a[0],lat:a[1],...(h!=null?{heading:Math.round(h)}:{})},{lon:b[0],lat:b[1]}],costing:'auto',costing_options:{auto:noToll?{use_tolls:0,exclude_tolls:true}:{}},alternates:2,units:'miles',turn_lanes:true,...(AVOID.length?{exclude_polygons:AVOID}:{})};
  const j=await get('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(q)));const all=[j.trip,...(j.alternates||[]).map(x=>x.trip)],r=all.reduce((p,c)=>c.summary.time<p.summary.time?c:p),l=r.legs[0],c=poly6(l.shape),o=mkRoute(c,r.summary.time,[]);let t=0;
  for(const m of l.maneuvers){if(![7,8,17,22,27].includes(m.type))o.steps.push({at:o.cum[m.begin_shape_index],t,icon:VT[m.type]||'straight',name:[4,5,6].includes(m.type)?'Destination':(m.street_names||[])[0]||(m.instruction.match(/\bonto? (?!the |your )(.+?)\.?$/)||[])[1]||m.instruction.replace(/\.$/,''),text:m.instruction.replace(/\.$/,''),lanes:vLanes(m.lanes)});t+=m.time}o.from='valhalla';o.toll=!!r.summary.has_toll;return o}
 const camel=m=>(m||'').replace(/[A-Z]/g,c=>' '+c.toLowerCase());
@@ -757,5 +758,6 @@ setInterval(()=>ready&&night(),600000);
 document.body.classList.toggle('glow',S.glow);paintTheme();paintLang();
 let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&ready){const c=map.getCenter();map.jumpTo({center:[c.lng+.12,c.lat]})}},33);
 </script>
+<script src="features.js?v=9"></script>
 </body>
 </html>
