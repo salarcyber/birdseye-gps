@@ -795,5 +795,6 @@ setInterval(()=>ready&&night(),600000);
 document.body.classList.toggle('glow',S.glow);paintTheme();paintLang();
 let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&ready){const c=map.getCenter();map.jumpTo({center:[c.lng+.12,c.lat]})}},33);
 </script>
+<script src="share.js?v=1"></script>
 </body>
 </html>

@@ -1,0 +1,33 @@
+# Key relay
+
+A small free server (Cloudflare Worker) that lets testers of the GPS app use the owner's TomTom key without having it.
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/salarcyber/birdseye-gps/tree/main/relay)
+
+**Never put a key in this folder.** The owner sends keys from the app's Settings, protected by `OWNER_PASSWORD` (at least 12 characters, typed on the Cloudflare setup page).
+
+## How it works
+
+- The owner's app sends saved keys to `/owner`. They are stored in the relay's private storage and are never sent back.
+- The tester link carries `?t=code`. With that code a phone can call `/tt/...`, which adds the key and forwards to TomTom. Only routes, search and traffic colors are allowed.
+- "Make a new link" in Settings replaces the code, so the old link stops working.
+- When a limit is reached the relay answers 429 and `share.js` goes back to the free route and search services.
+- A Mapbox token is different: phones load those photos directly, so testers' phones do receive it. The relay only accepts a token that is locked to the app's web address in Mapbox, and it cannot count its use.
+
+## Limits
+
+They are in `LIMITS` in `src/index.js` and count everyone on the tester link. TomTom's free monthly allowance (December 2026) is 20,000 routes, 2,500 searches and 200,000 traffic tiles.
+
+| | Everyone, month | Everyone, day | One network, day |
+|---|---|---|---|
+| Routes | 14,000 | 900 | 300 |
+| Searches | 1,700 | 150 | 60 |
+| Traffic tiles | 140,000 | 9,000 | 2,500 |
+
+## Turning it on
+
+After deploying, put the relay's address in `RELAY` at the top of `share.js`. Until then sharing is off and the app is unchanged.
+
+## Tests
+
+`npm install && npm test`
