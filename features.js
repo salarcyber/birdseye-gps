@@ -17,7 +17,8 @@ Object.assign(FA,{
 "Low sun warnings":"هشدار آفتاب روبه‌رو","When the road ahead points into a low sun":"وقتی جادهٔ پیش رو به سمت آفتاب پایین است"});
 {const base=tr;tr=t=>{const k=t.trim();let m;
  if(m=k.match(/^(\d+) plate cameras? on this route\.$/))return fd(m[1])+' دوربین پلاک‌خوان در این مسیر.';
- if(m=k.match(/^Passes (\d+) plate cameras? instead of (\d+)(?:, (\d+) min longer)?\. No live traffic\.$/))return`از ${fd(m[1])} دوربین پلاک‌خوان می‌گذرد، به‌جای ${fd(m[2])}${m[3]?`، ${fd(m[3])} دقیقه طولانی‌تر`:''}. بدون ترافیک زنده.`;
+ if(m=k.match(/^Passes (\d+) mapped plate cameras? instead of (\d+)(?:, (\d+) min longer)?\. No live traffic\.$/))return`از ${fd(m[1])} دوربین پلاک‌خوان می‌گذرد، به‌جای ${fd(m[2])}${m[3]?`، ${fd(m[3])} دقیقه طولانی‌تر`:''}. بدون ترافیک زنده.`;
+ if(m=k.match(/^Route past fewer plate cameras\.(.*) Arrive (.+?)\.$/))return'مسیر با دوربین پلاک‌خوان کمتر.'+(m[1]?' '+tr(m[1]):'')+' رسیدن: '+tr(m[2])+'.';
  if(m=k.match(/^(\d+) spots nearby$/))return fd(m[1])+' مورد در اطراف';
  return base(t)}}
 
@@ -57,18 +58,19 @@ const around=(r,q)=>{let i=0;while(i<r.cum.length-2&&r.cum[i+1]<q)i++;const t=(q
 /* blocks the road at each camera on the route, asks again, and keeps the best answer. The free route server accepts about 10 km of outline in total */
 const plateLimit=144000;
 async function fewerRoute(a,b,h){const ok=r=>!(noToll&&r.toll!==false);
- AVOID=[];const first=await valhalla(a,b,h);if(first.len>plateLimit){first.plateNote='far';return first}
+ AVOID=[];const first=await valhalla(a,b,h);if(first.len>plateLimit){first.plateNote='far';squareUp(first);return first}
  let best=first,last=first,seen=await platesFor(first);const was=seen.length,cap=first.dur*1.6+600;best.plates=was;
  try{const polys=[];for(let k=0;k<4&&seen.length&&polys.length<60;k++){for(const s of seen)if(s.q>120&&s.q<last.len-120)polys.push(around(last,s.q));if(!polys.length)break;
   AVOID=polys.slice(0,60);let r;try{r=await valhalla(a,b,h)}catch{break}last=r;seen=await platesFor(r);r.plates=seen.length;if(ok(r)&&r.dur<=cap&&(r.plates<best.plates||r.plates===best.plates&&r.dur<best.dur))best=r}}finally{AVOID=[]}
  if(!ok(best)){const e=Error('Toll road on this route');e.toll=true;throw e}
- best.was=was;best.extra=best.dur-first.dur;best.plateNote=best===first&&was?'none':'';return best}
+ best.was=was;best.extra=best.dur-first.dur;squareUp(best);best.plateNote=best===first&&was?'none':'';return best}
 {const base=fastest;fastest=async(a,b,h)=>{if(fewer&&S.plates){try{const r=await fewerRoute(a,b,h);stat('route',true,'No live traffic');return r}catch(e){console.warn(e)}}return base(a,b,h)}}
 {const base=pick;pick=i=>{fewer=false;return base(i)}}
 {const base=calc;calc=async()=>{const P=$('plates'),say=t=>{P.lastElementChild.textContent=t};P.hidden=!S.plates;P.querySelectorAll('button').forEach(b=>{const on=(b.dataset.f==='1')===fewer;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});say('Checking for plate cameras');
  await base();const r=route;if(!r||!S.plates)return say('');
  try{if(r.plates==null)r.plates=(await platesFor(r)).length;if(route!==r||driving)return;const n=r.plates,s=x=>x===1?'':'s';
-  say(r.plateNote==='far'?'Trips over 90 miles can’t avoid plate cameras yet.':r.plateNote==='none'?'No route with fewer plate cameras was found.':fewer&&r.was>n?`Passes ${n} plate camera${s(n)} instead of ${r.was}${r.extra>=30?`, ${Math.max(1,Math.round(r.extra/60))} min longer`:''}. No live traffic.`:n?`${n} plate camera${s(n)} on this route.`:'No mapped plate cameras on this route.')}
+  if(fewer&&r.was>n)$('cnote').textContent='Route past fewer plate cameras.'+(noToll?' No toll roads.':r.toll?' Includes a toll.':'')+' Arrive '+clock(r.dur)+'.';
+  say(r.plateNote==='far'?'Trips over 90 miles can’t avoid plate cameras yet.':r.plateNote==='none'?'No route with fewer plate cameras was found.':fewer&&r.was>n?`Passes ${n} mapped plate camera${s(n)} instead of ${r.was}${r.extra>=30?`, ${Math.max(1,Math.round(r.extra/60))} min longer`:''}. No live traffic.`:n?`${n} plate camera${s(n)} on this route.`:'No mapped plate cameras on this route.')}
  catch{if(route===r)say('Couldn’t check for plate cameras.')}}}
 $('plates').onclick=e=>{const b=e.target.closest('button');if(!b||(b.dataset.f==='1')===fewer)return;fewer=!fewer;calc()};
 
