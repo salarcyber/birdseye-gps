@@ -528,7 +528,7 @@ function gps(g){if(sim)return;const c=g.coords,ac=Math.max(3,c.accuracy||30),now
  let p=[K.o[0]+K.x[0]/kx,K.o[1]+K.x[1]/111195],s=sv?c.speed:Math.hypot(...K.v);if(s<.7){s=0;if(hold&&dist(hold,p)<Math.max(4,ac*.5))p=hold;else hold=p}else hold=null;
  fix(p,s,hv?c.heading:s>2?(Math.atan2(K.v[0],K.v[1])/R+360)%360:null,ac,Math.min(1.2,Math.max(0,(now-tm)/1000)))}
 function fix(p,s,h,ac,lag=0){const now=performance.now()-lag*1000;s=s||0;if(s>2.5)movedAt=Date.now();if(h!=null&&!isNaN(h)&&(s>1.2||!pos))hdg=h;
- const first=!pos;{const q=(now-fixAt)/1000;accL=pos&&q>.2&&q<3?accL*.45+.55*Math.max(-4.5,Math.min(3,(s-spd)/q)):0}pos=p;spd=s;acc=ac||10;fixAt=now;if(!sim)learn();LEAVE.fix?.(p,s,h);snapP=null;if(!driving&&s>4){const r=roadAt(p,hdg,Math.min(13,acc+5));if(r){let b=1e9;for(let i=0;i<r.g.length-1;i++){const A=r.g[i],B=r.g[i+1],q=segNear(p,A,B);if(q.d<b){b=q.d;snapP=[A[0]+(B[0]-A[0])*q.t,A[1]+(B[1]-A[1])*q.t]}}}}
+ const first=!pos;{const q=(now-fixAt)/1000;accL=pos&&q>.2&&q<3?accL*.45+.55*Math.max(-4.5,Math.min(3,(s-spd)/q)):0}pos=p;spd=s;acc=ac||10;fixAt=now;if(!sim){learn();learnFwd()}LEAVE.fix?.(p,s,h);snapP=null;if(!driving&&s>4){const r=roadAt(p,hdg,Math.min(13,acc+5));if(r){let b=1e9;for(let i=0;i<r.g.length-1;i++){const A=r.g[i],B=r.g[i+1],q=segNear(p,A,B);if(q.d<b){b=q.d;snapP=[A[0]+(B[0]-A[0])*q.t,A[1]+(B[1]-A[1])*q.t]}}}}
  $('gps').textContent=sim?'':'GPS \u00b1'+(S.metric?Math.round(acc)+' m':Math.round(acc*3.28084)+' ft');$('gps').classList.toggle('bad',acc>30);if(first){show=p.slice();showH=hdg;arriveHome()}
  if(!sim){save('last',p);window.trailFix?.(p,s)}if(route&&driving)track();areaCheck();think()}
 /* the compass points the arrow while parked, until the car has moved */
@@ -536,23 +536,58 @@ function compass(e){let h=e.webkitCompassHeading;if(h==null&&e.absolute&&e.alpha
 /* ---------- live position ----------
    GPS describes where the car was a moment ago. LAT is that delay, learned by comparing the phone's turn sensor with GPS direction.
    pn is where the car is now along the route; everything on screen uses it. */
-let LAT=load('lat',.75),YM=load('ymode',-1),YB=[],YT=0,Ya=0,Yb=0,HB=[],calAt=0,accL=0,adj=0,pn=0,roadK='',roadIs=null;
+let LAT=load('lat',.75),YM=load('ymode',-1),YB=[],YT=0,Ya=0,Yb=0,AV=[0,0,0],AW=[0,0,0],HB=[],calAt=0,accL=0,adj=0,pn=0,roadK='',roadIs=null;
 function motion(e){const r=e.rotationRate,g=e.accelerationIncludingGravity;if(!r||!g||r.alpha==null||g.x==null)return;const n=Math.hypot(g.x,g.y,g.z),t=performance.now(),dt=Math.min(.25,(t-YT)/1000);YT=t;if(n<4||n>22)return;
- Ya+=(r.alpha*g.z+r.beta*g.x+r.gamma*g.y)/n*dt;Yb+=(r.alpha*g.x+r.beta*g.y+r.gamma*g.z)/n*dt;if(!YB.length||t-YB.at(-1)[0]>45){YB.push([t,Ya,Yb]);while(YB[0][0]<t-16000)YB.shift()}}
+ const c=e.acceleration;if(c&&c.x!=null)for(const[i,k]of['x','y','z'].entries()){AW[i]+=AV[i]*dt;AV[i]+=c[k]*dt}
+ Ya+=(r.alpha*g.z+r.beta*g.x+r.gamma*g.y)/n*dt;Yb+=(r.alpha*g.x+r.beta*g.y+r.gamma*g.z)/n*dt;if(!YB.length||t-YB.at(-1)[0]>45){YB.push(live());while(YB[0][0]<t-16000)YB.shift()}}
+/* sensor totals at a time: turn (two axis orders), then speed change and distance on the phone's three axes. The newest reading counts at once */
+const live=()=>[YT,Ya,Yb,...AV,...AW];
+function sens(t,c){const L=live();if(!YB.length||t>=YT)return L[c];let lo=0,hi=YB.length-1;if(t<=YB[0][0])return YB[0][c];let b=L;if(t<YB[hi][0]){while(hi-lo>1){const k=lo+hi>>1;YB[k][0]<=t?lo=k:hi=k}b=YB[hi]}else lo=hi;const a=YB[lo];return a[c]+(b[c]-a[c])*(t-a[0])/((b[0]-a[0])||1)}
 /* sensor heading at a time; browsers differ in axis order and sign, so all four readings are tried once and the matching one is kept */
-function yAt(t,m=YM){const c=m&2?2:1,sg=m&1?-1:1;let lo=0,hi=YB.length-1;if(hi<1)return 0;if(t<=YB[0][0])return sg*YB[0][c];if(t>=YB[hi][0])return sg*YB[hi][c];while(hi-lo>1){const k=lo+hi>>1;YB[k][0]<=t?lo=k:hi=k}const a=YB[lo],b=YB[hi];return sg*(a[c]+(b[c]-a[c])*(t-a[0])/((b[0]-a[0])||1))}
+function yAt(t,m=YM){return YB.length<2?0:(m&1?-1:1)*sens(t,m&2?2:1)}
 const sensing=()=>YM>=0&&YB.length>20&&performance.now()-YT<600;
 function learn(){const t=fixAt;if(spd<2.2)return;const u=HB.length?HB.at(-1)[1]+adiff(HB.at(-1)[1],hdg):hdg;HB.push([t,u]);while(HB[0][0]<t-11000)HB.shift();if(HB.length<7||YB.length<60||t-calAt<9000)return;
  const n=HB.length,tot=Math.abs(HB[n-1][1]-HB[0][1]),rest=Math.abs(HB[n-1][1]-HB[n-3][1]);if(tot<45||rest>9)return;let best=[1e9];
  for(let m=0;m<4;m++)for(let L=0;L<=2.2;L+=.1){const d=HB.filter(h=>h[0]-L*1000>YB[0][0]).map(h=>h[1]-yAt(h[0]-L*1000,m));if(d.length<6)continue;const a=d.reduce((x,y)=>x+y)/d.length,v=Math.sqrt(d.reduce((x,y)=>x+(y-a)**2,0)/d.length);if(v<best[0])best=[v,m,L]}
  calAt=t;if(best[0]>9)return;const w=YM===best[1]?.35:.7;YM=best[1];LAT=Math.max(.2,Math.min(1.8,LAT*(1-w)+best[2]*w));save('lat',+LAT.toFixed(2));save('ymode',YM)}
+/* Braking and pulling away: the motion sensor feels them at once, GPS reports them about a second later.
+   Which way is forward depends on how the phone sits, so it is learned by matching sensor pushes to GPS speed changes, for several possible GPS delays.
+   Until the match is good, and whenever the phone gets moved, only GPS is used. */
+const newFwd=()=>({lag:[0,.3,.6,.9,1.2,1.5,1.8].map(L=>({L,A:[0,0,0,0,0,0,0,0,0],b:[0,0,0],yy:0,w:null,fit:0})),n:0,best:null,bad:0});
+let FWD=newFwd(),fwdT=0,fwdS=0;
+function solve3(A,b){const m=[0,1,2].map(i=>[A[i*3],A[i*3+1],A[i*3+2],b[i]]);for(const i of[0,1,2])m[i][i]+=.6;for(const i of[0,1,2])for(const j of[0,1,2])if(j!==i){const k=m[j][i]/m[i][i];for(let c=i;c<4;c++)m[j][c]-=k*m[i][c]}return m.map((r,i)=>r[3]/r[i])}
+function learnFwd(){const t=fixAt,p=fwdT,q=(t-p)/1000,dv=spd-fwdS;fwdT=t;fwdS=spd;if(q<.4||q>2.5||YB.length<60||YB[0][0]>p-1900||performance.now()-YT>600)return;
+ const X=FWD.lag.map(l=>[3,4,5].map(c=>sens(t-l.L*1000,c)-sens(p-l.L*1000,c))),B=FWD.best;
+ if(B){const x=X[FWD.lag.indexOf(B)],e=Math.abs(dv-B.w.reduce((a,w,i)=>a+w*x[i],0))/q;FWD.bad=FWD.bad*.75+e*.25;if(FWD.bad>1.1){FWD=newFwd();return}}
+ if(Math.abs(dv)+Math.hypot(...X[2])<.6)return;FWD.n++;
+ for(const[k,l]of FWD.lag.entries()){const x=X[k];for(let i=0;i<9;i++)l.A[i]=l.A[i]*.97+x[i/3|0]*x[i%3];for(const i of[0,1,2])l.b[i]=l.b[i]*.97+x[i]*dv;l.yy=l.yy*.97+dv*dv;l.w=solve3(l.A,l.b);
+  let r=l.yy;for(const i of[0,1,2]){r-=2*l.w[i]*l.b[i];for(const j of[0,1,2])r+=l.w[i]*l.w[j]*l.A[i*3+j]}l.fit=l.yy>8?1-r/l.yy:0}
+ const b=FWD.lag.reduce((p,c)=>c.fit>p.fit?c:p),g=b.w?Math.hypot(...b.w):0;FWD.best=FWD.n>=6&&b.fit>.75&&g>.6&&g<1.45?b:null}
+const accOK=()=>!!FWD.best&&!sim&&performance.now()-YT<600;
+const push=(a,b)=>FWD.best.w.reduce((s,w,i)=>s+w*(sens(b,3+i)-sens(a,3+i)),0);
+/* speed right now, and metres covered since the moment the last GPS reading describes */
+let NOWV=[-1,0,0];
+function nowMove(){const now=performance.now();if(NOWV[0]===now&&NOWV[3]===fixAt)return NOWV;const age=Math.max(0,(now-fixAt)/1000);let v=spd,m=0;
+ if(accOK()&&age<4){const from=fixAt-LAT*1000,ref=fixAt-FWD.best.L*1000,n=Math.max(1,Math.ceil((now-from)/100)),h=(now-from)/n/1000;for(let i=1;i<=n;i++){const u=Math.max(0,spd+push(ref,from+i*h*1000));v=u<.45?0:u;m+=v*h}}
+ else{const T=Math.min(8,age)+(sim?0:LAT),ac=sim?0:accL,Tb=ac<-.3?Math.min(T,spd/-ac):T;m=Math.max(0,spd*Tb+.5*ac*Math.min(Tb,2.5)**2)}
+ return NOWV=[now,v,m,fixAt]}
+const vNow=()=>nowMove()[1];
+/* the way the car points right now. The turn sensor moves it at once; the road ahead (when driving straight) and GPS direction keep it from drifting */
+let steerY=null;
+const roadH=p=>{const h=at(p).h;return h+[-9,-6,-3,3,6,9].reduce((a,d)=>a+adiff(h,at(p+d).h),0)/7};
+const gpsH=()=>sensing()?hdg+yAt(performance.now())-yAt(fixAt-LAT*1000):hdg;
+function steer(dt,on){const ref=on?roadH(showP):hdg;if(sim||!sensing()){steerY=null;return(showH+adiff(showH,ref)*Math.min(1,dt*9)+360)%360}
+ /* parked for a while: face the known parked direction, the compass or the route */
+ if(spd<.3&&vNow()<.3&&(Date.now()-movedAt>60000||!on&&LEAVE.sure?.())){steerY=null;return(showH+adiff(showH,ref)*Math.min(1,dt*4)+360)%360}
+ const now=performance.now(),y=yAt(now);let h=showH+(steerY==null||vNow()<.3?0:y-steerY);steerY=y;const straight=on&&Math.abs(adiff(at(showP-22).h,at(showP+22).h))<8&&Math.abs(y-yAt(now-400))<3,g=spd>1.5?gpsH():h,o=adiff(h,g);
+ if(straight&&Math.abs(adiff(h,ref))<25)h+=adiff(h,ref)*Math.min(1,dt*2);else h+=o*Math.min(1,dt*(Math.abs(o)>35?3:.7));return(h+720)%360}
 function prepTurns(){for(const s of route.steps){s.ang=s.icon==='arrive'?0:adiff(at(s.at-22).h,at(s.at+22).h);s.done=false}adj=0;roadK='';roadIs=null}
 /* best estimate of the car's position along the route right now */
-function leadP(){const now=performance.now(),T=Math.min(8,Math.max(0,(now-fixAt)/1000))+(sim?0:LAT),ac=sim?0:accL,Tb=ac<-.3?Math.min(T,spd/-ac):T;let p=prog+Math.max(0,spd*Tb+.5*ac*Math.min(Tb,2.5)**2)+adj;
+function leadP(){const now=performance.now();let p=prog+nowMove()[2]+adj;
  if(!sim&&sensing())for(const s of route.steps){if(s.at<prog-30)continue;if(s.at>p+60)break;if(s.done||Math.abs(s.ang)<48||Math.abs(s.at-p)>60)continue;const f=(yAt(now)-yAt(now-4500))*Math.sign(s.ang)/Math.abs(s.ang);
-  if(f>.5){s.done=true;if(p<s.at+1.5){adj+=s.at+1.5-p;p=s.at+1.5}}else if(p>s.at-1.5&&prog<s.at+16)p=s.at-1.5;break}
+  if(f>.5){s.done=true;if(p<s.at+1.5){adj+=s.at+1.5-p;p=s.at+1.5}}else if(f>.25&&p<s.at-6&&p>s.at-25){adj+=s.at-6-p;p=s.at-6}else if(p>s.at-1.5&&prog<s.at+16)p=s.at-1.5;break}
  return Math.max(0,Math.min(route.len,p))}
-function advance(dt){adj*=Math.exp(-dt/6);const w=leadP(),e=w-showP;if(Math.abs(e)>80||sim&&Math.abs(e)>30)showP=w;else{const v=spd*dt;showP+=v;const q=w-showP;showP+=q>0?q*Math.min(1,dt*6):Math.max(q*Math.min(1,dt*3),-v-(spd<.5?dt*2:0))}pn=showP}
+function advance(dt){adj*=Math.exp(-dt/6);const w=leadP(),e=w-showP;if(Math.abs(e)>80||sim&&Math.abs(e)>30)showP=w;else{const v=vNow()*dt;showP+=v;const q=w-showP;showP+=q>0?q*Math.min(1,dt*6):Math.max(q*Math.min(1,dt*3),-v-(vNow()<.5?dt*2:0))}pn=showP}
 function startCompass(){const M=window.DeviceMotionEvent;if(M){const go=()=>window.addEventListener('devicemotion',motion);if(M.requestPermission)M.requestPermission().then(v=>v==='granted'&&go()).catch(()=>{});else go()}
  const D=window.DeviceOrientationEvent;if(!D)return;const on=()=>{window.addEventListener('deviceorientationabsolute',compass);window.addEventListener('deviceorientation',compass)};if(D.requestPermission)D.requestPermission().then(v=>v==='granted'&&on()).catch(()=>{});else on()}
 function arriveHome(){me.setLngLat(pos).addTo(map);paintPhoto();follow=false;map.flyTo({center:pos,zoom:18,pitch:S.flat?0:58,bearing:hdg,duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:4500,essential:true});map.once('moveend',()=>{follow=true;chrome()})}
@@ -568,7 +603,9 @@ function snap(p,from=0,to=1e9,near=null){let best={d:1e9};const c=route.coords;t
 function at(p,r=route){const c=r.cum;p=Math.max(0,Math.min(r.len,p));let lo=0,hi=c.length-1;while(lo<hi-1){const m=lo+hi>>1;c[m]<=p?lo=m:hi=m}const t=(p-c[lo])/((c[hi]-c[lo])||1),a=r.coords[lo],b=r.coords[hi];return{q:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],h:brg(a,b),i:lo}}
 function track(){let s=snap(pos,idx-6,idx+250,prog);if(s.d>60)s=snap(pos);offD=s.d;
  const wrong=(spd>2&&s.d>Math.max(28,acc*1.4))||(spd>4&&s.d>18&&Math.abs(adiff(hdg,at(s.p).h))>100);
- if(LEAVE.track?.(wrong)){}else if(wrong){if(++off>=3)reroute('Rerouting')}else{off=0;idx=s.i;prog=s.p}
+ /* clearly on another street: GPS and the turn sensor both point well away from the route, so don't wait for a third reading */
+ const other=!sim&&spd>3&&acc<20&&s.d>Math.max(14,acc*1.4)&&[hdg,gpsH()].every(h=>Math.abs(adiff(h,at(s.p+3).h))>50&&Math.abs(adiff(h,at(s.p-3).h))>50||s.d>20&&Math.abs(adiff(h,at(s.p+3).h))>50);
+ if(LEAVE.track?.(wrong||other)){}else if(wrong||other){if(++off>=(other?2:3))reroute('Rerouting')}else{off=0;idx=s.i;prog=s.p}
  if(sim)pn=prog;if(route.len-pn<20||(route.len-pn<55&&spd<1.5))return arrived();
  if(route.live&&!sim&&Date.now()-lastCalc>240000)reroute();
  guide()}
@@ -658,8 +695,9 @@ function hourFit(h){const n=new Date().getHours(),near=h[(n+23)%24]+h[n]+h[(n+1)
 function base(h){if(h.k==='cam')return .95;if(h.k==='hide')return .28;if(h.k==='drop')return .4;if(h.k==='stop')return Math.min(.85,(.22+.13*Math.log2(h.n))*hourFit(h.h));
  const age=(Date.now()-h.when)/3600000;if(age<.75)return .95;const d=new Date(h.when),n=new Date();let g=Math.abs(d.getHours()-n.getHours());g=Math.min(g,24-g);return (.6-.05*Math.min(g,7))*(age>24*120?.6:1)}
 let roadNow='',topSpot=null;
+function mphShow(){const e=$('mph'),x=vNow()*MPH,was=+e.textContent,v=x>1&&Math.abs(x-was)<.75?was:Math.round(x),over=limitHere&&v>=limitHere+ +S.over;if(e.textContent!==''+v)e.textContent=v;e.classList.toggle('over',!!over);return over}
 function think(){if(!pos)return;window.STILL?.check();const r=roadAt(pos,hdg);roadNow=r?.name||'';limitHere=(driving&&routeLim(pn))||r?.lim||null;$('lim').textContent=limitHere||'–';
- const v=Math.round(spd*MPH);$('mph').textContent=v;const over=limitHere&&v>=limitHere+ +S.over;$('mph').classList.toggle('over',!!over);
+ const over=mphShow();
  $('road').textContent=sim?'Preview drive':r?.name||(acc>60?'Weak GPS':'mph');
  if(over&&Date.now()-overSaid>45000){overSaid=Date.now();if(S.beep){beep(620,160);setTimeout(()=>beep(620,160),220)}}
  const all=[...CAMS,...DC,...HIDE,...STOPS,...logHaz()];
@@ -688,15 +726,15 @@ function scope(t){const c=cx,Z=276,o=138;c.clearRect(0,0,Z,Z);c.save();c.beginPa
  c.restore();const fl=Math.max(0,1-(performance.now()-flash)/170);if(fl>0){c.fillStyle=`rgba(255,60,40,${.55*fl})`;c.beginPath();c.arc(o,o,132,0,7);c.fill()}c.strokeStyle=fl>0?'#ff4326':S.glow?NEON():'#fffaf1';c.lineWidth=(S.glow?8:5)+fl*8;c.beginPath();c.arc(o,o,134,0,7);c.stroke()}
 
 /* ---------- frame loop: glides between GPS fixes ---------- */
-const ringEl=me.getElement().querySelector('.ring');let faceOn=false,lastAim=0,lastGlow=0,lastGuide=0,baseZ=18.5,lastAcc=0,touching=false,lastTouch=0,last=0,camZ=17,lastLine=0,lastScope=0;
+const ringEl=me.getElement().querySelector('.ring');let faceOn=false,lastAim=0,lastGlow=0,lastGuide=0,baseZ=18.5,lastAcc=0,touching=false,lastTouch=0,last=0,camZ=17,lastLine=0,lastScope=0,lastNext=null,lastMph=0;
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000);last=t;if(RPL)return RPL.tick(dt);if(t-lastScope>(performance.now()-flash<200?30:66)&&!$('dash').hidden){lastScope=t;scope(t)}if(!pos||!show)return;if(t-lastAim>150){lastAim=t;aimAt()}
- const age=(performance.now()-fixAt)/1000;let target,th;const L=LEAVE.view?.();
- if(L){target=L.p;th=L.h;show=L.p.slice()}
- else if(driving&&route&&off===0&&offD<Math.max(14,acc*1.2)){advance(dt);if(t-lastGuide>180){lastGuide=t;guide()}const q=at(showP);target=q.q;th=at(Math.min(route.len,showP+8)).h;show=target.slice();if(t-lastLine>900){lastLine=t;drawRoute()}}
- else{if(route)pn=prog;th=!sim&&sensing()&&spd>1?hdg+yAt(performance.now())-yAt(fixAt-LAT*1000):hdg;target=move(snapP||pos,hdg,spd*Math.min(2.5,age+(sim?0:LAT)));const k=Math.min(1,dt*5);show[0]+=(target[0]-show[0])*k;show[1]+=(target[1]-show[1])*k}
+ let target;const L=LEAVE.view?.();
+ if(L){target=L.p;steerY=null;showH=(showH+adiff(showH,L.h)*Math.min(1,dt*4)+360)%360;show=L.p.slice()}
+ else if(driving&&route&&off===0&&offD<Math.max(14,acc*1.2)){advance(dt);const ns=nextStep();if(ns!==lastNext||t-lastGuide>180){lastNext=ns;lastGuide=t;guide()}const q=at(showP);target=q.q;showH=steer(dt,true);show=target.slice();if(t-lastLine>(route.coords.length-idx<1500?250:900)){lastLine=t;drawRoute()}}
+ else{if(route)pn=prog;showH=steer(dt,false);const v=vNow();target=move(snapP||pos,hdg,Math.min(nowMove()[2],Math.max(spd,v)*3));show=move(show,showH,v*dt);const k=Math.min(1,dt*5);show[0]+=(target[0]-show[0])*k;show[1]+=(target[1]-show[1])*k}
  if(S.glow&&route&&t-lastGlow>120&&map.getLayer('rglow')){lastGlow=t;map.setPaintProperty('rglow','line-opacity',.55+.22*Math.sin(t/420))}
  if(t-lastAcc>400){lastAcc=t;const r=Math.min(acc,150);map.getSource('acc')?.setData(sim||acc<14?empty:{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[Array.from({length:49},(_,i)=>move(show,i*7.5,r))]}})}
- showH=(showH+adiff(showH,th)*Math.min(1,dt*4)+360)%360;me.setLngLat(show).setRotation(showH);if(faceOn){const q=Math.sin(map.getPitch()*R);face.setLngLat(show).setOffset([0,-10*q]);ringEl.style.transform=`scale(${1+.95*q})`}
+ if(t-lastMph>100){lastMph=t;mphShow()}me.setLngLat(show).setRotation(showH);if(faceOn){const q=Math.sin(map.getPitch()*R);face.setLngLat(show).setOffset([0,-10*q]);ringEl.style.transform=`scale(${1+.95*q})`}
  if(follow&&!touching&&!$('top').hidden){let z=spd>27?16.7:spd>16?17.4:spd>7?18:18.5,pt=S.flat?0:58;if(L){z=18.8;pt=S.flat||L.flat?0:35}else if(driving){const s=nextStep();if(s&&s.at-pn<Math.max(150,spd*11)){const d=Math.max(20,s.at-pn);z=Math.max(16.8,Math.min(19.2,Math.log2(78271.5*Math.cos(show[1]*R)*(S.flat?230:S.nv?215:300)/d)));pt=S.flat?0:44}}
   baseZ=z;z=Math.max(12,Math.min(20.5,z+S.zoom));
   camZ+=(z-camZ)*Math.min(1,dt*1.3);const H=innerHeight;map.jumpTo({center:show,zoom:camZ,pitch:pt+(map.getPitch()-pt)*(1-Math.min(1,dt*2)),bearing:showH,padding:{top:H*(L?.24:.36),bottom:H*(L?.32:.12),left:0,right:0}})}}
