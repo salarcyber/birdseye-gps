@@ -296,19 +296,19 @@ const stat=(k,ok,msg)=>{STAT[k]={ok,msg};if(!$('sheet').hidden)drawSrc()};
 async function get(url,opt={},ms=15000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{...opt,signal:c.signal});if(!r.ok){let m='';try{const b=await r.json();m=b.detailedError?.message||b.error?.description||b.message||(typeof b.error==='string'?b.error:'')}catch{}const e=Error('HTTP '+r.status+(m?': '+String(m).slice(0,140):''));e.code=r.status;throw e}return await r.json()}finally{clearTimeout(t)}}
 
 /* ---------- map ---------- */
-/* every photo tile passes through here: skips blank tiles, and at close range enlarges smoothly and sharpens edges */
-let extra=false;
+/* close-range photo tiles are enlarged smoothly and their edges sharpened. Only brightness is sharpened, small differences are left alone and the effect is capped, so photo noise doesn't turn into grain or dark outlines */
 async function crisp(blob,up){const bmp=await createImageBitmap(blob),n=bmp.width*up,c=self.OffscreenCanvas?new OffscreenCanvas(n,n):Object.assign(document.createElement('canvas'),{width:n,height:n}),x=c.getContext('2d',{willReadFrequently:true});
- x.imageSmoothingQuality='high';x.drawImage(bmp,0,0,n,n);bmp.close?.();const im=x.getImageData(0,0,n,n),d=im.data,o=new Uint8ClampedArray(d),w=n*4,g=up,k=up>1?.42:.2,e=n-g;
- for(let y=g;y<e;y++)for(let i=y*w+g*4,z=y*w+e*4;i<z;i++){if((i&3)===3)continue;const v=o[i];d[i]=v+k*(4*v-o[i-4*g]-o[i+4*g]-o[i-w*g]-o[i+w*g])}
+ x.imageSmoothingQuality='high';x.drawImage(bmp,0,0,n,n);bmp.close?.();const im=x.getImageData(0,0,n,n),d=im.data,g=up,k=.42,e=n-g,Y=new Int16Array(n*n);
+ for(let i=0,p=0;p<Y.length;i+=4,p++)Y[p]=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;
+ for(let y=g;y<e;y++)for(let p=y*n+g,z=y*n+e;p<z;p++){const q=4*Y[p]-Y[p-g]-Y[p+g]-Y[p-n*g]-Y[p+n*g],a=Math.abs(q)-14;if(a<=0)continue;const v=Math.min(16,k*a)*(q<0?-1:1),i=p*4;d[i]+=v;d[i+1]+=v;d[i+2]+=v}
  x.putImageData(im,0,0);return createImageBitmap(c)}
 maplibregl.addProtocol('sat',async(p,ac)=>{const u='https://'+p.url.slice(6),r=await fetch(u,{signal:ac.signal});if(!r.ok)throw Error('No photo');const b=await r.blob(),m=u.match(/tile\/(\d+)\//),z=m?+m[1]:0;
- if(z>19){if(b.size<3500)throw Error('Blank');if(!extra){extra=true;stat('sat',true,'Live, extra detail here')}}
- if(z<19||!S.hd)return{data:await b.arrayBuffer()};return{data:await crisp(b,z===19?2:1)}});
+ if(z<19||!S.hd)return{data:await b.arrayBuffer()};return{data:await crisp(b,2)}});
 const ESRI='sat://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',look={'raster-fade-duration':150,'raster-contrast':.07,'raster-saturation':.08};
-const satSources=()=>({sat:satTiles(),...(S.hd?{satx:MBX?{type:'raster',tiles:['https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}@2x.jpg90?access_token='+encodeURIComponent(MBX)],tileSize:192,minzoom:14,maxzoom:20,attribution:'© Mapbox © Maxar © Vexcel'}:{type:'raster',tiles:[ESRI+'?blankTile=false'],tileSize:devicePixelRatio>1?128:256,minzoom:20,maxzoom:22}}:{})});
-const satLayers=()=>[{id:'sat',type:'raster',source:'sat',paint:look},...(S.hd?[{id:'satx',type:'raster',source:'satx',paint:look}]:[])];
-function resat(){if(!ready)return;extra=false;for(const i of['satx','sat']){if(map.getLayer(i))map.removeLayer(i);if(map.getSource(i))map.removeSource(i)}const o=satSources();for(const k in o)map.addSource(k,o[k]);satLayers().forEach(l=>map.addLayer(l,map.getLayer('flow')?'flow':'accF'));night()}
+/* Esri's photos past level 19 can come from a different flight, with other colors, season and quality, so level 19 is enlarged instead and the ground looks the same at every zoom */
+const satSources=()=>({sat:satTiles(),...(S.hd&&MBX?{satx:{type:'raster',tiles:['https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}@2x.jpg90?access_token='+encodeURIComponent(MBX)],tileSize:192,minzoom:14,maxzoom:20,attribution:'© Mapbox © Maxar © Vexcel'}}:{})});
+const satLayers=()=>[{id:'sat',type:'raster',source:'sat',paint:look},...(S.hd&&MBX?[{id:'satx',type:'raster',source:'satx',paint:look}]:[])];
+function resat(){if(!ready)return;for(const i of['satx','sat']){if(map.getLayer(i))map.removeLayer(i);if(map.getSource(i))map.removeSource(i)}const o=satSources();for(const k in o)map.addSource(k,o[k]);satLayers().forEach(l=>map.addLayer(l,map.getLayer('flow')?'flow':'accF'));night()}
 const satTiles=()=>({type:'raster',tiles:[S.hd?ESRI:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:S.hd&&devicePixelRatio>1?128:256,maxzoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'});
 const empty={type:'FeatureCollection',features:[]};
 const halo={'text-color':'#fff','text-halo-color':'#000c','text-halo-width':1.8};
