@@ -4,6 +4,7 @@
 {
 /* Web address of the key server. Not a secret. Empty means sharing is off and nothing here changes the app. */
 const RELAY='https://gps-key-relay.ygjs9h7vzp.workers.dev';
+window.RELAY_URL=RELAY;
 const TT_HOST='https://api.tomtom.com/',SHARED='shared',el=i=>document.getElementById(i);
 const q=new URLSearchParams(location.search);
 let pass=q.get('t')||load('pass','')||'',owner=load('owner',''),code=load('mycode',''),mbShared='';

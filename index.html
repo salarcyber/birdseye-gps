@@ -379,7 +379,7 @@ const map=new maplibregl.Map({container:'map',center:load('last',[-96,38]),zoom:
    {id:'thead',type:'fill',source:'tarrow',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#fff','fill-outline-color':'#17130a'}},
    {id:'b3d',type:'fill-extrusion',source:'osm','source-layer':'building',minzoom:15,layout:{visibility:'none'},paint:{'fill-extrusion-color':'#f4efe6','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.55}},
    {id:'hazHeat',type:'circle',source:'haz',minzoom:10,filter:['==',['get','k'],'stop'],paint:{'circle-color':'#ff4326','circle-opacity':.45,'circle-stroke-color':'#fff','circle-stroke-width':1.5,'circle-radius':['interpolate',['linear'],['zoom'],10,['min',8,['+',2,['sqrt',['get','n']]]],17,['min',46,['+',12,['*',3,['sqrt',['get','n']]]]]]}},
-   {id:'hazDot',type:'circle',source:'haz',minzoom:9,filter:['match',['get','k'],['stop','hide'],false,true],paint:{'circle-color':['match',['get','k'],'cam','#ffc21a','log',NEON(),'#fff'],'circle-stroke-color':'#17130a','circle-stroke-width':3,'circle-radius':['interpolate',['linear'],['zoom'],9,4,17,13]}},
+   {id:'hazDot',type:'circle',source:'haz',minzoom:9,filter:['match',['get','k'],['stop','hide','log','cop'],false,true],paint:{'circle-color':['match',['get','k'],'cam','#ffc21a','#fff'],'circle-stroke-color':'#17130a','circle-stroke-width':3,'circle-radius':['interpolate',['linear'],['zoom'],9,4,17,13]}},
    {id:'num',type:'symbol',source:'osm','source-layer':'housenumber',minzoom:17.500,layout:{'text-field':['get','housenumber'],'text-font':['Noto Sans Regular'],'text-size':12},paint:halo},
    {id:'poi',type:'symbol',source:'osm','source-layer':'poi',minzoom:16,filter:['<=',['get','rank'],20],layout:{'text-field':['coalesce',['get','name:en'],['get','name']],'text-font':['Noto Sans Regular'],'text-size':12,'text-max-width':8},paint:{...halo,'text-color':'#ffe9b0'}},
    {id:'streets',type:'symbol',source:'osm','source-layer':'transportation_name',minzoom:12,layout:{'symbol-placement':'line','text-field':['coalesce',['get','name:en'],['get','name'],['get','ref']],'text-font':['Noto Sans Bold'],'text-size':['interpolate',['linear'],['zoom'],12,11,18,17],'text-pitch-alignment':'viewport'},paint:halo},
@@ -685,7 +685,9 @@ async function mdStops(c){if(c[0]<-77.62||c[0]>-76.8||c[1]<38.86||c[1]>39.42){ST
   for(const s of r){const y=+s.latitude,x=+s.longitude;if(!y||!x)continue;const id=[y,x,s.date_of_stop,s.time_of_stop].join();if(seen.has(id))continue;seen.add(id);const k=Math.round(y/.0014)+'_'+Math.round(x/.0018),o=cell[k]||(cell[k]={k:'stop',n:0,x:0,y:0,h:Array(24).fill(0),laser:0});o.n++;o.x+=x;o.y+=y;o.h[parseInt(s.time_of_stop)||0]++;if(/Laser/.test(s.arrest_type))o.laser++}
   STOPS=Object.values(cell).filter(o=>o.n>=3).map(o=>({...o,p:[o.x/o.n,o.y/o.n],t:o.n+(o.laser>o.n/2?' laser':' radar')+' stops logged here'}));stat('md',true,seen.size+(seen.size===1?' stop nearby':' stops nearby'))}catch(e){stat('md',false,'Not loading')}}
 const logHaz=()=>LOG.map(l=>({k:'log',p:l.p,when:l.t,t:Date.now()-l.t<2700000?'Cop you just marked':'You saw a cop here'}));
-function drawHaz(){if(!ready)return;map.getSource('haz').setData({type:'FeatureCollection',features:[...CAMS,...DC,...HIDE,...STOPS,...logHaz()].map(h=>({type:'Feature',properties:{k:h.k,t:h.t,n:h.n||0},geometry:{type:'Point',coordinates:h.p}}))})}
+/* spots other drivers marked, see cops.js */
+const copHaz=()=>window.COPS?.haz()||[];
+function drawHaz(){if(!ready)return;map.getSource('haz').setData({type:'FeatureCollection',features:[...CAMS,...DC,...HIDE,...STOPS,...logHaz(),...copHaz()].map(h=>({type:'Feature',properties:{k:h.k,t:h.t,n:h.n||0,f:h.k==='cop'||h.k==='log'&&Date.now()-h.when<2700000?1:0},geometry:{type:'Point',coordinates:h.p}}))})}
 
 /* ---------- speed limit + threat score ---------- */
 let limitHere=null,score=0,blips=[],topHaz=null,warned=new Set,overSaid=0;
@@ -693,25 +695,25 @@ function roadAt(p,h,max=28,nm){let b=null,bs=max;for(const r of ROADS){if(p[0]<r
 const routeLim=p=>{const x=route?.limits.find(l=>p>=l[0]&&p<l[1]);return x&&x[2]};
 function hourFit(h){const n=new Date().getHours(),near=h[(n+23)%24]+h[n]+h[(n+1)%24],tot=h.reduce((a,b)=>a+b,0),share=near/tot;return Math.max(.35,Math.min(1.25,share/.125))}
 function base(h){if(h.k==='cam')return .95;if(h.k==='hide')return .28;if(h.k==='drop')return .4;if(h.k==='stop')return Math.min(.85,(.22+.13*Math.log2(h.n))*hourFit(h.h));
- const age=(Date.now()-h.when)/3600000;if(age<.75)return .95;const d=new Date(h.when),n=new Date();let g=Math.abs(d.getHours()-n.getHours());g=Math.min(g,24-g);return (.6-.05*Math.min(g,7))*(age>24*120?.6:1)}
+ const age=(Date.now()-h.when)/3600000;if(h.k==='cop')return age<.5?.95:Math.max(.6,.95-(age-.5)*.6);if(age<.75)return .95;const d=new Date(h.when),n=new Date();let g=Math.abs(d.getHours()-n.getHours());g=Math.min(g,24-g);return (.6-.05*Math.min(g,7))*(age>24*120?.6:1)}
 let roadNow='',topSpot=null;
 function mphShow(){const e=$('mph'),x=vNow()*MPH,was=+e.textContent,v=x>1&&Math.abs(x-was)<.75?was:Math.round(x),over=limitHere&&v>=limitHere+ +S.over;if(e.textContent!==''+v)e.textContent=v;e.classList.toggle('over',!!over);return over}
 function think(){if(!pos)return;window.STILL?.check();const r=roadAt(pos,hdg);roadNow=r?.name||'';limitHere=(driving&&routeLim(pn))||r?.lim||null;$('lim').textContent=limitHere||'–';
  const over=mphShow(),v=Math.round(vNow()*MPH);
  $('road').textContent=sim?'Preview drive':r?.name||(acc>60?'Weak GPS':'mph');
  if(over&&Date.now()-overSaid>45000){overSaid=Date.now();if(S.beep){beep(620,160);setTimeout(()=>beep(620,160),220)}}
- const all=[...CAMS,...DC,...HIDE,...STOPS,...logHaz()];
+ const all=[...CAMS,...DC,...HIDE,...STOPS,...logHaz(),...copHaz()];
  /* only trust a lower limit on the road you are actually staying on, and only when you are going faster than it */
  if(limitHere){const turnAt=driving?(nextStep()?.at??1e9)-pn:1e9,look=m=>{if(driving){if(pn+m>route.len)return null;if(route.limits.length)return routeLim(pn+m);const q=at(pn+m);return r?.name?roadAt(q.q,q.h,18,r.name)?.lim:null}return r?.name?roadAt(move(pos,hdg,m),hdg,40,r.name)?.lim:null};
   for(let m=60;m<=480&&m<turnAt;m+=60){const L=look(m);if(L&&L<=limitHere-5){if(look(m+45)===L&&v>L)all.push({k:'drop',p:driving?at(pn+m).q:move(pos,hdg,m),t:'Limit drops to '+L,m});break}}}
  let miss=1;const L=[];
  for(const h of all){const d=dist(pos,h.p);if(d>1600)continue;const b=adiff(hdg,brg(pos,h.p));L.push({d,b,k:h.k});let m=d,ok=Math.abs(b)<38||d<45;
   if(h.k==='drop')m=h.m;else if(driving){const s=snap(h.p,idx,idx+400);ok=s.d<48&&s.p>pn-15;m=Math.max(0,s.p-pn)}
-  if(!ok||m>1000)continue;const p=Math.min(.97,base(h)*(m<200?1:1-(m-200)/900));miss*=1-p;if(p>.1&&(!L.top||p>L.top.p))L.top={h,m,p};if((h.k==='cam'||h.k==='log'||h.k==='stop'&&base(h)>.4)&&m<950&&(!L.spot||m<L.spot.m))L.spot={m,k:h.k,t:performance.now()}}
+  if(!ok||m>1000)continue;const p=Math.min(.97,base(h)*(m<200?1:1-(m-200)/900));miss*=1-p;if(p>.1&&(!L.top||p>L.top.p))L.top={h,m,p};if((h.k==='cam'||h.k==='log'||h.k==='cop'||h.k==='stop'&&base(h)>.4)&&m<950&&(!L.spot||m<L.spot.m))L.spot={m,k:h.k,t:performance.now()}}
  if(over)miss*=.75;score=Math.round((1-miss)*100);blips=L;topHaz=L.top;topSpot=L.spot||null;
  const sc=$('score');sc.textContent=score;sc.style.color=score>=70?'#ff6a50':score>=40?(S.theme==='gold'?'#ff9a4a':'#ffc21a'):'#fffaf1';
- const A=$('alert');if(topHaz&&topHaz.p>.22&&topHaz.h.k!=='hide'&&!(topHaz.h.k==='log'&&window.STILL?.about(topHaz.h.p))){A.hidden=false;A.classList.toggle('hot',score>=70);A.children[0].textContent=topHaz.h.t;A.children[1].textContent=topHaz.m<40?'here':fmtD(topHaz.m);
-  const id=topHaz.h.k+topHaz.h.p.map(x=>x.toFixed(3));if(topHaz.p>.45&&!warned.has(id)&&spd>3){warned.add(id);setTimeout(()=>warned.delete(id),240000);if(!window.speechSynthesis?.speaking&&!faTalking())talk(topHaz.h.t.replace(/^\d+ (\w+) stops logged here/,'$1 stops are common ahead').replace(/ camera.*/,' camera ahead').replace('You saw a cop here','You marked a cop ahead').replace('Cop you just marked','Cop ahead'),[({cam:'cam',stop:'trap',hide:'turn',drop:'drop'})[topHaz.h.k]||(Date.now()-topHaz.h.when<2700000?'police':'seen')])}}else A.hidden=true}
+ const A=$('alert');if(topHaz&&topHaz.p>.22&&topHaz.h.k!=='hide'&&!((topHaz.h.k==='log'||topHaz.h.k==='cop')&&window.STILL?.about(topHaz.h.p))){A.hidden=false;A.classList.toggle('hot',score>=70);A.classList.toggle('cop',topHaz.h.k==='log'||topHaz.h.k==='cop');A.children[0].textContent=topHaz.h.t;A.children[1].textContent=topHaz.m<40?'here':fmtD(topHaz.m);
+  const id=topHaz.h.k+topHaz.h.p.map(x=>x.toFixed(3));if(topHaz.p>.45&&!warned.has(id)&&spd>3){warned.add(id);setTimeout(()=>warned.delete(id),240000);if(!window.speechSynthesis?.speaking&&!faTalking())talk(topHaz.h.t.replace(/^\d+ (\w+) stops logged here/,'$1 stops are common ahead').replace(/ camera.*/,' camera ahead').replace('You saw a cop here','You marked a cop ahead').replace('Cop you just marked','Cop ahead').replace(/^Police seen .*/,'Cop ahead'),[({cop:'police',cam:'cam',stop:'trap',hide:'turn',drop:'drop'})[topHaz.h.k]||(Date.now()-topHaz.h.when<2700000?'police':'seen')])}}else A.hidden=true}
 let nextBeep=0,flash=0;
 /* the police spot or camera coming up; metres keep counting down between GPS fixes */
 function closing(){const h=topSpot;if(!h||spd<2.2)return null;const m=h.m-spd*Math.min(3,(performance.now()-h.t)/1000);return m<-10?null:Math.max(0,m)}
@@ -722,7 +724,7 @@ const cx=$('scope').getContext('2d');
 function scope(t){const c=cx,Z=276,o=138;c.clearRect(0,0,Z,Z);c.save();c.beginPath();c.arc(o,o,134,0,7);c.clip();c.fillStyle=score>=70?'#5a140a':score>=40?'#4a3705':S.nv?'#0a2e16':S.glow?mix(COL.a,'#000000',.76):'#0b3a25';c.fillRect(0,0,Z,Z);
  const a=t/900;if(c.createConicGradient){const g=c.createConicGradient(a,o,o);g.addColorStop(0,'#ffffff00');g.addColorStop(.75,'#ffffff00');g.addColorStop(1,'#ffffff66');c.fillStyle=g;c.fillRect(0,0,Z,Z)}
  c.strokeStyle='#ffffff55';c.lineWidth=2;for(const r of[48,92])c.beginPath(),c.arc(o,o,r,0,7),c.stroke();
- for(const b of blips){const r=Math.min(1,Math.sqrt(b.d/1600))*122,x=o+Math.sin(b.b*R)*r,y=o-Math.cos(b.b*R)*r;c.fillStyle=b.k==='cam'?'#ffc21a':b.k==='log'?NEON():b.k==='stop'?'#ff6a50':'#fff';c.beginPath();c.arc(x,y,b.k==='hide'||b.k==='drop'?6:10,0,7);c.fill()}
+ for(const b of blips){const r=Math.min(1,Math.sqrt(b.d/1600))*122,x=o+Math.sin(b.b*R)*r,y=o-Math.cos(b.b*R)*r;c.fillStyle=b.k==='cam'?'#ffc21a':b.k==='log'||b.k==='cop'?'#5b8cff':b.k==='stop'?'#ff6a50':'#fff';c.beginPath();c.arc(x,y,b.k==='hide'||b.k==='drop'?6:10,0,7);c.fill()}
  c.restore();const fl=Math.max(0,1-(performance.now()-flash)/170);if(fl>0){c.fillStyle=`rgba(255,60,40,${.55*fl})`;c.beginPath();c.arc(o,o,132,0,7);c.fill()}c.strokeStyle=fl>0?'#ff4326':S.glow?NEON():'#fffaf1';c.lineWidth=(S.glow?8:5)+fl*8;c.beginPath();c.arc(o,o,134,0,7);c.stroke()}
 
 /* ---------- frame loop: glides between GPS fixes ---------- */
@@ -763,7 +765,7 @@ $('toll').onclick=e=>{const b=e.target.closest('button');if(!b||(b.dataset.t==='
 function overview(){map.stop();map.setPadding({top:0,bottom:0,left:0,right:0});const b=new maplibregl.LngLatBounds();route.coords.forEach(c=>b.extend(c));const c=$('dash').offsetHeight;map.fitBounds(b,{padding:{top:110,bottom:c+30,left:40,right:70},pitch:0,bearing:0,duration:1200})}
 
 /* ---------- police log ---------- */
-function mark(){if(!pos)return toast('Waiting for GPS');if(sim)return toast('Marking is off during a preview');if(window.STILL?.on())return STILL.answer(true);const m={p:pos.map(v=>+v.toFixed(6)),t:Date.now(),h:Math.round(hdg)};LOG.push(m);save('log',LOG);drawHaz();think();beep(900,60);toast('Cop marked',()=>{LOG=LOG.filter(x=>x!==m);save('log',LOG);drawHaz();think();toast('Removed')})}
+function mark(){if(!pos)return toast('Waiting for GPS');if(sim)return toast('Marking is off during a preview');if(window.STILL?.on())return STILL.answer(true);const m={p:pos.map(v=>+v.toFixed(6)),t:Date.now(),h:Math.round(hdg)};LOG.push(m);save('log',LOG);drawHaz();think();beep(900,60);window.COPS?.add(m);toast('Cop marked',()=>{LOG=LOG.filter(x=>x!==m);window.COPS?.undo(m);save('log',LOG);drawHaz();think();toast('Removed')})}
 $('cop').onclick=mark;
 function drawLog(){const L=$('log');L.innerHTML='';if(!LOG.length){L.textContent='Nothing yet. Tap “Cop here” when you pass one, and the app will warn you at that spot and hour next time.';return}
  const p=document.createElement('p');p.style.margin='0';p.textContent=LOG.length+' marked. Newest first.';L.append(p);[...LOG].reverse().slice(0,30).forEach(l=>{const d=document.createElement('div');d.className='src';d.style.alignItems='center';const b=document.createElement('span');b.textContent=new Date(l.t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});const x=document.createElement('button');x.className='btn';x.textContent='Delete';x.onclick=()=>{LOG=LOG.filter(y=>y!==l);save('log',LOG);drawLog();drawHaz()};d.append(b,x);L.append(d)})}
@@ -808,7 +810,7 @@ function tr(t){const k=t.trim().replace(/\s+/g,' ');if(!k)return t;if(FA[k])retu
  if(/^Fastest route (with|at)/.test(k)){let o=/^Fastest route with/.test(k)?FA["Fastest route with traffic right now"]:FA["Fastest route at normal road speeds. No live traffic."];if(m=k.match(/includes (.+?) of delay/))o+='، با '+tr(m[1])+' تأخیر';if(!/\.$/.test(o))o+='.';for(const x of["No toll roads.","Includes a toll."])if(k.includes(x))o+=' '+FA[x];if(m=k.match(/Arrive (.+?)\.?$/))o+=' رسیدن: '+tr(m[1])+'.';return o}
  return t}
 const ORI=new WeakMap,ROOTS=['top','dash','toast','sheet','intro','crop'];
-const KEEP=e=>e?.closest?.('#hello,#here,#tact,#lanes,#tname,#cname,#caddr,#limit,#mph,#score,.seg,script,style')&&!['Destination','Dropped pin'].includes(e.textContent);
+const KEEP=e=>e?.closest?.('#hello,#here,#tact,#lanes,#tname,#cname,#caddr,#limit,#mph,#score,.seg:not(#plates .seg),script,style')&&!['Destination','Dropped pin'].includes(e.textContent);
 function trNode(n){const v=n.data,o=ORI.get(n);if(S.lang==='fa'&&KEEP(n.parentElement))return;if(S.lang==='fa'){if(o&&o.fa===v)return;const f=tr(v);if(f!==v){ORI.set(n,{en:v,fa:f});n.data=f}}else if(o&&o.fa===v){ORI.delete(n);n.data=o.en}}
 function trAll(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())trNode(n)}
 new MutationObserver(L=>{if(S.lang!=='fa')return;for(const m of L){if(m.type==='characterData')trNode(m.target);else m.addedNodes.forEach(n=>n.nodeType===3?trNode(n):n.nodeType===1&&trAll(n))}}).observe(document.body,{subtree:true,childList:true,characterData:true});
@@ -867,7 +869,7 @@ for(const k of'arspt'){const e=$('c_'+k);e.oninput=()=>setTheme(S.theme,{...S.cu
 function paintPicker(){const L=$('themes');L.innerHTML='';for(const k in THEMES){const c=colors(k,k===S.theme?S.cust:{}),b=document.createElement('button');b.type='button';b.dataset.t=k;b.classList.toggle('on',k===S.theme);b.setAttribute('aria-pressed',k===S.theme);b.innerHTML=`<svg viewBox="0 0 62 46" aria-hidden="true"><path fill="${c.p}" d="M0 0h62v46H0z"/><rect x="5" y="5" width="52" height="20" rx="4" fill="${c.s}" stroke="${c.a}" stroke-width="2"/><path d="M14 20v-6h9m-4-4 4 4-4 4" fill="none" stroke="${c.si}" stroke-width="2.500"/><path d="M30 15h20" stroke="${c.si}" stroke-width="4"/><path d="M6 35h24" stroke="${c.r}" stroke-width="6" stroke-linecap="round"/><path d="M40 35h16" stroke="${c.t}" stroke-width="5"/></svg>`;const t=document.createElement('span');t.textContent=THEMES[k][0];b.append(t);b.onclick=()=>{setTheme(k);$('themes').querySelector('.on')?.focus({preventScroll:true})};L.append(b)}if(S.lang==='fa')trAll(L)}
 function paintTheme(){const c=COL=colors(),b=document.body,v=(k,x)=>b.style.setProperty('--'+k,x),plain=c.p==='#1b1916'&&c.t==='#fffaf1',h=rgb(c.a);S.nv=S.theme==='nv';
  b.classList.toggle('nv',S.nv);v('n',h.join(' '));v('route',c.a);v('on',S.theme==='pink'&&!S.cust.a?'#fff':c.on);v('sign',c.s);v('si',c.si);v('road',c.p);v('ink',c.t);v('road2',plain?'#2b2824':mix(c.p,c.t,.09));v('line',plain?'#48433c':mix(c.p,c.t,.24));v('dim',plain?'#c3bbae':mix(c.t,c.p,.26));v('warn',h[0]>220&&h[1]>140&&h[1]<235&&h[2]<90?'#ff7d1f':'#ffc21a');b.style.colorScheme=lum(c.p)>.18?'light':'dark';
- for(const k of'arspt')if($('c_'+k)!==document.activeElement)$('c_'+k).value=c[k];$('creset').hidden=!Object.keys(S.cust).length;paintPicker();if(!ready)return;const n=NEON();map.setPaintProperty('rcase','line-color',S.nv?n:lum(c.r)>.75?'#17130a':'#fff');['tcase','tline','thead'].forEach(l=>map.setLayoutProperty(l,'visibility',S.nv?'none':'visible'));for(const l of['num','streets','places'])map.setPaintProperty(l,'text-color',S.nv?'#dcffe2':'#fff');map.setPaintProperty('poi','text-color',S.nv?'#dcffe2':'#ffe9b0');map.setPaintProperty('accF','fill-color',n);map.setPaintProperty('rglow','line-color',n);map.setPaintProperty('rline','line-color',c.r);map.setPaintProperty('hazDot','circle-color',['match',['get','k'],'cam','#ffc21a','log',n,'#fff'])}
+ for(const k of'arspt')if($('c_'+k)!==document.activeElement)$('c_'+k).value=c[k];$('creset').hidden=!Object.keys(S.cust).length;paintPicker();if(!ready)return;const n=NEON();map.setPaintProperty('rcase','line-color',S.nv?n:lum(c.r)>.75?'#17130a':'#fff');['tcase','tline','thead'].forEach(l=>map.setLayoutProperty(l,'visibility',S.nv?'none':'visible'));for(const l of['num','streets','places'])map.setPaintProperty(l,'text-color',S.nv?'#dcffe2':'#fff');map.setPaintProperty('poi','text-color',S.nv?'#dcffe2':'#ffe9b0');map.setPaintProperty('accF','fill-color',n);map.setPaintProperty('rglow','line-color',n);map.setPaintProperty('rline','line-color',c.r)}
 
 /* ---------- interface state ---------- */
 let tT;function toast(m,undo){const T=$('toast');T.hidden=false;T.firstElementChild.textContent=m;const b=T.lastElementChild;b.hidden=!undo;b.onclick=()=>{undo()};clearTimeout(tT);tT=setTimeout(()=>T.hidden=true,undo?6000:3200)}
@@ -916,11 +918,13 @@ document.body.classList.toggle('glow',S.glow);paintTheme();paintLang();
 let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&ready){const c=map.getCenter();map.jumpTo({center:[c.lng+.12,c.lat]})}},33);
 </script>
 <script src="voices.js?v=1"></script>
-<script src="features.js?v=12"></script>
+<script src="features.js?v=13"></script>
 <script src="find.js?v=1"></script>
 <script src="leave.js?v=1"></script>
 <script src="replay.js?v=1"></script>
-<script src="share.js?v=3"></script>
-<script src="police.js?v=1"></script>
+<script src="share.js?v=4"></script>
+<script src="police.js?v=2"></script>
+<script src="cops.js?v=1"></script>
+<script src="weather.js?v=1"></script>
 </body>
 </html>

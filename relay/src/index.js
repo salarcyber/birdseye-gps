@@ -12,6 +12,8 @@ export const LIMITS = {
   /* Mapbox: 20,000 free photo tiles a month with no card. Counted in packs of 100 that a phone asks for */
   photos: { month: 150, day: 30, phone: 10 },
 };
+/* Cop spots shared between drivers. One mobile network address can be many phones, so the caps are generous */
+export const COPS = { life: 60 * 6e4, doubted: 15 * 6e4, same: 120, reach: 0.25, most: 2000, addDay: 60, voteDay: 200, everyDay: 6000 };
 const BAD_LOGINS = 20; // per network, per day
 
 const PACK = 100;
@@ -32,6 +34,8 @@ export class Vault extends DurableObject {
     this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS kept (k TEXT PRIMARY KEY, v TEXT)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS used (k TEXT PRIMARY KEY, n INTEGER)');
+    /* pass: known only to the phone that added the spot. doubt: who said the police had left */
+    this.sql.exec('CREATE TABLE IF NOT EXISTS cops (id TEXT PRIMARY KEY, pass TEXT, x REAL, y REAL, h INTEGER, seen INTEGER, doubt TEXT)');
   }
   read(k) { return this.sql.exec('SELECT v FROM kept WHERE k=?', k).toArray()[0]?.v || ''; }
   write(k, v) { this.sql.exec('INSERT OR REPLACE INTO kept VALUES (?,?)', k, v); }
@@ -61,6 +65,41 @@ export class Vault extends DurableObject {
     rows.forEach(([k]) => this.add(k));
     return { key };
   }
+  /* ---- shared cop spots ---- */
+  room(kind, phone, max) {
+    const { day } = this.today(), rows = [[`${day}|${kind}|${phone}`, max], [`${day}|${kind}`, COPS.everyDay]];
+    if (rows.some(([k, m]) => this.count(k) >= m)) return false;
+    rows.forEach(([k]) => this.add(k));
+    return true;
+  }
+  copList(x, y, now = Date.now()) {
+    const w = COPS.reach / Math.max(0.2, Math.cos(y * Math.PI / 180));
+    return this.sql.exec('SELECT id,x,y,h,seen FROM cops WHERE seen>? AND y BETWEEN ? AND ? AND x BETWEEN ? AND ? ORDER BY seen DESC LIMIT 200',
+      now - COPS.life, y - COPS.reach, y + COPS.reach, x - w, x + w).toArray()
+      .map(c => ({ id: c.id, p: [c.x, c.y], h: c.h, ago: Math.max(0, Math.round((now - c.seen) / 1000)) }));
+  }
+  copAdd({ id, pass, p: [x, y], h }, phone, now = Date.now()) {
+    this.sql.exec('DELETE FROM cops WHERE seen<=?', now - COPS.life);
+    if (this.sql.exec('SELECT 1 FROM cops WHERE id=?', id).toArray().length) return { id };
+    if (!this.room('cop', phone, COPS.addDay)) return { error: 'limit' };
+    /* two drivers marking the same police car make one spot */
+    const near = this.copList(x, y, now).find(c => metres(c.p, [x, y]) < COPS.same);
+    if (near) { this.sql.exec("UPDATE cops SET seen=?, doubt='' WHERE id=?", now, near.id); return { id: near.id }; }
+    if (this.sql.exec('SELECT COUNT(*) n FROM cops').one().n >= COPS.most) return { error: 'limit' };
+    this.sql.exec("INSERT INTO cops VALUES (?,?,?,?,?,?,'')", id, pass, x, y, h, now);
+    return { id };
+  }
+  /* Yes starts the hour again. No from the phone that added it, or from two different networks, removes it.
+     A single No from someone else only shortens it, so one wrong tap can't hide a real warning */
+  copVote({ id, pass, yes }, phone, now = Date.now()) {
+    const c = this.sql.exec('SELECT * FROM cops WHERE id=? AND seen>?', id, now - COPS.life).toArray()[0];
+    if (!c) return { gone: true };
+    if (!this.room('vote', phone, COPS.voteDay)) return { error: 'limit' };
+    if (yes) { this.sql.exec("UPDATE cops SET seen=?, doubt='' WHERE id=?", now, id); return { gone: false }; }
+    if ((pass && pass === c.pass) || (c.doubt && c.doubt !== phone)) { this.sql.exec('DELETE FROM cops WHERE id=?', id); return { gone: true }; }
+    this.sql.exec('UPDATE cops SET seen=?, doubt=? WHERE id=?', Math.min(c.seen, now - COPS.life + COPS.doubted), phone, id);
+    return { gone: false };
+  }
   locked(phone) { return this.count(`${this.today().day}|login|${phone}`) >= BAD_LOGINS; }
   badLogin(phone) { this.add(`${this.today().day}|login|${phone}`); }
   owner(change) {
@@ -72,6 +111,7 @@ export class Vault extends DurableObject {
   }
 }
 
+const metres = (a, b) => Math.hypot((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]) * 111195;
 const decode = t => { try { return decodeURIComponent(t); } catch { return ''; } };
 const sha = async t => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
 /* A short scrambled stand-in for the network address, so no real address is stored */
@@ -104,10 +144,34 @@ export default {
       return r.error ? say(r.error === 'limit' ? 429 : r.error === 'link' ? 401 : 503, { error: r.error }) : say(200, { token: r.key, tiles: PACK });
     }
     if (url.pathname === '/owner' && req.method === 'POST') return owner(req, env, vault, say);
+    if (url.pathname === '/cops' || url.pathname === '/cops/vote') return cops(req, env, url, say);
     if (url.pathname.startsWith('/tt/')) return tomtom(req, env, vault, url, code, cors, say);
     return say(404, { error: 'path' });
   },
 };
+
+/* Open to everyone who uses the app, no tester link needed. A spot is a place, a direction and a time, nothing about who sent it */
+async function cops(req, env, url, say) {
+  const store = env.VAULT.get(env.VAULT.idFromName('cops')), place = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 85;
+  if (req.method === 'GET' && url.pathname === '/cops') {
+    const at = (url.searchParams.get('at') || '').split(',').map(v => v.trim() ? +v : NaN);
+    return place(at) ? say(200, { cops: await store.copList(at[0], at[1]) }) : say(400, { error: 'place' });
+  }
+  if (req.method !== 'POST') return say(405, { error: 'method' });
+  let b;
+  try { b = JSON.parse((await req.text()).slice(0, 500)); } catch { return say(400, { error: 'body' }); }
+  const word = v => typeof v === 'string' && /^[\w-]{8,40}$/.test(v);
+  if (!b || !word(b.id)) return say(400, { error: 'body' });
+  let r;
+  if (url.pathname === '/cops') {
+    if (!word(b.pass) || !place(b.p)) return say(400, { error: 'body' });
+    r = await store.copAdd({ id: b.id, pass: b.pass, p: b.p.map(v => +v.toFixed(5)), h: Number.isFinite(b.h) ? ((Math.round(b.h) % 360) + 360) % 360 : null }, await phoneId(req, env));
+  } else {
+    if (typeof b.yes !== 'boolean') return say(400, { error: 'body' });
+    r = await store.copVote({ id: b.id, pass: word(b.pass) ? b.pass : '', yes: b.yes }, await phoneId(req, env));
+  }
+  return r.error ? say(429, r) : say(200, r);
+}
 
 async function owner(req, env, vault, say) {
   const want = env.OWNER_PASSWORD || '';
