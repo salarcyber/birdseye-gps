@@ -1,4 +1,5 @@
 /* Finding places: nearest-to-me search for anything typed or spoken, and the microphone.
+   In a result, p is where to drive, s the building itself (null when only the street or area is known).
    Loaded after the main script in index.html and uses its helpers (pos, dist, get, overpass, pick, showList, FA).
    Everything stays inside this function so names can't clash with other files; only search() is shared. */
 
@@ -89,12 +90,12 @@ const key=t=>t.toLowerCase().normalize('NFKD').replace(/^the\s+/,'').replace(/[^
 function kindOf(q){if(/^\d+\s+\S+/.test(q)&&!/^\d+ (?:hour|hr)/i.test(q))return null;const s=q.toLowerCase();let best=null;for(const k of KINDS){const m=s.match(k.re);if(m&&(!best||m[0].trim().length>best.len))best={k,len:m[0].trim().length,rest:s.replace(m[0],' ').replace(/\b(?:24|hours?|hr|open|cheap|good|best|store|shop|place|station|a|an|the|some)\b/g,' ').replace(/\s+/g,' ').trim()}}return best&&{...best.k,rest:best.rest}}
 
 /* ---------- looking things up ---------- */
-const pho=f=>{const p=f.properties,s=[p.housenumber,p.street].filter(Boolean).join(' ');return{n:p.name||s||p.city||'Unnamed place',named:!!p.name,no:p.housenumber||'',zip:p.postcode||'',a:[p.name?s:'',p.city||p.county,p.state].filter(Boolean).join(', '),p:f.geometry.coordinates}};
+const pho=f=>{const p=f.properties,s=[p.housenumber,p.street].filter(Boolean).join(' ');return{n:p.name||s||p.city||'Unnamed place',named:!!p.name,no:p.housenumber||'',zip:p.postcode||'',a:[p.name?s:'',p.city||p.county,p.state].filter(Boolean).join(', '),p:f.geometry.coordinates,s:p.type&&p.type!=='house'?null:f.geometry.coordinates}};
 async function kindPho(k,c){const u=(r,l)=>`https://photon.komoot.io/reverse?lat=${c[1].toFixed(5)}&lon=${c[0].toFixed(5)}&radius=${r}&limit=${l}&lang=en`+k.tags.map(t=>'&osm_tag='+encodeURIComponent(t)).join('');
  const j=await get(u(50,k.food?50:15),{},9000);return(j.features||[]).map(f=>({...pho(f),kind:1})).map(x=>x.named?x:{...x,a:[x.n,x.a].filter(Boolean).join(', '),n:k.label}).filter(x=>!k.food||k.food.test(x.n))}
 async function kindTom(k,c){const e=encodeURIComponent,tom=r=>TT==='orbis'?`https://api.tomtom.com/maps/orbis/places/search/${e(k.tom)}.json?apiVersion=1&key=${e(KEY)}&lat=${c[1]}&lon=${c[0]}&radius=${r}&idxSet=POI&limit=40&language=en-US`:`https://api.tomtom.com/search/2/categorySearch/${e(k.tom)}.json?key=${e(KEY)}&lat=${c[1]}&lon=${c[0]}&radius=${r}&limit=40&language=en-US`;
  let o=[];for(const r of[6000,45000]){o=(await get(tom(r),{},9000)).results||[];if(o.length>3)break}
- return o.filter(r=>r.poi).map(r=>({n:r.poi.name,a:r.address.freeformAddress,p:r.entryPoints?.[0]?[r.entryPoints[0].position.lon,r.entryPoints[0].position.lat]:[r.position.lon,r.position.lat],kind:1}))}
+ return o.filter(r=>r.poi).map(r=>({n:r.poi.name,a:r.address.freeformAddress,p:r.entryPoints?.[0]?[r.entryPoints[0].position.lon,r.entryPoints[0].position.lat]:[r.position.lon,r.position.lat],s:[r.position.lon,r.position.lat],kind:1}))}
 async function kindOver(k,c){const by={};k.tags.forEach(t=>{const[a,b]=t.split(':');(by[a]=by[a]||[]).push(b)});let o=[];
  for(const r of[8000,40000]){const w=`(around:${r},${c[1].toFixed(5)},${c[0].toFixed(5)})`,q=Object.entries(by).flatMap(([a,b])=>{const t=`nwr${w}[${a}~"^(${b.join('|')})$"]`;return k.osm?[`${t}[cuisine~"${k.osm}",i];`,`${t}[name~"${k.osm}",i];`]:[t+';']}).join('');
   o=await overpass(`[out:json][timeout:15];(${q});out center tags 300;`);if(o.length>2)break}
@@ -111,7 +112,7 @@ async function country(c){const o=load('cc',null);if(o&&dist(o.p,c)<60000)return
 /* only a number so far: houses with that number close by, then a ZIP code. Never a guess from far away */
 async function byNumber(q,c,go){const w=.45,e=encodeURIComponent,b=[c[0]-w*1.3,c[1]-w,c[0]+w*1.3,c[1]+w].map(v=>v.toFixed(3)).join(),cc=CC?'&countrycode='+CC:'',U=`https://photon.komoot.io/api/?q=${q}&lat=${c[1].toFixed(4)}&lon=${c[0].toFixed(4)}&lang=en`,ask=async u=>((await get(u,{},9000)).features||[]).map(pho);
  const jobs=[ask(U+'&limit=20&bbox='+e(b)).then(L=>L.filter(x=>x.no===q)),overpass(`[out:json][timeout:10];nwr(around:16000,${c[1].toFixed(5)},${c[0].toFixed(5)})["addr:housenumber"="${q}"]["addr:street"];out center tags 60;`).then(L=>L.map(x=>{const t=x.tags,z=x.center||x,s=q+' '+t['addr:street'];return{n:s,a:[t.name,t['addr:city'],t['addr:state']].filter(Boolean).join(', '),p:[z.lon,z.lat]}}))];
- if(q.length===5)jobs.push(ask(U+'&limit=10'+cc).then(L=>{const z=L.find(x=>x.n===q)||L.filter(x=>x.zip===q&&!x.no)[0];return z?[{n:'ZIP '+q,a:z.a,p:z.p,post:1}]:[]}));
+ if(q.length===5)jobs.push(ask(U+'&limit=10'+cc).then(L=>{const z=L.find(x=>x.n===q)||L.filter(x=>x.zip===q&&!x.no)[0];return z?[{n:'ZIP '+q,a:z.a,p:z.p,s:null,post:1}]:[]}));
  if(KEY&&go)jobs.push(sTom(q).then(L=>L.filter(x=>dist(c,x.p)<8e4&&(x.n.startsWith(q+' ')||(x.a||'').startsWith(q+' ')))));
  const o=await some(jobs);return o.filter((x,i)=>x.post||o.findIndex(y=>!y.post&&y.n===x.n&&dist(x.p,y.p)<400)===i)}
 async function byName(q,c,go){const e=encodeURIComponent,u=`https://photon.komoot.io/api/?q=${e(q)}&lat=${c[1].toFixed(4)}&lon=${c[0].toFixed(4)}&lang=en`,addr=/^\d+\s+\S+/.test(q);
