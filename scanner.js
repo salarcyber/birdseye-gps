@@ -11,7 +11,7 @@ radio.el.setAttribute('playsinline','');
 Object.assign(FA,{'Finding radio for your area':'در حال پیدا کردن رادیوی این منطقه','Radio off':'رادیو خاموش شد','Local radio':'رادیوی این منطقه','Listen':'گوش بده','Waiting for GPS':'در انتظار GPS','Couldn’t find your area. Trying again':'منطقه پیدا نشد. دوباره تلاش می‌شود'});
 {const base=tr;tr=t=>{const k=t.trim();let m;
  if(m=k.match(/^Listening to (.+) fire and rescue$/))return`رادیوی آتش‌نشانی و امداد ${m[1]}`;
- if(m=k.match(/^(.+) radio$/))return`رادیوی ${m[1]}`;
+ if(!FA[k]&&(m=k.match(/^(.+) radio$/)))return`رادیوی ${m[1]}`;
  return base(t)}}
 /* the shared toast button says Undo everywhere else */
 {const base=toast;toast=(m,act,label='Undo',ms)=>{$('toast').lastElementChild.textContent=label;base(m,act);if(ms){clearTimeout(tT);tT=setTimeout(()=>$('toast').hidden=true,ms)}}}
