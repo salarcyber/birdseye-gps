@@ -51,6 +51,8 @@ svg{display:block}
 #lanes div{display:flex;justify-content:center;direction:ltr}#lanes p{margin:7px 0 0;text-align:center;font-weight:900;font-size:19px;line-height:1.1}
 #lanes span{flex:0 1 58px;display:grid;place-items:center;height:56px;border-left:2px dashed #ffffff55;opacity:.4}#lanes span:first-child{border-left:0}
 #lanes span.on{opacity:1;background:var(--route);border-radius:8px;border-color:#0000;box-shadow:0 0 16px rgb(var(--n)/.8)}#lanes svg{width:36px;height:36px}
+#lanes .why{margin:3px 0 0;font-size:19px;font-weight:700;color:#ffd968}
+#turn.one #lanes span{flex-basis:76px;height:78px;opacity:.28}#turn.one #lanes span.on{opacity:1}#turn.one #lanes span.on svg{width:58px;height:58px}#turn.one #lanes p:not(.why){font-size:32px}#turn.one #tname,#turn.one #tbar{display:none}
 #tbar{grid-column:1/-1;height:7px;border-radius:4px;background:#ffffff33;overflow:hidden;margin-top:4px}#tbar i{display:block;height:100%;width:100%;background:#fff;border-radius:4px;transform-origin:0 50%}.fa #tbar i{transform-origin:100% 50%}
 #turn.far #tact,#turn.far #tbar{display:none}#turn.far>div{grid-template-columns:44px 1fr;padding:8px 14px}#turn.far #arrow svg{width:44px;height:44px}#turn.far #tdist{font-size:24px}#turn.far #tname{font-size:18px;-webkit-line-clamp:1;margin-top:2px}
 #turn.near #arrow svg{width:84px;height:84px}#turn.near>div{grid-template-columns:84px 1fr}#turn.near #tdist{font-size:38px}
@@ -268,6 +270,7 @@ body:not(.fa) .faonly{display:none}
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.13.0/dist/maplibre-gl.js"></script>
+<script src="lanes.js?v=1"></script>
 <script>
 "use strict";
 const $=i=>document.getElementById(i), MI=1609.344, MPH=2.236936;
@@ -529,22 +532,27 @@ const actWord=s=>{const k=faStep(s);if(S.lang==='fa')return(k==='arrive'?PH.near
 /* which lanes to be in: R = from the right, L = from the left, M = middle */
 function laneSide(L){if(!L||L.length<2)return null;const on=L.map((l,i)=>l.valid?i:-1).filter(i=>i>=0),n=on.length;if(!n||n===L.length)return null;return{k:on[0]===0&&on[n-1]===n-1?'L':on[n-1]===L.length-1&&on[0]===L.length-n?'R':'M',n}}
 const laneWord=x=>{if(!x)return'';if(S.lang==='fa')return PH[x.k==='M'?'laneM':'lane'+x.k+Math.min(3,x.n)].replace(/\.$/,'');const w=x.k==='R'?'right':x.k==='L'?'left':'middle';return x.n===1?`Use the ${w} lane`:x.k==='M'?'Use the middle lanes':`Use the ${x.n} ${w} lanes`};
+/* look past the turn (lanes.js): the lane that still works afterwards. Kept per step, and worked out again when more roads load */
+function bestLane(s,nx,d){if(typeof LaneLook==='undefined'||!roadC||d>1500)return s.bl||null;const k=roadC+'/'+ROADS.length;if(s.blk!==k){s.blk=k;try{s.bl=LaneLook.look(s,nx,ROADS,{at,segNear,adiff,brg},route.len)||(d<250?s.bl:null)||null}catch{s.bl=null}}return s.bl}
+const blSay=b=>{const w=LaneLook.words(b);return'Use the '+w[0].toLowerCase()+w.slice(1)};
+const blVoice=b=>{const n=b.best.length,a=b.best[0];return n>3?[]:a===0?['laneL'+n]:b.best.at(-1)===b.n-1?['laneR'+n]:n===1&&b.n===3?['laneM']:[]};
 let turnK='';
 function turnOnMap(s,d){const on=s&&S.focus&&s.icon!=='arrive'&&d<Math.max(260,spd*22),k=on?s.at+s.icon:'';if(k===turnK)return;turnK=k;const src=map.getSource('tarrow');if(!on){src?.setData(empty);blade.remove();return}
  const A=at(s.at-34),B=at(s.at+30),c=[A.q,...route.coords.slice(A.i+1,B.i+1),B.q],h=B.h,tip=move(B.q,h,13),l=move(B.q,h-90,7.5),r=move(B.q,h+90,7.5);
  src?.setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}},{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[l,tip,r,l]]}}]});
  const e=blade.getElement().firstElementChild;e.textContent='';if(s.name&&s.name!==s.text){e.insertAdjacentHTML('beforeend',arrow(s.icon));e.append(s.name);blade.setLngLat(at(s.at).q).addTo(map)}else blade.remove()}
-function guide(){const n=route.steps.findIndex(s=>s.at>2&&s.at>pn-1&&!s.done);const s=route.steps[n];if(!s)return;const d=s.at-pn,nx=route.steps[n+1],cur=curRoad(),far=S.focus&&d>Math.max(900,spd*45)&&!!cur,imm=d<Math.max(35,spd*5),mode=far?'far':imm?'now':d<Math.max(180,spd*18)?'near':'mid',ls=laneSide(s.lanes);
- $('turn').hidden=false;const key=s.at+s.icon+(far?'f'+cur:'');if($('arrow').dataset.k!==key){$('arrow').dataset.k=key;$('arrow').innerHTML=arrow(far?'straight':s.icon);$('tname').textContent=far?(S.lang==='fa'?'مستقیم در '+cur:'Stay on '+cur):s.icon==='arrive'?(dest?.n||'Destination'):s.name&&s.name!==s.text?s.name:'';$('tact').textContent=actWord(s);
-  const L=$('lanes');L.innerHTML='';if(ls){const w=document.createElement('div');for(const l of s.lanes){const e=document.createElement('span');if(l.valid)e.className='on';e.innerHTML=arrow(l.indications?.[0]||'straight');w.append(e)}const p=document.createElement('p');p.textContent=laneWord(ls);L.append(w,p)}
+function guide(){const n=route.steps.findIndex(s=>s.at>2&&s.at>pn-1&&!s.done);const s=route.steps[n];if(!s)return;const d=s.at-pn,nx=route.steps[n+1],cur=curRoad(),far=S.focus&&d>Math.max(900,spd*45)&&!!cur,imm=d<Math.max(35,spd*5),mode=far?'far':imm?'now':d<Math.max(180,spd*18)?'near':'mid',ls=laneSide(s.lanes),bl=bestLane(s,nx,d);
+ $('turn').hidden=false;const key=s.at+s.icon+(far?'f'+cur:'')+(bl?bl.best+bl.why:'');if($('arrow').dataset.k!==key){$('arrow').dataset.k=key;$('arrow').innerHTML=arrow(far?'straight':s.icon);$('tname').textContent=far?(S.lang==='fa'?'مستقیم در '+cur:'Stay on '+cur):s.icon==='arrive'?(dest?.n||'Destination'):s.name&&s.name!==s.text?s.name:'';$('tact').textContent=actWord(s);
+  const L=$('lanes');L.innerHTML='';if(ls){const w=document.createElement('div');s.lanes.forEach((l,i)=>{const e=document.createElement('span');if(bl?bl.best.includes(i):l.valid)e.className='on';e.innerHTML=arrow(l.indications?.[0]||'straight');w.append(e)});const p=document.createElement('p');p.textContent=bl?LaneLook.words(bl,S.lang==='fa'):laneWord(ls);L.append(w,p);if(bl){const y=document.createElement('p');y.className='why';y.textContent=LaneLook.why(bl,S.lang==='fa');L.append(y)}}
   const t=far?s:nx;$('then').innerHTML='';if(t&&(far||t.at-s.at<400)){$('then').append('Then');$('then').insertAdjacentHTML('beforeend',arrow(t.icon));$('then').append(t.icon==='arrive'?'Destination':t.name||t.text)}}
- $('turn').className=mode;$('tdist').textContent=mode==='now'&&d<Math.max(20,spd*2.2)&&s.icon!=='arrive'?(S.lang==='fa'?'همین‌جا':'Now'):fmtD(d);$('top').classList.toggle('turning',mode==='now'&&S.focus);$('lanes').hidden=far||mode==='now'&&S.focus||!ls||d>Math.max(500,spd*32);$('then').hidden=!($('then').childNodes.length&&(far||d<700));
+ $('turn').className=mode;$('tdist').textContent=mode==='now'&&d<Math.max(20,spd*2.2)&&s.icon!=='arrive'?(S.lang==='fa'?'همین‌جا':'Now'):fmtD(d);$('top').classList.toggle('turning',mode==='now'&&S.focus);$('lanes').hidden=far||mode==='now'&&S.focus||!ls||d>(bl?Math.max(830,spd*45):Math.max(500,spd*32));const one=!!bl&&!$('lanes').hidden;$('turn').classList.toggle('one',one);$('then').hidden=one||!($('then').childNodes.length&&(far||d<700));
  $('tbar').firstElementChild.style.transform=`scaleX(${Math.max(0,Math.min(1,d/Math.max(400,spd*30)))})`;turnOnMap(s,d);blade.getElement().style.visibility=d<26?'hidden':'';focusMap();
  const H=$('here');H.hidden=!S.focus||!cur||!follow;H.textContent=cur;
- const go=(k,t,...f)=>{const id=s.at+s.icon+k;if(!said.has(id)){said.add(id);talk(t,...f)}},A=faStep(s),D=()=>faDist(d),LV=ls?[ls.k==='M'?'laneM':'lane'+ls.k+Math.min(3,ls.n)]:[],LE=ls&&S.lang!=='fa'?'. '+laneWord(ls):'',key0=s.at+s.icon;
+ const go=(k,t,...f)=>{const id=s.at+s.icon+k;if(!said.has(id)){said.add(id);talk(t,...f)}},A=faStep(s),D=()=>faDist(d),LV=bl?blVoice(bl):ls?[ls.k==='M'?'laneM':'lane'+ls.k+Math.min(3,ls.n)]:[],LE=bl?'. '+blSay(bl):ls&&S.lang!=='fa'?'. '+laneWord(ls):'',key0=s.at+s.icon;
  const now=Math.max(35,spd*5),near=Math.max(180,spd*18);
  if(d<now){go('n',s.icon==='arrive'?'You are arriving at your destination':s.text+(nx&&nx.at-s.at<130&&nx.icon!=='arrive'?', then '+nx.text[0].toLowerCase()+nx.text.slice(1):''),s.icon==='arrive'?['near']:[A,...(nx&&nx.at-s.at<130&&nx.icon!=='arrive'?['then',faStep(nx)]:[])]);said.add(key0+'m');said.add(key0+'f')}
  else if(d<near){go('m',s.icon==='arrive'?'Your destination is in '+sayD(d):'In '+sayD(d)+', '+s.text[0].toLowerCase()+s.text.slice(1)+LE,[D(),A==='arrive'?'near':A,...LV]);said.add(key0+'f')}
+ else if(bl&&d<Math.max(830,spd*42)&&d>near*1.4)go('l','In '+sayD(d)+', '+s.text[0].toLowerCase()+s.text.slice(1)+'. '+blSay(bl)+'. '+LaneLook.why(bl),[D(),A,...LV]);
  else if(spd>20&&d<1700&&d>1100)go('f','In '+sayD(d)+', '+s.text[0].toLowerCase()+s.text.slice(1),[D(),A==='arrive'?'near':A]);
  $('eta').textContent=clock(tLeft());$('left').textContent=fmtT(tLeft())+', '+fmtD(route.len-pn)+(route.live?', live traffic':'')}
 function drawRoute(){const src=map.getSource('route');if(!src)return;map.getSource('jam')?.setData({type:'FeatureCollection',features:(route?.jams||[]).filter(j=>j[1]>(driving?showP:0)+5).map(j=>{const A=at(Math.max(j[0],driving?showP:0)),B=at(j[1]);return{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[A.q,...route.coords.slice(A.i+1,B.i+1),B.q]}}})});if(!route||!driving){turnOnMap(null)}if(!route)return src.setData(empty);const a=at(showP),c=driving?[a.q,...route.coords.slice(a.i+1)]:route.coords;src.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c.length>1?c:[c[0],c[0]]}})}
@@ -562,7 +570,7 @@ const mph=t=>{if(!t)return null;const n=parseFloat(t);return isNaN(n)?null:/mph/
 function areaCheck(){if(!pos||Date.now()<wait)return;if(!roadBusy&&(!roadC||dist(roadC,pos)>1500))roads();if(!hazBusy&&(!hazC||dist(hazC,pos)>4500))hazards()}
 async function roads(){roadBusy=true;const c=pos.slice(),a=c[1].toFixed(5)+','+c[0].toFixed(5);
  try{const e=await overpass(`[out:json][timeout:20];(way[highway~"^(motorway|trunk|primary|secondary|tertiary)(_link)?$"](around:3000,${a});way[highway~"^(residential|unclassified|living_street)$"](around:1700,${a}););out tags geom;`);
-  ROADS=e.filter(w=>w.geometry).map(w=>{const g=w.geometry.map(p=>[p.lon,p.lat]),x=g.map(p=>p[0]),y=g.map(p=>p[1]);return{g,name:w.tags.name||w.tags.ref||'',ref:w.tags.ref||'',lim:mph(w.tags.maxspeed),box:[Math.min(...x)-.0006,Math.min(...y)-.0005,Math.max(...x)+.0006,Math.max(...y)+.0005]}});roadC=c;stat('limits',true,ROADS.filter(r=>r.lim).length+' roads nearby')}
+  ROADS=e.filter(w=>w.geometry).map(w=>{const g=w.geometry.map(p=>[p.lon,p.lat]),x=g.map(p=>p[0]),y=g.map(p=>p[1]);return{g,t:w.tags,name:w.tags.name||w.tags.ref||'',ref:w.tags.ref||'',lim:mph(w.tags.maxspeed),box:[Math.min(...x)-.0006,Math.min(...y)-.0005,Math.max(...x)+.0006,Math.max(...y)+.0005]}});roadC=c;stat('limits',true,ROADS.filter(r=>r.lim).length+' roads nearby')}
  catch(e){stat('limits',false,'Busy, retrying');wait=Date.now()+20000}finally{roadBusy=false}}
 async function hazards(){hazBusy=true;const c=pos.slice(),a=c[1].toFixed(5)+','+c[0].toFixed(5);const jobs=[
  overpass(`[out:json][timeout:20];(node[highway=speed_camera](around:12000,${a});way[highway=service][service=emergency_access](around:9000,${a});way[highway=service][access~"^(official|emergency)$"](around:9000,${a}););out tags center;`).then(e=>{CAMS=e.filter(x=>x.type==='node').map(x=>({k:'cam',p:[x.lon,x.lat],t:'Speed camera'+(mph(x.tags?.maxspeed)?' '+mph(x.tags.maxspeed):'')}));HIDE=e.filter(x=>x.center).map(x=>({k:'hide',p:[x.center.lon,x.center.lat],t:'Median turnaround'}));stat('cams',true,CAMS.length+' nearby')}).catch(()=>stat('cams',false,'Busy, retrying')),
