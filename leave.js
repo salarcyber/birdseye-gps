@@ -75,13 +75,13 @@ async function leaveRoute(a,b,h,start){
 
 let active=null,quiet=0,quietP=null,leftAt=0;
 function leaveBegin(talkIt){active=null;const L=route?.leave;if(!L||sim)return null;if(spd>2.5||L.P&&dist(pos,L.P.p)>30)return null;
- active=L;turnK='leave';mapArrow();if(!talkIt)return null;const n=firstRoad(route),w=WORD[L.k],t=faTime(route.dur),far=fmtT(route.dur).replace('min','minutes').replace('hr','hours')+' to your destination.';
+ active=L;L.at=pos.slice();turnK='leave';mapArrow();if(!talkIt)return null;const n=firstRoad(route),w=WORD[L.k],t=faTime(route.dur),far=fmtT(route.dur).replace('min','minutes').replace('hr','hours')+' to your destination.';
  talk((w?w[3]:L.k==='toward'?'Head toward '+(n.name||'the road'):'Follow the line on the map')+'. '+far,w?[w[2],t]:['go',t]);return true}
 function leaveEnd(){active=null;leftAt=Date.now();turnK='leave';$('arrow').dataset.k='';map.getSource('tarrow')?.setData(empty)}
 /* white arrow on the photo, from the car along the way out */
 function mapArrow(){const L=active,src=map.getSource('tarrow');if(!src)return;blade.remove();if(L.k==='toward')return src.setData(empty);
  let c=[...(L.P?[L.P.p]:[]),...(L.out||[])],m=0;if(!L.out){const B=at(L.P?26:40);c.push(...route.coords.slice(0,B.i+1),B.q)}
- for(let i=1;i<c.length;i++){const d=dist(c[i-1],c[i]);if(m+d>46){const f=(46-m)/d;c=[...c.slice(0,i),[c[i-1][0]+(c[i][0]-c[i-1][0])*f,c[i-1][1]+(c[i][1]-c[i-1][1])*f]];break}m+=d}
+ for(let i=1;i<c.length;i++){const d=dist(c[i-1],c[i]);if(m+d>30){const f=(30-m)/d;c=[...c.slice(0,i),[c[i-1][0]+(c[i][0]-c[i-1][0])*f,c[i-1][1]+(c[i][1]-c[i-1][1])*f]];break}m+=d}
  c=c.filter((q,i)=>!i||dist(q,c[i-1])>.5);if(c.length<2)return src.setData(empty);const e=c.at(-1),h=brg(c.at(-2),e),l=move(e,h-90,6),r=move(e,h+90,6);
  src.setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}},{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[l,move(e,h,11),r,l]]}}]})}
 
@@ -113,7 +113,7 @@ Object.assign(LEAVE,{route:leaveRoute,begin:leaveBegin,track:leaveTrack,sign:lea
  again(){if(route?.leave){const k=active?.k;leaveBegin(k!==route.leave.k)}else if(active)leaveEnd()},
  active:()=>!!active,
  stop(){active=null;quiet=0;leftAt=0},
- fix(p,s,h){carFix(p,s,h);if(active&&s>2.5&&dist(p,active.P?.p||(active.at||(active.at=p.slice())))>12)leaveEnd();else if(active&&!active.at)active.at=p.slice()},
+ fix(p,s,h){carFix(p,s,h);if(active){const d=dist(p,active.P?.p||active.at);if(d>12&&s>2.5||d>60)leaveEnd()}},
  /* what the map shows while waiting to leave: the car as it really stands, or a plain dot when its direction isn't known */
  view(){const v=driving&&active?(active.P?{p:active.P.p,h:active.P.h}:{p:pos,h:0,flat:true}):null;me.getElement().classList.toggle('lost',!!v?.flat);return v}});
 /* the driver came back to the car after typing the address somewhere else */
