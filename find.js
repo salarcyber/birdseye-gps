@@ -1,6 +1,8 @@
 /* Finding places: nearest-to-me search for anything typed or spoken, and the microphone.
-   Loaded after the main script in index.html and uses its helpers (pos, dist, get, overpass, pick, showList, FA). */
+   Loaded after the main script in index.html and uses its helpers (pos, dist, get, overpass, pick, showList, FA).
+   Everything stays inside this function so names can't clash with other files; only search() is shared. */
 
+(()=>{
 /* ---------- what people ask for ----------
    words | label | OpenStreetMap tags | what to ask TomTom | cuisine (only for kinds of food) */
 const EAT=['amenity:restaurant','amenity:fast_food'],KINDS=[
@@ -196,3 +198,4 @@ $('find').onsubmit=e=>{e.preventDefault();clearTimeout(sT);search($('q').value,t
 Object.assign(FA,{"Getting ready":"یک لحظه","Say a place":"نام محل را بگویید","Like “gas station” or an address":"مثلاً «پمپ بنزین» یا یک آدرس","I couldn’t hear you":"صدایتان را نشنیدم","Try again":"دوباره","Type instead":"نوشتن","Try again, a little louder.":"دوباره و کمی بلندتر بگویید.","The microphone is blocked. Close this app, open it again and tap Allow.":"میکروفون بسته است. برنامه را ببندید، دوباره باز کنید و اجازه بدهید.","No connection right now. Try again in a moment.":"الان اینترنت وصل نیست. کمی بعد دوباره امتحان کنید.","This phone doesn’t let the app listen. Tap “Type instead”.":"این گوشی اجازهٔ شنیدن به برنامه نمی‌دهد. «نوشتن» را بزنید.","Tap the right one to start":"برای حرکت، محل درست را بزنید","Say it again":"دوباره بگویید","Type a place, or tap one below":"نام محل را بنویسید یا یکی را انتخاب کنید","Keep going: add the street name":"ادامه بدهید: نام خیابان را هم بنویسید","Looking near you":"در حال جستجوی اطراف شما","Finding where you are first":"اول در حال پیدا کردن موقعیت شما",
 "Gas station":"پمپ بنزین","Charging station":"شارژ ماشین برقی","Restaurant":"رستوران","Fast food":"فست‌فود","Bakery":"نانوایی","Grocery store":"سوپرمارکت","Clinic":"درمانگاه","Dentist":"دندانپزشک","Restroom":"دستشویی","ATM":"خودپرداز","Bank":"بانک","Car wash":"کارواش","Tire shop":"تعمیر لاستیک","Car repair":"تعمیرگاه","Parking":"پارکینگ","Hotel":"هتل","Police station":"ایستگاه پلیس","Fire station":"آتش‌نشانی","Post office":"ادارهٔ پست","Mosque":"مسجد","Church":"کلیسا","School":"مدرسه","Library":"کتابخانه","Park":"پارک","Gym":"باشگاه","Barber":"آرایشگاه"});
 if(S.lang==='fa')trAll($('ear'));
+window.search=search})();
