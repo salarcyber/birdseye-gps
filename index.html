@@ -769,7 +769,7 @@ function mark(){if(!pos)return toast('Waiting for GPS');if(sim)return toast('Mar
 $('cop').onclick=mark;
 function drawLog(){const L=$('log');L.innerHTML='';if(!LOG.length){L.textContent='Nothing yet. Tap “Cop here” when you pass one, and the app will warn you at that spot and hour next time.';return}
  const p=document.createElement('p');p.style.margin='0';p.textContent=LOG.length+' marked. Newest first.';L.append(p);[...LOG].reverse().slice(0,30).forEach(l=>{const d=document.createElement('div');d.className='src';d.style.alignItems='center';const b=document.createElement('span');b.textContent=new Date(l.t).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});const x=document.createElement('button');x.className='btn';x.textContent='Delete';x.onclick=()=>{LOG=LOG.filter(y=>y!==l);save('log',LOG);drawLog();drawHaz()};d.append(b,x);L.append(d)})}
-function drawSrc(){const L=$('srcs');L.innerHTML='';for(const k in SRC){const d=document.createElement('div');d.className='src';const b=document.createElement('b'),i=document.createElement('i'),s=STAT[k];b.textContent=SRC[k];i.textContent=s?s.msg:'Not checked yet';i.className=s?(s.ok?'ok':'bad'):'';d.append(b,i);L.append(d)}}
+function drawSrc(){const L=$('srcs');L.innerHTML='';for(const k in SRC){const d=document.createElement('div');d.className='src';const b=document.createElement('b'),i=document.createElement('i'),s=STAT[k];b.textContent=SRC[k];i.textContent=s?s.msg:'Not checked yet';i.className=(s?(s.ok?'ok':'bad'):'')+(s?.msg.length>24?' long':'');d.append(b,i);L.append(d)}}
 
 /* ---------- Farsi screen: text is written once in English above and translated here as it appears ---------- */
 const FA={"Drive replay":"بازپخش رانندگی","After a drive, watch it from above or see the way back out. Saved only on this phone. Turning it off erases it":"بعد از رانندگی، آن را از بالا ببینید یا راه برگشت به بیرون را پیدا کنید. فقط روی همین گوشی می‌ماند. با خاموش کردن پاک می‌شود","Watch my drive":"تماشای رانندگی من","Way back out":"راه برگشت به بیرون","Your drive":"رانندگی شما","Follow this line to get out":"برای بیرون رفتن این خط را دنبال کنید","This is the way you came in, turned around. Watch for one-way signs.":"این همان راهی است که آمدید، برعکس. مراقب تابلوهای یک‌طرفه باشید.","Play again":"پخش دوباره","Keep it on my map":"روی نقشه بماند","Make a video":"ساخت ویدیو","Making your video. Keep the app open.":"ویدیو در حال ساخت است. برنامه را باز نگه دارید.","Your video is ready":"ویدیوی شما آماده است","It shows where you started and where you stopped.":"ویدیو نشان می‌دهد از کجا راه افتادید و کجا ایستادید.","Save or share":"ذخیره یا ارسال","Close":"بستن","Could not make the video on this phone":"ساخت ویدیو روی این گوشی ممکن نشد",
@@ -925,6 +925,6 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="share.js?v=4"></script>
 <script src="police.js?v=2"></script>
 <script src="cops.js?v=1"></script>
-<script src="weather.js?v=1"></script>
+<script src="weather.js?v=2"></script>
 </body>
 </html>
