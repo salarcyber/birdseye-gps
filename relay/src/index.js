@@ -138,7 +138,7 @@ export function readCams(j) {
   const seen = new Set();
   return (j?.features || []).flatMap(f => {
     const p = f?.properties, [x, y] = (f?.geometry?.coordinates || []).map(Number), id = String(p?.id ?? '');
-    if (!p || p.active === false || p.problem_stream === true || !/^[\w-]{1,20}$/.test(id) || seen.has(id) || !(x > -84 && x < -75 && y > 36 && y < 40)) return [];
+    if (!p || p.active === false || p.problem_stream === true || !/^[\w-]{1,60}$/.test(id) || seen.has(id) || !(x > -84 && x < -75 && y > 36 && y < 40)) return [];
     const still = vdot(p.image_url, /\.(png|jpe?g)$/i), video = vdot(p.https_url, /\.m3u8$/i);
     if (!still && !video) return [];
     seen.add(id);
