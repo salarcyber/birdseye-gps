@@ -146,9 +146,9 @@ const cams = (t = code, box = '-77.7,38.8,-77.3,39.2') => call(`/cams?t=${t}&box
 test('cameras: list is trimmed to the area, bad ones are dropped, and it is fetched once', async () => {
   await own({}); seen = [];
   reply = () => Response.json({ features: [feature('1', -77.54084, 38.97621), feature('2', -77.43, 38.99, { problem_stream: true }), feature('3', -77.43, 38.99, { active: false }), feature('4', -76.3, 36.9),
-    feature('5', -77.5, 39, { image_url: 'https://evil.example/a.png', https_url: 'javascript:alert(1)' }), feature('6', -77.5, 38.99, { https_url: '' }), feature('1', -77.5, 39), { nothing: 1 }] });
+    feature('5', -77.5, 39, { image_url: 'https://evil.example/a.png', https_url: 'javascript:alert(1)' }), feature('1c42d1ff118b421d9ae22f93', -77.5, 38.99, { https_url: '' }), feature('1', -77.5, 39), { nothing: 1 }] });
   const r = await cams(); assert.equal(r.status, 200);
-  const { cams: L } = await r.json(); assert.deepEqual(L.map(c => c.id), ['6', '1']); assert.deepEqual(Object.keys(L[1]), ['id', 'p', 'name', 'still', 'video']); assert.equal(L[0].video, '');
+  const { cams: L } = await r.json(); assert.deepEqual(L.map(c => c.id), ['1c42d1ff118b421d9ae22f93', '1']); assert.deepEqual(Object.keys(L[1]), ['id', 'p', 'name', 'still', 'video']); assert.equal(L[0].video, '');
   await cams(); assert.equal(seen.length, 1); assert.equal(new URL(seen[0].url).host, '511.vdot.virginia.gov');
 });
 test('cameras need the link, and a sensible area', async () => {
