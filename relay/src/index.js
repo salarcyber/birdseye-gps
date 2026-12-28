@@ -14,6 +14,10 @@ export const LIMITS = {
 };
 /* Cop spots shared between drivers. One mobile network address can be many phones, so the caps are generous */
 export const COPS = { life: 60 * 6e4, doubted: 15 * 6e4, same: 120, reach: 0.25, most: 2000, addDay: 60, voteDay: 200, everyDay: 6000 };
+/* Virginia's live traffic cameras, from the public list behind the state's own 511 map. The list is 1.7 MB and covers the whole
+   state, so it is fetched here at most twice an hour and a phone only gets the ones near it. The video itself goes straight
+   from the state to the phone. Only phones with the owner's or tester's link can ask. */
+export const CAMS = { feed: 'https://511.vdot.virginia.gov/services/511/map/layers/map/cams', fresh: 30 * 6e4, keep: 24 * 36e5, most: 300, widest: 4, day: 600 };
 const BAD_LOGINS = 20; // per network, per day
 
 const PACK = 100;
@@ -100,6 +104,22 @@ export class Vault extends DurableObject {
     this.sql.exec('UPDATE cops SET seen=?, doubt=? WHERE id=?', Math.min(c.seen, now - COPS.life + COPS.doubted), phone, id);
     return { gone: false };
   }
+  /* ---- live traffic cameras ---- */
+  async camsNear(code, box, phone, now = Date.now()) {
+    if (!code || code !== this.read('code')) return { error: 'link' };
+    if (!this.room('cams', phone, CAMS.day)) return { error: 'limit' };
+    if (!this.cams) { try { this.cams = JSON.parse(this.read('cams') || 'null'); } catch { this.cams = null; } }
+    if (!this.cams || now - this.cams.at > CAMS.fresh && now > (this.camsRetry || 0)) {
+      this.loading ??= loadCams().finally(() => { this.loading = null; });
+      try { this.cams = { at: now, list: await this.loading }; this.write('cams', JSON.stringify(this.cams)); }
+      catch (e) { console.warn('cameras', String(e)); this.camsRetry = now + 6e4; }
+    }
+    if (!this.cams || now - this.cams.at > CAMS.keep) return { error: 'cams' };
+    const [w, s, e, n] = box, mx = (w + e) / 2, my = (s + n) / 2;
+    return { cams: this.cams.list.filter(c => c[1] >= w && c[1] <= e && c[2] >= s && c[2] <= n)
+      .sort((a, b) => metres([a[1], a[2]], [mx, my]) - metres([b[1], b[2]], [mx, my])).slice(0, CAMS.most)
+      .map(([id, x, y, name, still, video]) => ({ id, p: [x, y], name, still, video })) };
+  }
   locked(phone) { return this.count(`${this.today().day}|login|${phone}`) >= BAD_LOGINS; }
   badLogin(phone) { this.add(`${this.today().day}|login|${phone}`); }
   owner(change) {
@@ -112,6 +132,26 @@ export class Vault extends DurableObject {
 }
 
 const metres = (a, b) => Math.hypot((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]) * 111195;
+const vdot = (u, end) => { try { const x = new URL(u); return x.protocol === 'https:' && /(^|\.)vdotcameras\.com$/.test(x.hostname) && end.test(x.pathname) ? x.href : ''; } catch { return ''; } };
+/* the state's own flags decide which cameras are in use */
+export function readCams(j) {
+  const seen = new Set();
+  return (j?.features || []).flatMap(f => {
+    const p = f?.properties, [x, y] = (f?.geometry?.coordinates || []).map(Number), id = String(p?.id ?? '');
+    if (!p || p.active === false || p.problem_stream === true || !/^[\w-]{1,20}$/.test(id) || seen.has(id) || !(x > -84 && x < -75 && y > 36 && y < 40)) return [];
+    const still = vdot(p.image_url, /\.(png|jpe?g)$/i), video = vdot(p.https_url, /\.m3u8$/i);
+    if (!still && !video) return [];
+    seen.add(id);
+    return [[id, +x.toFixed(5), +y.toFixed(5), String(p.description || p.route || 'Traffic camera').trim().slice(0, 80), still, video]];
+  });
+}
+async function loadCams() {
+  const r = await fetch(CAMS.feed, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw Error('HTTP ' + r.status);
+  const list = readCams(await r.json());
+  if (!list.length) throw Error('empty list');
+  return list;
+}
 const decode = t => { try { return decodeURIComponent(t); } catch { return ''; } };
 const sha = async t => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
 /* A short scrambled stand-in for the network address, so no real address is stored */
@@ -144,6 +184,12 @@ export default {
       return r.error ? say(r.error === 'limit' ? 429 : r.error === 'link' ? 401 : 503, { error: r.error }) : say(200, { token: r.key, tiles: PACK });
     }
     if (url.pathname === '/owner' && req.method === 'POST') return owner(req, env, vault, say);
+    if (url.pathname === '/cams' && req.method === 'GET') {
+      const box = (url.searchParams.get('box') || '').split(',').map(v => v.trim() ? +v : NaN), [w, s, e, n] = box;
+      if (box.length !== 4 || !box.every(Number.isFinite) || !(w < e && s < n) || e - w > CAMS.widest || n - s > CAMS.widest) return say(400, { error: 'place' });
+      const r = await vault.camsNear(code, box, await phoneId(req, env));
+      return r.error ? say(r.error === 'limit' ? 429 : r.error === 'link' ? 401 : 503, r) : say(200, r);
+    }
     if (url.pathname === '/cops' || url.pathname === '/cops/vote') return cops(req, env, url, say);
     if (url.pathname.startsWith('/tt/')) return tomtom(req, env, vault, url, code, cors, say);
     return say(404, { error: 'path' });

@@ -139,3 +139,24 @@ test('bad spots and floods are refused', async () => {
   let last; for (let i = 0; i < 61; i++) last = await post('/cops', spot('flood-' + i + '-x', [10 + i / 50, 10]), '4.4.4.4');
   assert.equal(last.status, 429); assert.equal((await post('/cops', spot('spot-fine', [20, 20]), '4.4.4.5')).status, 200);
 });
+
+/* ---- live traffic cameras ---- */
+const feature = (id, x, y, o = {}) => ({ geometry: { type: 'Point', coordinates: [x, y] }, properties: { id, active: true, problem_stream: false, description: 'Cam ' + id, image_url: `https://snapshot.vdotcameras.com/thumbs/${id}.flv.png`, https_url: `https://media-sfs1.vdotcameras.com/rtplive/${id}/playlist.m3u8`, ...o } });
+const cams = (t = code, box = '-77.7,38.8,-77.3,39.2') => call(`/cams?t=${t}&box=${box}`);
+test('cameras: list is trimmed to the area, bad ones are dropped, and it is fetched once', async () => {
+  await own({}); seen = [];
+  reply = () => Response.json({ features: [feature('1', -77.54084, 38.97621), feature('2', -77.43, 38.99, { problem_stream: true }), feature('3', -77.43, 38.99, { active: false }), feature('4', -76.3, 36.9),
+    feature('5', -77.5, 39, { image_url: 'https://evil.example/a.png', https_url: 'javascript:alert(1)' }), feature('6', -77.5, 38.99, { https_url: '' }), feature('1', -77.5, 39), { nothing: 1 }] });
+  const r = await cams(); assert.equal(r.status, 200);
+  const { cams: L } = await r.json(); assert.deepEqual(L.map(c => c.id), ['6', '1']); assert.deepEqual(Object.keys(L[1]), ['id', 'p', 'name', 'still', 'video']); assert.equal(L[0].video, '');
+  await cams(); assert.equal(seen.length, 1); assert.equal(new URL(seen[0].url).host, '511.vdot.virginia.gov');
+});
+test('cameras need the link, and a sensible area', async () => {
+  for (const t of ['', 'wrong']) assert.equal((await cams(t)).status, 401);
+  for (const b of ['', '1,2,3', '-77,39,-78,40', '-84,36,-75,40', 'a,b,c,d']) assert.equal((await cams(code, b)).status, 400, b);
+});
+test('cameras: an outage at the state keeps the last list', async () => {
+  const ns = await mf.getDurableObjectNamespace('VAULT'), o = ns.get(ns.idFromName('main')), box = [-78, 38, -77, 40];
+  reply = () => new Response('', { status: 500 }); const later = await o.camsNear(code, box, 'p', Date.now() + 36e5); assert.equal(later.cams.length, 2);
+  assert.equal((await o.camsNear(code, box, 'p', Date.now() + 30 * 36e5)).error, 'cams', 'but not for more than a day'); reply = () => Response.json({ ok: 1 });
+});
