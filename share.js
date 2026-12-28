@@ -80,7 +80,7 @@ async function pushSaved(name,stored,value,msg){
  try{await tell({[name]:value});msg.textContent=value?'Working, and shared with your testers.':'Removed for you and your testers.'}
  catch(e){msg.textContent=e.message===NOREACH?'Saved on this phone, but not shared. Tap Save again when you have signal.':e.message}}
 async function give(l){
- const u=location.origin+location.pathname+'?'+(l==='fa'?'lang=fa&':'')+'t='+code;el('shlink').value=u;
+ const u=location.origin+location.pathname+'?'+'lang='+(l==='fa'?'fa':'en')+'&t='+code;el('shlink').value=u;
  if(navigator.share)try{await navigator.share({url:u});return}catch(e){if(e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(u);el('shmsg').textContent='Link copied.'}catch{el('shlink').hidden=false;el('shlink').select()}}
 
