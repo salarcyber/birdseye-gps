@@ -501,6 +501,7 @@ async function fastest(a,b,h){const tries=[...(KEY?[tomtom]:[]),...(noToll?[valh
  stat('route',false,err?.message||'Failed');if(tolled)err.tolled=true;throw err}
 
 /* ---------- position ---------- */
+const LEAVE={}; /* filled by leave.js: how to leave a stop, and unmapped places */
 let pos=null,spd=0,hdg=0,acc=99,fixAt=0,show=null,showH=0,follow=true,driving=false,sim=null;
 /* Tracking: a motion filter blends each GPS reading with speed and direction, drops wild readings, and holds still when parked */
 let K=null,goodAt=0,hold=null,wild=0,movedAt=0,offD=0,snapP=null,preciseTold=false;
@@ -519,11 +520,11 @@ function gps(g){if(sim)return;const c=g.coords,ac=Math.max(3,c.accuracy||30),now
  let p=[K.o[0]+K.x[0]/kx,K.o[1]+K.x[1]/111195],s=sv?c.speed:Math.hypot(...K.v);if(s<.7){s=0;if(hold&&dist(hold,p)<Math.max(4,ac*.5))p=hold;else hold=p}else hold=null;
  fix(p,s,hv?c.heading:s>2?(Math.atan2(K.v[0],K.v[1])/R+360)%360:null,ac,Math.min(1.2,Math.max(0,(now-tm)/1000)))}
 function fix(p,s,h,ac,lag=0){const now=performance.now()-lag*1000;s=s||0;if(s>2.5)movedAt=Date.now();if(h!=null&&!isNaN(h)&&(s>1.2||!pos))hdg=h;
- const first=!pos;{const q=(now-fixAt)/1000;accL=pos&&q>.2&&q<3?accL*.45+.55*Math.max(-4.5,Math.min(3,(s-spd)/q)):0}pos=p;spd=s;acc=ac||10;fixAt=now;if(!sim)learn();snapP=null;if(!driving&&s>4){const r=roadAt(p,hdg,Math.min(13,acc+5));if(r){let b=1e9;for(let i=0;i<r.g.length-1;i++){const A=r.g[i],B=r.g[i+1],q=segNear(p,A,B);if(q.d<b){b=q.d;snapP=[A[0]+(B[0]-A[0])*q.t,A[1]+(B[1]-A[1])*q.t]}}}}
+ const first=!pos;{const q=(now-fixAt)/1000;accL=pos&&q>.2&&q<3?accL*.45+.55*Math.max(-4.5,Math.min(3,(s-spd)/q)):0}pos=p;spd=s;acc=ac||10;fixAt=now;if(!sim)learn();LEAVE.fix?.(p,s,h);snapP=null;if(!driving&&s>4){const r=roadAt(p,hdg,Math.min(13,acc+5));if(r){let b=1e9;for(let i=0;i<r.g.length-1;i++){const A=r.g[i],B=r.g[i+1],q=segNear(p,A,B);if(q.d<b){b=q.d;snapP=[A[0]+(B[0]-A[0])*q.t,A[1]+(B[1]-A[1])*q.t]}}}}
  $('gps').textContent=sim?'':'GPS \u00b1'+(S.metric?Math.round(acc)+' m':Math.round(acc*3.28084)+' ft');$('gps').classList.toggle('bad',acc>30);if(first){show=p.slice();showH=hdg;arriveHome()}
  if(!sim)save('last',p);if(route&&driving)track();areaCheck();think()}
 /* the compass points the arrow while parked, until the car has moved */
-function compass(e){let h=e.webkitCompassHeading;if(h==null&&e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null||isNaN(h)||(e.webkitCompassAccuracy>40)||e.webkitCompassAccuracy<0)return;if(sim||spd>.7||Date.now()-movedAt<60000)return;hdg=(hdg+adiff(hdg,h)*.12+360)%360}
+function compass(e){let h=e.webkitCompassHeading;if(h==null&&e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null||isNaN(h)||(e.webkitCompassAccuracy>40)||e.webkitCompassAccuracy<0)return;if(sim||spd>.7||Date.now()-movedAt<60000||LEAVE.sure?.())return;hdg=(hdg+adiff(hdg,h)*.12+360)%360}
 /* ---------- live position ----------
    GPS describes where the car was a moment ago. LAT is that delay, learned by comparing the phone's turn sensor with GPS direction.
    pn is where the car is now along the route; everything on screen uses it. */
@@ -559,12 +560,12 @@ function snap(p,from=0,to=1e9,near=null){let best={d:1e9};const c=route.coords;t
 function at(p,r=route){const c=r.cum;p=Math.max(0,Math.min(r.len,p));let lo=0,hi=c.length-1;while(lo<hi-1){const m=lo+hi>>1;c[m]<=p?lo=m:hi=m}const t=(p-c[lo])/((c[hi]-c[lo])||1),a=r.coords[lo],b=r.coords[hi];return{q:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],h:brg(a,b),i:lo}}
 function track(){let s=snap(pos,idx-6,idx+250,prog);if(s.d>60)s=snap(pos);offD=s.d;
  const wrong=(spd>2&&s.d>Math.max(28,acc*1.4))||(spd>4&&s.d>18&&Math.abs(adiff(hdg,at(s.p).h))>100);
- if(wrong){if(++off>=3)reroute('Rerouting')}else{off=0;idx=s.i;prog=s.p}
+ if(LEAVE.track?.(wrong)){}else if(wrong){if(++off>=3)reroute('Rerouting')}else{off=0;idx=s.i;prog=s.p}
  if(sim)pn=prog;if(route.len-pn<20||(route.len-pn<55&&spd<1.5))return arrived();
  if(route.live&&!sim&&Date.now()-lastCalc>240000)reroute();
  guide()}
-async function reroute(msg){if(busy||!dest||sim)return;busy=true;lastCalc=Date.now();if(msg){off=0;toast(msg)}
- try{const r=await fastest(pos,dest.p,spd>3?hdg:null);if(!driving)return;const old=route,mid=r.coords[Math.floor(r.coords.length/2)];const changed=!msg&&snap(mid).d>90;route=r;idx=0;prog=0;showP=0;pn=0;prepTurns();said.clear();if(changed){toast('Switched to a faster route');talk('Switching to a faster route',['faster'])}if(msg)talk('New route',['reroute']);drawRoute();track()}
+async function reroute(msg,hush){if(busy||!dest||sim)return;busy=true;lastCalc=Date.now();if(msg){off=0;toast(msg)}
+ try{const r=await(LEAVE.route||fastest)(pos,dest.p,spd>3&&!(hush&&!mapped())?hdg:null,LEAVE.active?.());if(!driving)return;const old=route,mid=r.coords[Math.floor(r.coords.length/2)];const changed=!msg&&!hush&&snap(mid).d>90;route=r;idx=0;prog=0;showP=0;pn=0;prepTurns();said.clear();if(changed){toast('Switched to a faster route');talk('Switching to a faster route',['faster'])}if(msg)talk('New route',['reroute']);LEAVE.again?.();drawRoute();track()}
  catch{if(msg)toast('Couldn’t reroute. Trying again shortly.')}finally{busy=false}}
 const tLeft=()=>{const s=route.steps;let a={at:0,t:0},b={at:route.len,t:route.dur};for(const x of s){if(x.at<=pn)a=x;else{b=x;break}}const f=b.at>a.at?(pn-a.at)/(b.at-a.at):0;return Math.max(0,route.dur-(a.t+(b.t-a.t)*Math.min(1,f)))};
 const ACT={right:'Turn right',left:'Turn left',sright:'Bear right',sleft:'Bear left',shright:'Sharp right',shleft:'Sharp left',kright:'Keep right',kleft:'Keep left',eright:'Exit right',eleft:'Exit left',merge:'Merge',uturn:'Make a U-turn',straight:'Go straight',arrive:'Arriving'};
@@ -588,7 +589,7 @@ function turnOnMap(s,d){const on=s&&S.focus&&s.icon!=='arrive'&&d<Math.max(260,s
  const sp=turnSpan(s),A=at(Math.min(s.at-34,sp?sp.a-20:1e9)),B=at(Math.max(s.at+30,sp?sp.z+16:0)),c=[A.q,...route.coords.slice(A.i+1,B.i+1),B.q],h=B.h,tip=move(B.q,h,13),l=move(B.q,h-90,7.5),r=move(B.q,h+90,7.5);
  src?.setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}},{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[l,tip,r,l]]}}]});
  const e=blade.getElement().firstElementChild;e.textContent='';if(s.name&&s.name!==s.text){e.insertAdjacentHTML('beforeend',turnIcon(s));e.append(s.name);blade.setLngLat(at(s.at).q).addTo(map)}else blade.remove()}
-function guide(){const n=route.steps.findIndex(s=>s.at>2&&s.at>pn-1&&!s.done);const s=route.steps[n];if(!s)return;const d=s.at-pn,nx=route.steps[n+1],cur=curRoad(),av=aheadLane(s,n),far=!av&&S.focus&&d>Math.max(900,spd*45)&&!!cur,imm=d<Math.max(35,spd*5),mode=av?'mid ahead':far?'far':imm?'now':d<Math.max(180,spd*18)?'near':'mid',ls=laneSide(s.lanes),bl=av?null:bestLane(s,nx,d);
+function guide(){if(LEAVE.sign?.())return;const n=route.steps.findIndex(s=>s.at>2&&s.at>pn-1&&!s.done);const s=route.steps[n];if(!s)return;const d=s.at-pn,nx=route.steps[n+1],cur=curRoad(),av=aheadLane(s,n),far=!av&&S.focus&&d>Math.max(900,spd*45)&&!!cur,imm=d<Math.max(35,spd*5),mode=av?'mid ahead':far?'far':imm?'now':d<Math.max(180,spd*18)?'near':'mid',ls=laneSide(s.lanes),bl=av?null:bestLane(s,nx,d);
  $('turn').hidden=false;const sd=s.icon==='arrive'&&d<1500?arriveSide():null,key=s.at+s.icon+(sd||'')+(far?'f'+cur:'')+(bl?bl.best+bl.why:'')+(av?'a'+av.at:'');if($('arrow').dataset.k!==key){$('arrow').dataset.k=key;$('arrow').innerHTML=far||av?arrow('straight'):turnIcon(s);$('tname').textContent=far?(S.lang==='fa'?'مستقیم در '+cur:'Stay on '+cur):s.icon==='arrive'?(dest?.n||'Destination'):s.name&&s.name!==s.text?s.name:'';$('tact').textContent=av?(S.lang==='fa'?'مستقیم بروید':ACT.straight):sd&&!far?sideTxt(sd):actWord(s);
   const L=$('lanes');L.innerHTML='';if(av)laneRow(L,[...Array(av.n).keys()].map(i=>[av.best.includes(i),av.best.includes(i)?'straight':av.why==='ends'?(i<av.best[0]?'slight right':'slight left'):i<av.best[0]?'left':'right']),LaneLook.words(av,S.lang==='fa'),LaneLook.whyAhead(av,S.lang==='fa'));else if(ls){const w=document.createElement('div');s.lanes.forEach((l,i)=>{const e=document.createElement('span');if(bl?bl.best.includes(i):l.valid)e.className='on';e.innerHTML=arrow(l.indications?.[0]||'straight');w.append(e)});const p=document.createElement('p');p.textContent=bl?LaneLook.words(bl,S.lang==='fa'):laneWord(ls);L.append(w,p);if(bl){const y=document.createElement('p');y.className='why';y.textContent=LaneLook.why(bl,S.lang==='fa');L.append(y)}}
   const t=far?s:nx;$('then').innerHTML='';if(t&&(far||t.at-s.at<400)){$('then').append('Then');$('then').insertAdjacentHTML('beforeend',turnIcon(t));$('then').append(t.icon==='arrive'?'Destination':t.name||t.text)}}
@@ -605,7 +606,7 @@ function guide(){const n=route.steps.findIndex(s=>s.at>2&&s.at>pn-1&&!s.done);co
  $('eta').textContent=clock(tLeft());$('left').textContent=fmtT(tLeft())+', '+fmtD(route.len-pn)+(route.live?', live traffic':'')}
 function drawRoute(){const src=map.getSource('route');if(!src)return;map.getSource('jam')?.setData({type:'FeatureCollection',features:(route?.jams||[]).filter(j=>j[1]>(driving?showP:0)+5).map(j=>{const A=at(Math.max(j[0],driving?showP:0)),B=at(j[1]);return{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[A.q,...route.coords.slice(A.i+1,B.i+1),B.q]}}})});if(!route||!driving){turnOnMap(null)}if(!route)return src.setData(empty);const a=at(showP),c=driving?[a.q,...route.coords.slice(a.i+1)]:route.coords;src.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c.length>1?c:[c[0],c[0]]}})}
 function begin(isSim){driving=true;pn=0;prepTurns();follow=true;idx=0;prog=showP=0;off=0;said.clear();lastCalc=Date.now();$('arrow').dataset.k='';map.getCanvas().blur();chrome();
- if(isSim){sim={p:0,t:performance.now(),back:pos};}else talk((route.steps[0]?.text||'Starting route')+'. '+fmtT(route.dur).replace('min','minutes').replace('hr','hours')+' to your destination.',['go',faTime(route.dur)]);if(pos&&!isSim)track();else guide();drawRoute()}
+ if(isSim){sim={p:0,t:performance.now(),back:pos};}else if(!LEAVE.begin?.(true))talk((route.steps[0]?.text||'Starting route')+'. '+fmtT(route.dur).replace('min','minutes').replace('hr','hours')+' to your destination.',['go',faTime(route.dur)]);if(pos&&!isSim)track();else guide();drawRoute()}
 /* left or right of the road, from the building's own position (side.js). Address searches without one look the house number up on the map */
 const SIDE_G={at,adiff,brg,dist,move,segNear};
 function arriveSide(){if(typeof destSide==='undefined'||!route||!dest)return null;const pin=dest.s===undefined?dest.p:dest.s;
@@ -614,7 +615,7 @@ function arriveSide(){if(typeof destSide==='undefined'||!route||!dest)return nul
  const k=route.len+'/'+pin+'/'+ROADS.length;if(route.sdK!==k){route.sdK=k;try{route.sd=destSide(route,pin,ROADS,SIDE_G)}catch{route.sd=null}}return route.sd}
 const sideSay=x=>x?`. Your destination is on the ${x}`:'',sideFa=x=>x?[x==='left'?'destL':'destR']:[],sideTxt=x=>S.lang==='fa'?(x==='left'?'سمت چپ شما':'سمت راست شما'):x==='left'?'On your left':'On your right';
 function arrived(){const st=streetOf(dest),sd=arriveSide();talk('You have arrived'+sideSay(sd),['arrive',...sideFa(sd)],st);toast(sd?(S.lang==='fa'?'رسیدید، ':'You’ve arrived, ')+(S.lang==='fa'?sideTxt(sd):sideTxt(sd).toLowerCase()):'You’ve arrived');celebrate(st,sd);const p=dest.p;stop(true);follow=false;map.flyTo({center:p,zoom:19,pitch:0,duration:2500});chrome()}
-function stop(keep){if(sim){pos=sim.back;show=pos.slice();spd=0;sim=null}driving=false;route=null;dest=null;pin.remove();drawRoute();if(!keep)follow=true;chrome()}
+function stop(keep){if(sim){pos=sim.back;show=pos.slice();spd=0;sim=null}driving=false;LEAVE.stop?.();route=null;dest=null;pin.remove();drawRoute();if(!keep)follow=true;chrome()}
 setInterval(()=>{if(!sim)return;const n=performance.now(),dt=(n-sim.t)/1000;sim.t=n;const a=at(sim.p),here=limitHere;const next=route.steps.find(s=>s.at>sim.p+2),d=next?next.at-sim.p:999;const want=Math.min((here||40)/MPH*1.02,5+d/6);sim.v=(sim.v||4)+Math.max(-4*dt,Math.min(3*dt,want-(sim.v||4)));sim.p+=sim.v*dt;const q=at(sim.p);fix(q.q,sim.v,q.h,4)},500);
 
 /* ---------- open-data loaders ---------- */
@@ -625,7 +626,7 @@ const mph=t=>{if(!t)return null;const n=parseFloat(t);return isNaN(n)?null:/mph/
 function areaCheck(){if(!pos||Date.now()<wait)return;if(!roadBusy&&(!roadC||dist(roadC,pos)>1500))roads();if(!hazBusy&&(!hazC||dist(hazC,pos)>4500))hazards()}
 async function roads(){roadBusy=true;const c=pos.slice(),a=c[1].toFixed(5)+','+c[0].toFixed(5);
  try{const e=await overpass(`[out:json][timeout:20];(way[highway~"^(motorway|trunk|primary|secondary|tertiary)(_link)?$"](around:3000,${a});way[highway~"^(residential|unclassified|living_street)$"](around:1700,${a}););out tags geom;`);
-  ROADS=e.filter(w=>w.geometry).map(w=>{const g=w.geometry.map(p=>[p.lon,p.lat]),x=g.map(p=>p[0]),y=g.map(p=>p[1]);return{g,t:w.tags,name:w.tags.name||w.tags.ref||'',ref:w.tags.ref||'',lim:mph(w.tags.maxspeed),box:[Math.min(...x)-.0006,Math.min(...y)-.0005,Math.max(...x)+.0006,Math.max(...y)+.0005]}});roadC=c;stat('limits',true,ROADS.filter(r=>r.lim).length+' roads nearby')}
+  ROADS=e.filter(w=>w.geometry).map(w=>{const g=w.geometry.map(p=>[p.lon,p.lat]),x=g.map(p=>p[0]),y=g.map(p=>p[1]);return{g,t:w.tags,name:w.tags.name||w.tags.ref||'',ref:w.tags.ref||'',lim:mph(w.tags.maxspeed),one:w.tags.oneway==='yes',box:[Math.min(...x)-.0006,Math.min(...y)-.0005,Math.max(...x)+.0006,Math.max(...y)+.0005]}});roadC=c;stat('limits',true,ROADS.filter(r=>r.lim).length+' roads nearby')}
  catch(e){stat('limits',false,'Busy, retrying');wait=Date.now()+20000}finally{roadBusy=false}}
 async function hazards(){hazBusy=true;const c=pos.slice(),a=c[1].toFixed(5)+','+c[0].toFixed(5);const jobs=[
  overpass(`[out:json][timeout:20];(node[highway=speed_camera](around:12000,${a});way[highway=service][service=emergency_access](around:9000,${a});way[highway=service][access~"^(official|emergency)$"](around:9000,${a}););out tags center;`).then(e=>{CAMS=e.filter(x=>x.type==='node').map(x=>({k:'cam',p:[x.lon,x.lat],t:'Speed camera'+(mph(x.tags?.maxspeed)?' '+mph(x.tags.maxspeed):'')}));HIDE=e.filter(x=>x.center).map(x=>({k:'hide',p:[x.center.lon,x.center.lat],t:'Median turnaround'}));stat('cams',true,CAMS.length+' nearby')}).catch(()=>stat('cams',false,'Busy, retrying')),
@@ -681,15 +682,16 @@ function scope(t){const c=cx,Z=276,o=138;c.clearRect(0,0,Z,Z);c.save();c.beginPa
 /* ---------- frame loop: glides between GPS fixes ---------- */
 const ringEl=me.getElement().querySelector('.ring');let faceOn=false,lastAim=0,lastGlow=0,lastGuide=0,baseZ=18.5,lastAcc=0,touching=false,lastTouch=0,last=0,camZ=17,lastLine=0,lastScope=0;
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000);last=t;if(t-lastScope>(performance.now()-flash<200?30:66)&&!$('dash').hidden){lastScope=t;scope(t)}if(!pos||!show)return;if(t-lastAim>150){lastAim=t;aimAt()}
- const age=(performance.now()-fixAt)/1000;let target,th;
- if(driving&&route&&off===0&&offD<Math.max(14,acc*1.2)){advance(dt);if(t-lastGuide>180){lastGuide=t;guide()}const q=at(showP);target=q.q;th=at(Math.min(route.len,showP+8)).h;show=target.slice();if(t-lastLine>900){lastLine=t;drawRoute()}}
+ const age=(performance.now()-fixAt)/1000;let target,th;const L=LEAVE.view?.();
+ if(L){target=L.p;th=L.h;show=L.p.slice()}
+ else if(driving&&route&&off===0&&offD<Math.max(14,acc*1.2)){advance(dt);if(t-lastGuide>180){lastGuide=t;guide()}const q=at(showP);target=q.q;th=at(Math.min(route.len,showP+8)).h;show=target.slice();if(t-lastLine>900){lastLine=t;drawRoute()}}
  else{if(route)pn=prog;th=!sim&&sensing()&&spd>1?hdg+yAt(performance.now())-yAt(fixAt-LAT*1000):hdg;target=move(snapP||pos,hdg,spd*Math.min(2.5,age+(sim?0:LAT)));const k=Math.min(1,dt*5);show[0]+=(target[0]-show[0])*k;show[1]+=(target[1]-show[1])*k}
  if(S.glow&&route&&t-lastGlow>120&&map.getLayer('rglow')){lastGlow=t;map.setPaintProperty('rglow','line-opacity',.55+.22*Math.sin(t/420))}
  if(t-lastAcc>400){lastAcc=t;const r=Math.min(acc,150);map.getSource('acc')?.setData(sim||acc<14?empty:{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[Array.from({length:49},(_,i)=>move(show,i*7.5,r))]}})}
  showH=(showH+adiff(showH,th)*Math.min(1,dt*4)+360)%360;me.setLngLat(show).setRotation(showH);if(faceOn){const q=Math.sin(map.getPitch()*R);face.setLngLat(show).setOffset([0,-10*q]);ringEl.style.transform=`scale(${1+.95*q})`}
- if(follow&&!touching&&!$('top').hidden){let z=spd>27?16.7:spd>16?17.4:spd>7?18:18.5,pt=S.flat?0:58;if(driving){const s=nextStep();if(s&&s.at-pn<Math.max(150,spd*11)){const d=Math.max(20,s.at-pn);z=Math.max(16.8,Math.min(19.2,Math.log2(78271.5*Math.cos(show[1]*R)*(S.flat?230:S.nv?215:300)/d)));pt=S.flat?0:44}}
+ if(follow&&!touching&&!$('top').hidden){let z=spd>27?16.7:spd>16?17.4:spd>7?18:18.5,pt=S.flat?0:58;if(L){z=18.8;pt=S.flat||L.flat?0:35}else if(driving){const s=nextStep();if(s&&s.at-pn<Math.max(150,spd*11)){const d=Math.max(20,s.at-pn);z=Math.max(16.8,Math.min(19.2,Math.log2(78271.5*Math.cos(show[1]*R)*(S.flat?230:S.nv?215:300)/d)));pt=S.flat?0:44}}
   baseZ=z;z=Math.max(12,Math.min(20.5,z+S.zoom));
-  camZ+=(z-camZ)*Math.min(1,dt*1.3);const H=innerHeight;map.jumpTo({center:show,zoom:camZ,pitch:pt+(map.getPitch()-pt)*(1-Math.min(1,dt*2)),bearing:showH,padding:{top:H*.36,bottom:H*.12,left:0,right:0}})}}
+  camZ+=(z-camZ)*Math.min(1,dt*1.3);const H=innerHeight;map.jumpTo({center:show,zoom:camZ,pitch:pt+(map.getPitch()-pt)*(1-Math.min(1,dt*2)),bearing:showH,padding:{top:H*(L?.24:.36),bottom:H*(L?.32:.12),left:0,right:0}})}}
 requestAnimationFrame(frame);
 
 /* ---------- search ---------- */
@@ -714,7 +716,7 @@ $('find').onsubmit=e=>{e.preventDefault();clearTimeout(sT);search($('q').value,t
 async function pick(i){$('list').hidden=true;$('q').blur();$('q').value='';sN++;if(!pos)return toast('Still waiting for your GPS location');dest=i;RECENT=[{n:i.n,a:i.a,p:i.p,s:i.s},...RECENT.filter(r=>r.n!==i.n||dist(r.p,i.p)>50)].slice(0,8);save('recent',RECENT);
  pin.setLngLat(i.p).addTo(map);noToll=S.tolls;calc()}
 async function calc(){const i=dest;$('cname').textContent=i.n;$('caddr').textContent=i.a||'';$('ctime').textContent='Calculating';$('cnote').textContent='Comparing every road between here and there';$('go').disabled=$('demo').disabled=true;route=null;drawRoute();follow=false;tollUi();chrome();const run=++calcN;
- try{const r=await fastest(pos,i.p,null);if(dest!==i||run!==calcN)return;route=r;showP=0;drawRoute();$('ctime').textContent=fmtT(r.dur)+' · '+fmtD(r.len);
+ try{const r=await(LEAVE.route||fastest)(pos,i.p,null,true);if(dest!==i||run!==calcN)return;route=r;showP=0;drawRoute();$('ctime').textContent=fmtT(r.dur)+' · '+fmtD(r.len);
   $('cnote').textContent=(r.live?'Fastest route with traffic right now'+(r.delay>60?', includes '+fmtT(r.delay)+' of delay':'')+'.':'Fastest route at normal road speeds. No live traffic.')+(r.toll?' Includes a toll.':noToll?' No toll roads.':'')+' Arrive '+clock(r.dur)+'.';$('go').disabled=$('demo').disabled=false}
  catch(e){if(dest!==i||run!==calcN)return;$('ctime').textContent='No route found';if(noToll){$('cnote').textContent=e?.tolled?'Every route found uses a toll road. Tap “Tolls OK” to allow it for this trip.':'Couldn’t find a toll-free route right now. Try again in a moment, or tap “Tolls OK” for this trip.';return}$('cnote').textContent='The routing service didn’t answer or no road connects these points. Try again in a moment.';return}
  try{overview()}catch(e){console.warn(e)}}
@@ -865,5 +867,6 @@ setInterval(()=>ready&&night(),600000);
 document.body.classList.toggle('glow',S.glow);paintTheme();paintLang();
 let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&ready){const c=map.getCenter();map.jumpTo({center:[c.lng+.12,c.lat]})}},33);
 </script>
+<script src="leave.js?v=1"></script>
 </body>
 </html>
