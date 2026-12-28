@@ -22,6 +22,12 @@ A small free server (Cloudflare Worker) that lets testers of the GPS app use the
 - "No" from the phone that added it, or from two different networks, removes it. One other "No" leaves it 15 more minutes.
 - The caps are in `COPS` in `src/index.js`. Anyone can write a program that sends fake spots, so lower them if that ever happens.
 
+## Live traffic cameras
+
+`/cams?t=code&box=west,south,east,north` lists Virginia's traffic cameras in that area. The list comes from the public one behind [511.vdot.virginia.gov](https://511.vdot.virginia.gov/) and is refreshed at most twice an hour. Pictures and video are not copied: phones load them from the state.
+
+**This is for the owner and testers only for now.** VDOT's terms for showing its video in a public app have not been reviewed yet. Do that before the app is released.
+
 ## Limits
 
 They are in `LIMITS` in `src/index.js` and count everyone on the tester link. TomTom's free monthly allowance (December 2026) is 20,000 routes, 2,500 searches and 200,000 traffic tiles.
