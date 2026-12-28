@@ -160,7 +160,7 @@ body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
 #sheet input[type=checkbox]{appearance:none;-webkit-appearance:none;width:54px;height:32px;border-radius:16px;background:var(--line);position:relative;flex:none;margin:0}
 #sheet input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
 #sheet input[type=checkbox]:checked{background:var(--route)}#sheet input[type=checkbox]:checked::after{left:25px;background:var(--on)}#sheet input[type=color]{appearance:none;-webkit-appearance:none;width:64px;height:40px;padding:0;border:2px solid var(--dim);border-radius:10px;background:none;overflow:hidden;flex:none}#sheet input[type=color]::-webkit-color-swatch-wrapper{padding:0}#sheet input[type=color]::-webkit-color-swatch{border:0}
-#sheet select,#key,#mbx{height:48px;background:var(--road2);border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;user-select:text;-webkit-user-select:text}
+#sheet select,#key,#mbx,#gkey{color:inherit;height:48px;background:var(--road2);border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;user-select:text;-webkit-user-select:text}
 #keyrow{display:flex;gap:8px;margin-top:8px}#key,#mbx{flex:1}
 #sheet a{color:rgb(var(--n))}
 .src{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -922,7 +922,7 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="find.js?v=1"></script>
 <script src="leave.js?v=1"></script>
 <script src="replay.js?v=1"></script>
-<script src="share.js?v=4"></script>
+<script src="share.js?v=5"></script>
 <script src="police.js?v=2"></script>
 <script src="cops.js?v=1"></script>
 <script src="weather.js?v=2"></script>
@@ -930,5 +930,6 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="spot.js?v=1"></script>
 <script src="cams.js?v=4"></script>
 <script src="center.js?v=1"></script>
+<script src="arrive.js?v=1"></script>
 </body>
 </html>

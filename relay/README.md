@@ -50,3 +50,9 @@ After deploying, put the relay's address in `RELAY` at the top of `share.js`. Un
 ## Tests
 
 `npm install && npm test`
+
+## Picture of the destination
+
+`POST /house?t=<tester link>` with `{ road: [lon,lat], at: [lon,lat] | null, address: "123 Main St, ..." }` finds the Google Street View picture that faces the building and answers with its address on Google's server, or `{ none: true }`. The phone loads it from Google. At most 9,000 a month, which is under Google's free 10,000, so this never asks for a paid picture.
+
+The key must be limited to the app's web address and to the Street View Static API; saving one that also works from elsewhere is refused. Google doesn't allow its pictures on the same screen as another company's map, so the app shows them on a screen of their own.
