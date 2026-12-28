@@ -8,10 +8,10 @@ const BCFY='https://www.broadcastify.com/listen/',COUNTY_PAGE={'51107':'ctid/287
 const HLS_LIB='https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.light.min.js',HLS_SUM='sha384-GMRZjjumhWPywgLYrubnh5qVhHY0BpD+pxIL57uwAenrOEYDLZ/z+8s/rFIjS+yO';
 const radio={on:false,at:null,area:null,busy:false,wait:0,tries:0,hls:null,run:0,el:new Audio};
 radio.el.setAttribute('playsinline','');
-Object.assign(FA,{'Finding radio for your area':'در حال پیدا کردن رادیوی این منطقه','Radio off':'رادیو خاموش شد','Listen':'گوش بده','Waiting for GPS':'در انتظار GPS','Couldn’t find your area. Trying again':'منطقه پیدا نشد. دوباره تلاش می‌شود'});
+Object.assign(FA,{'Finding radio for your area':'در حال پیدا کردن رادیوی این منطقه','Radio off':'رادیو خاموش شد','Local radio':'رادیوی این منطقه','Listen':'گوش بده','Waiting for GPS':'در انتظار GPS','Couldn’t find your area. Trying again':'منطقه پیدا نشد. دوباره تلاش می‌شود'});
 {const base=tr;tr=t=>{const k=t.trim();let m;
  if(m=k.match(/^Listening to (.+) fire and rescue$/))return`رادیوی آتش‌نشانی و امداد ${m[1]}`;
- if(m=k.match(/^Radio for (.+) is on Broadcastify$/))return`رادیوی ${m[1]==='this area'?'این منطقه':m[1]} در سایت Broadcastify است`;
+ if(m=k.match(/^(.+) radio$/))return`رادیوی ${m[1]}`;
  return base(t)}}
 /* the shared toast button says Undo everywhere else */
 {const base=toast;toast=(m,act,label='Undo',ms)=>{$('toast').lastElementChild.textContent=label;base(m,act);if(ms){clearTimeout(tT);tT=setTimeout(()=>$('toast').hidden=true,ms)}}}
@@ -28,7 +28,7 @@ async function playRadio(a){hushRadio();const run=radio.run,w=WEBCASTS[a.id],el=
  try{if(appleHls()){el.onerror=()=>fail(el.error);el.src=w.url}
   else{await loadHls();if(run!==radio.run)return;const h=radio.hls=new Hls({liveSyncDurationCount:3});h.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)fail(d.details)});h.loadSource(w.url);h.attachMedia(el)}
   await el.play();if(run!==radio.run)return;radio.tries=0;toast(`Listening to ${a.name} ${w.what}`)}catch(e){fail(e)}}
-function offerRadio(a){const page=BCFY+(a&&COUNTY_PAGE[a.id]||'near/');toast(`Radio for ${a?a.name:'this area'} is on Broadcastify`,()=>{$('toast').hidden=true;window.open(page,'_blank','noopener')},'Listen',15000)}
+function offerRadio(a){const page=BCFY+(a&&COUNTY_PAGE[a.id]||'near/');toast(a?`${a.name} radio`:'Local radio',()=>{$('toast').hidden=true;window.open(page,'_blank','noopener')},'Listen',15000)}
 
 async function findArea(){if(!radio.on||radio.busy||Date.now()<radio.wait)return;if(!pos){if(!radio.at)toast('Waiting for GPS');radio.wait=Date.now()+5000;return}
  if(radio.at&&dist(radio.at,pos)<500)return;radio.busy=true;const p=pos.slice();
