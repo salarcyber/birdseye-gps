@@ -623,7 +623,7 @@ function arriveSide(){if(typeof destSide==='undefined'||!route||!dest)return nul
  const k=route.len+'/'+pin+'/'+ROADS.length;if(route.sdK!==k){route.sdK=k;try{route.sd=destSide(route,pin,ROADS,SIDE_G)}catch{route.sd=null}}return route.sd}
 const sideSay=x=>x?`. Your destination is on the ${x}`:'',sideFa=x=>x?[x==='left'?'destL':'destR']:[],sideTxt=x=>S.lang==='fa'?(x==='left'?'سمت چپ شما':'سمت راست شما'):x==='left'?'On your left':'On your right';
 function arrived(){const st=streetOf(dest),sd=arriveSide();talk('You have arrived'+sideSay(sd),['arrive',...sideFa(sd)],st);toast(sd?(S.lang==='fa'?'رسیدید، ':'You’ve arrived, ')+(S.lang==='fa'?sideTxt(sd):sideTxt(sd).toLowerCase()):'You’ve arrived');celebrate(st,sd);const p=dest.p;stop(true);follow=false;map.flyTo({center:p,zoom:19,pitch:0,duration:2500});chrome()}
-function stop(keep){if(sim){pos=sim.back;show=pos.slice();spd=0;sim=null}driving=false;LEAVE.stop?.();route=null;dest=null;pin.remove();drawRoute();if(!keep)follow=true;chrome()}
+function stop(keep){if(sim){pos=sim.back;show=pos.slice();spd=0;sim=null}driving=false;LEAVE.stop?.();route=null;dest=null;$('top').classList.remove('turning');pin.remove();drawRoute();if(!keep)follow=true;chrome()}
 setInterval(()=>{if(!sim)return;const n=performance.now(),dt=(n-sim.t)/1000;sim.t=n;const a=at(sim.p),here=limitHere;const next=route.steps.find(s=>s.at>sim.p+2),d=next?next.at-sim.p:999;const want=Math.min((here||40)/MPH*1.02,5+d/6);sim.v=(sim.v||4)+Math.max(-4*dt,Math.min(3*dt,want-(sim.v||4)));sim.p+=sim.v*dt;const q=at(sim.p);fix(q.q,sim.v,q.h,4)},500);
 
 /* ---------- open-data loaders ---------- */
@@ -835,6 +835,13 @@ function paintTheme(){const c=COL=colors(),b=document.body,v=(k,x)=>b.style.setP
 let tT;function toast(m,undo){const T=$('toast');T.hidden=false;T.firstElementChild.textContent=m;const b=T.lastElementChild;b.hidden=!undo;b.onclick=()=>{undo()};clearTimeout(tT);tT=setTimeout(()=>T.hidden=true,undo?6000:3200)}
 function chrome(){const on=!$('intro')||$('intro').hidden;$('top').hidden=$('side').hidden=$('dash').hidden=!on;const plan=!!dest&&!driving;$('find').hidden=driving;$('turn').hidden=!driving;$('card').hidden=!plan;$('gauges').hidden=plan;$('trip').hidden=!driving;$('recenter').hidden=follow||plan;$('here').hidden=!driving||!S.focus||!follow||!$('here').textContent;labK='';focusMap();if(driving)$('list').hidden=true;document.documentElement.style.setProperty('--dash',$('dash').offsetHeight+'px')}
 new ResizeObserver(()=>document.documentElement.style.setProperty('--dash',$('dash').offsetHeight+'px')).observe($('dash'));
+/* After the iPhone keyboard closes, the page can stay scrolled with no way to scroll it back. Buttons are then drawn in place but miss their taps.
+   Nothing here ever scrolls as a page, so put it back whenever no one is typing. */
+const typing=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')&&!/^(checkbox|radio|range|button|file)$/.test(document.activeElement.type);
+let nudged=0;function unshift(){const v=window.visualViewport,b=document.body;if(typing()||v&&v.scale>1.01)return;const moved=scrollY||scrollX||b.scrollTop||b.scrollLeft;if(!moved&&!(v&&v.offsetTop>1&&Date.now()-nudged>300))return;nudged=Date.now();b.scrollTop=b.scrollLeft=0;if(!moved)scrollTo(0,1);scrollTo(0,0)}
+const settle=()=>{for(const t of[0,60,350,800])setTimeout(unshift,t)};
+document.addEventListener('focusout',settle);document.addEventListener('visibilitychange',settle);addEventListener('scroll',unshift,{passive:true});addEventListener('touchstart',unshift,{passive:true,capture:true});
+for(const n of['resize','scroll'])window.visualViewport?.addEventListener(n,()=>setTimeout(unshift,60));
 /* a finger on the map pauses the follow camera; moving it or using two fingers hands the map over */
 const letGo=()=>{lastTouch=Date.now();if(follow){follow=false;chrome()}};
 {const box=map.getCanvasContainer();let sx=0,sy=0,pinch=false,letAt=0;const down=(x,y,n)=>{touching=true;lastTouch=Date.now();sx=x;sy=y;if(n>1&&(follow||Date.now()-letAt<350)){pinch=true;follow=true;chrome()}},drag=(x,y)=>{if(touching){lastTouch=Date.now();if(!pinch&&Math.hypot(x-sx,y-sy)>8&&follow){letAt=Date.now();letGo()}}},up=n=>{lastTouch=Date.now();if(n)return;if(pinch&&touching){pinch=false;camZ=map.getZoom();S.zoom=Math.max(-5,Math.min(3,camZ-baseZ));save('set',S)}touching=false};
