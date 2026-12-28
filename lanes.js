@@ -47,10 +47,28 @@ function look(s,nx,roads,G,len){look.sure=false;const L=s.lanes,side=SIDE(s.icon
  if(turn&&here){const e=S.at(-1),want=nx.lanes?.length===e.n&&nx.lanes.some(l=>l.valid)?nx.lanes.map(l=>l.valid):e.m?.some(m=>m.some(x=>x.includes(SIDE(nx.icon))))?e.m.map(m=>m.some(x=>!x.startsWith('merge')&&x.includes(SIDE(nx.icon)))):null;
   if(want){const b=best.filter(x=>want[here.get(x)]);if(b.length&&b.length<best.length){best=b;why=why||'next';at=at||nx.at-s.at}}}
  return why&&best.at(-1)-best[0]===best.length-1?{best,why,at:Math.round(at),n:L.length,side}:null}
+/* going straight: places on a..z where a lane you may already be in ends, or must turn or exit. Lanes that only appear
+   for a turn (pockets) never count. Each: {best, lost, n, why, side, from, at}, lanes numbered as they are before anything changes */
+function ahead(a,z,roads,G){const S=stretches(a,z,roads,G),o=[];let base=0,here=null,start=0;
+ for(let i=0;i<S.length-1;i++){const s=S[i],{n,m}=s,nx=S[i+1];if(n==null||nx.n==null){here=null;continue}
+  const slight=x=>x.length>0&&x.every(y=>/^slight_/.test(y));let off=m?m.map((x,j)=>merges(x)||!goesOn(x)?j:-1).filter(j=>j>=0):[];
+  /* "slight right" alone is an exit-only lane when the road then has exactly that many lanes fewer */
+  if(m){const x=m.map((q,j)=>slight(q)?j:-1).filter(j=>j>=0);if(x.length&&nx.n===n-off.length-x.length)off=[...off,...x].sort((p,q)=>p-q)}
+  if(!here||here.size===n){if(!here&&(off.length||s.z-s.a<45)){continue}here=new Map([...Array(n).keys()].map(j=>[j,j]));base=n;start=s.a}
+  const keep=[...Array(n).keys()].filter(j=>!off.includes(j)),add=nx.n-keep.length;let L=0,R=0;
+  if(nx.m){while(L<nx.n&&!goesOn(nx.m[L])&&!merges(nx.m[L]))L++;while(R<nx.n-L&&!goesOn(nx.m[nx.n-1-R])&&!merges(nx.m[nx.n-1-R]))R++}
+  if(add!==0&&add!==L+R){here=null;continue}
+  const lost=[...here].filter(([,p])=>off.includes(p)).map(([k])=>k),left=[...here.keys()].filter(k=>!lost.includes(k));
+  if(lost.length&&left.length&&left.at(-1)-left[0]===left.length-1&&here.size===base){const ends=lost.every(k=>merges(m[here.get(k)]));if(ends||s.z-s.a>=45)o.push({best:left,lost,n:base,why:ends?'ends':lost.every(k=>slight(m[here.get(k)]))?'exits':'turns',side:left[0]===0?'left':'right',from:start,at:s.z})}
+  here=new Map([...here].filter(([k])=>!lost.includes(k)).map(([k,p])=>[k,keep.indexOf(p)+(add?L:0)]));
+  if(lost.length){here=new Map([...here.values()].map((p,j)=>[j,p]));base=here.size}if(!here.size)here=null}
+ return o}
+const whyAhead=(x,fa)=>{const one=x.lost.length===1,s=x.lost[0]===0?'left':x.lost.at(-1)===x.n-1?'right':'';if(fa)return(one&&s?`خط سمت ${s==='left'?'چپ':'راست'}`:'خط‌های دیگر')+(x.why==='ends'?(one&&s?' تمام می‌شود':' تمام می‌شوند'):x.why==='exits'?(one&&s?' خارج می‌شود':' خارج می‌شوند'):one&&s?' باید بپیچد':' باید بپیچند');
+ return one&&s?`${s==='left'?'Left':'Right'} lane ${x.why==='ends'?'ends':x.why==='exits'?'must exit':'must turn off'}`:`Other lanes ${x.why==='ends'?'end':x.why==='exits'?'must exit':'must turn off'}`};
 /* where the lane is, in as few words as possible */
 const ORD=['','','2nd','3rd','4th','5th'],FO=['','','دوم','سوم','چهارم','پنجم'],FN=['','یک','دو','سه','چهار'];
-function words(x,fa){const{best:b,n,side}=x,k=b.length;if(k===1){if(b[0]===0)return fa?'خط سمت چپ':'Far left lane';if(b[0]===n-1)return fa?'خط سمت راست':'Far right lane';const c=side==='left'?b[0]+1:n-b[0];return fa?`خط ${FO[c]} از ${side==='left'?'چپ':'راست'}`:`${ORD[c]} lane from the ${side}`}
+function words(x,fa){const{best:b,n,side}=x,k=b.length;if(k===1){if(b[0]===0)return fa?'خط سمت چپ':n===2?'Left lane':'Far left lane';if(b[0]===n-1)return fa?'خط سمت راست':n===2?'Right lane':'Far right lane';const c=side==='left'?b[0]+1:n-b[0];return fa?`خط ${FO[c]} از ${side==='left'?'چپ':'راست'}`:`${ORD[c]} lane from the ${side}`}
  if(b[0]===0)return fa?`${FN[k]} خط سمت چپ`:`${k} left lanes`;if(b[k-1]===n-1)return fa?`${FN[k]} خط سمت راست`:`${k} right lanes`;return fa?'خط‌های وسط':'Middle lanes'}
 const WHY={ends:['Other lane ends after the turn','خط کناری بعد از پیچ تمام می‌شود'],turns:['Other lane must turn off','خط کناری مجبور به پیچیدن است'],next:['Next turn comes fast','پیچ بعدی نزدیک است']};
-return{look,words,why:(x,fa)=>WHY[x.why][fa?1:0],count,marks,stretches}})();
+return{look,ahead,whyAhead,words,why:(x,fa)=>WHY[x.why][fa?1:0],count,marks,stretches}})();
 if(typeof module!=='undefined')module.exports=LaneLook;
