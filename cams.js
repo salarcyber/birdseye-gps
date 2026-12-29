@@ -172,7 +172,7 @@ function wayUp(){const W=$('camway'),x=driving&&on()&&!open?near1():null;if(!x||
  if(shown?.id!==x.c.id||Date.now()>shown.till&&!(stopped()&&!sim)){W.hidden=true;return}
  const im=W.querySelector('img');if(W.dataset.id!==x.c.id){W.dataset.id=x.c.id;im.style.visibility='';im.onerror=()=>{im.style.visibility='hidden'};im.src=still(x.c)}W.classList.toggle('scene',!!x.scene);W.querySelector('b').textContent=x.scene?'Nearest camera':'Slow traffic';W.querySelector('span').textContent=x.c.name;W.lastElementChild.textContent=fmtD(x.m);W.hidden=false}
 function refresh(){const B=$('camrow'),W=on()&&route&&!driving?onWay():[];B.hidden=!W.length;if(W.length){const s=W.some(x=>slowAt(x.q));B.classList.toggle('slow',s);B.children[1].textContent=s?'Slow traffic':`${W.length} live camera${W.length===1?'':'s'} on this route`}
- $('camside').hidden=!on();if(!$('dash').hidden)document.documentElement.style.setProperty('--dash',$('dash').offsetHeight+'px')}
+ $('camside').hidden=!on();if(!$('dash').hidden)document.documentElement.style.setProperty('--bar',$('dash').offsetHeight+'px')}
 let seenRoute;
 setInterval(()=>{if(route!==seenRoute){seenRoute=route;if(!driving)told.clear();refresh()}if(!pos)return;if(rider&&!driving&&halted()&&!open&&!pk)rider=false;fetchList();probe();draw();popup();peekTick();wayUp();
  if(open){if(stopped()||sim)movedFor=0;else if(++movedFor>2){movedFor=0;shut();toast('Camera closed while you drive')}
