@@ -172,11 +172,6 @@ body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
 .me .ring{display:none}.me.pic .car{display:none}.me.pic .ring{display:block;width:120px;height:120px}
 #hero{display:none;margin:0 auto 14px;width:168px;height:168px;border-radius:50%;border:4px solid rgb(var(--n));background:#000a center/cover;box-shadow:0 0 0 3px #fff,0 0 34px rgb(var(--n)),0 0 90px rgb(var(--n)/.7);font-weight:700;font-size:16px;color:#fff;line-height:1.4}
 #hero.on{display:grid;place-content:center}
-#won{position:fixed;inset:0;z-index:12;display:grid;place-content:center;justify-items:center;text-align:center;background:radial-gradient(#0009,#000d);overflow:hidden;padding:20px}
-#won div{width:min(62vw,280px);aspect-ratio:1;border-radius:50%;border:5px solid rgb(var(--n));background:#000 center/cover;box-shadow:0 0 0 4px #fff,0 0 60px rgb(var(--n)),0 0 140px rgb(var(--n)/.7);animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
-#won b{font-size:40px;font-weight:900;margin-top:26px;line-height:1.3;text-shadow:0 0 16px rgb(var(--n)),0 0 50px rgb(var(--n))}#won p{margin:4px 0 0;font-size:19px}#won .sd{font-size:30px;font-weight:900;margin-top:10px}
-#won i{position:absolute;bottom:-20px;width:9px;height:9px;border-radius:50%;background:rgb(var(--n));box-shadow:0 0 12px rgb(var(--n));animation:rise linear infinite}
-@keyframes rise{to{transform:translate(var(--x),-112vh) scale(.2);opacity:0}}@keyframes pop{from{transform:scale(.2);opacity:0}}
 #crop{position:fixed;inset:0;z-index:30;background:#000e;display:grid;place-content:center;justify-items:center;gap:18px;padding:20px}
 #crop canvas{width:min(78vw,340px);aspect-ratio:1;border-radius:50%;border:4px solid rgb(var(--n));touch-action:none;box-shadow:0 0 40px rgb(var(--n)/.7)}#crop input{width:min(78vw,340px);accent-color:rgb(var(--n));height:44px}#crop p{margin:0}
 #crop span{display:flex;gap:10px}
@@ -233,7 +228,6 @@ body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
   <div id="trip" hidden><span><b id="eta"></b><small id="left"></small></span><button class="btn" id="end">End</button></div>
 </div>
 
-<div id="won" hidden></div>
 <div id="crop" hidden><p>Drag to move, slide to zoom</p><canvas id="ccv" width="512" height="512"></canvas><input type="range" id="czm" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><span><button class="btn go" id="cok">Use photo</button><button class="btn" id="cno">Cancel</button></span></div>
 <div id="toast" hidden role="status"><span></span><button hidden>Undo</button></div>
 
@@ -583,6 +577,8 @@ function nowMove(){const now=performance.now();if(NOWV[0]===now&&NOWV[3]===fixAt
 const vNow=()=>nowMove()[1];
 /* the way the car points right now. The turn sensor moves it at once; the road ahead (when driving straight) and GPS direction keep it from drifting */
 let steerY=null;
+/* a preview ends far from the real car: keep the pretend one parked at the destination until the arrival card closes */
+let parkAt=null;
 /* GPS is often 50 to 90 feet off between buildings. Until the car is clearly elsewhere, keep it on its road; it used to slide onto the grass at 46 feet. In a lot or on another street the direction gives it away */
 const onRoad=()=>offD<Math.max(14,acc*1.2)||offD<Math.max(28,acc*1.4)&&spd>3&&[-12,0,12].some(d=>Math.abs(adiff(hdg,at(prog+d).h))<35);
 const roadH=p=>{const h=at(p).h;return h+[-9,-6,-3,3,6,9].reduce((a,d)=>a+adiff(h,at(p+d).h),0)/7};
@@ -646,7 +642,7 @@ function turnOnMap(s,d){const on=s&&S.focus&&s.icon!=='arrive'&&d<Math.max(260,s
  src?.setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}},{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[l,tip,r,l]]}}]});
  const e=blade.getElement().firstElementChild;e.textContent='';if(s.name&&s.name!==s.text){e.insertAdjacentHTML('beforeend',turnIcon(s));e.append(s.name);blade.setLngLat(at(s.at).q).addTo(map)}else blade.remove()}
 function guide(){if(LEAVE.sign?.())return;const n=route.steps.findIndex(s=>s.at>2&&s.at>pn-1&&!s.done);const s=route.steps[n];if(!s)return;const d=s.at-pn,nx=route.steps[n+1],cur=curRoad(),av=aheadLane(s,n),far=!av&&S.focus&&d>Math.max(900,spd*45)&&!!cur,imm=d<Math.max(35,spd*5),mode=av?'mid ahead':far?'far':imm?'now':d<Math.max(180,spd*18)?'near':'mid',ls=laneSide(s.lanes),bl=av?null:bestLane(s,nx,d);
- $('turn').hidden=false;const sd=s.icon==='arrive'&&d<1500?arriveSide():null,key=s.at+s.icon+(sd||'')+(far?'f'+cur:'')+(bl?bl.best+bl.why:'')+(av?'a'+av.at:'');if($('arrow').dataset.k!==key){$('arrow').dataset.k=key;$('arrow').innerHTML=far||av?arrow('straight'):turnIcon(s);$('tname').textContent=far?(S.lang==='fa'?'مستقیم در '+cur:'Stay on '+cur):s.icon==='arrive'?(dest?.n||'Destination'):s.name&&s.name!==s.text?s.name:'';$('tact').textContent=av?(S.lang==='fa'?'مستقیم بروید':ACT.straight):sd&&!far?sideTxt(sd):actWord(s);
+ $('turn').hidden=false;const sd=s.icon==='arrive'&&d<1500?arriveSide():null,key=s.at+s.icon+(sd||'')+(far?'f'+cur:'')+(bl?bl.best+bl.why:'')+(av?'a'+av.at:'');if($('arrow').dataset.k!==key){$('arrow').dataset.k=key;$('arrow').innerHTML=far||av?arrow('straight'):sd?sideIcon(sd):turnIcon(s);$('tname').textContent=far?(S.lang==='fa'?'مستقیم در '+cur:'Stay on '+cur):s.icon==='arrive'?(dest?.n||'Destination'):s.name&&s.name!==s.text?s.name:'';$('tact').textContent=av?(S.lang==='fa'?'مستقیم بروید':ACT.straight):sd&&!far?sideTxt(sd):actWord(s);
   const L=$('lanes');L.innerHTML='';if(av)laneRow(L,[...Array(av.n).keys()].map(i=>[av.best.includes(i),av.best.includes(i)?'straight':av.why==='ends'?(i<av.best[0]?'slight right':'slight left'):i<av.best[0]?'left':'right']),LaneLook.words(av,S.lang==='fa'),LaneLook.whyAhead(av,S.lang==='fa'));else if(ls){const w=document.createElement('div');s.lanes.forEach((l,i)=>{const e=document.createElement('span');if(bl?bl.best.includes(i):l.valid)e.className='on';e.innerHTML=arrow(l.indications?.[0]||'straight');w.append(e)});const p=document.createElement('p');p.textContent=bl?LaneLook.words(bl,S.lang==='fa'):laneWord(ls);L.append(w,p);if(bl){const y=document.createElement('p');y.className='why';y.textContent=LaneLook.why(bl,S.lang==='fa');L.append(y)}}
   const t=far?s:nx;$('then').innerHTML='';if(t&&(far||t.at-s.at<400)){$('then').append('Then');$('then').insertAdjacentHTML('beforeend',turnIcon(t));$('then').append(t.icon==='arrive'?'Destination':t.name||t.text)}}
  $('turn').className=mode;$('tdist').textContent=mode==='now'&&d<Math.max(20,spd*2.2)&&s.icon!=='arrive'?(S.lang==='fa'?'همین‌جا':'Now'):fmtD(av?av.at-pn:d);$('top').classList.toggle('turning',mode==='now'&&S.focus);$('lanes').hidden=!av&&(far||mode==='now'&&S.focus||!ls||d>(bl?Math.max(830,spd*45):Math.max(500,spd*32)));const one=!!(bl||av)&&!$('lanes').hidden;$('turn').classList.toggle('one',one);$('then').hidden=one||!($('then').childNodes.length&&(far||d<700));
@@ -663,7 +659,7 @@ function guide(){if(LEAVE.sign?.())return;const n=route.steps.findIndex(s=>s.at>
 /* points under 3 m apart make sharp slivers in the wide, soft glow */
 const thinLine=c=>{const n=Math.min(c.length-1,400),o=[c[0]];for(let i=1;i<n;i++)if(dist(o.at(-1),c[i])>3)o.push(c[i]);return[...o,...c.slice(Math.max(1,n))]};
 function drawRoute(){const src=map.getSource('route');if(!src)return;map.getSource('jam')?.setData({type:'FeatureCollection',features:(route?.jams||[]).filter(j=>j[1]>(driving?showP:0)+5).map(j=>{const A=at(Math.max(j[0],driving?showP:0)),B=at(j[1]);return{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[A.q,...route.coords.slice(A.i+1,B.i+1),B.q]}}})});if(!route||!driving){turnOnMap(null)}if(!route)return src.setData(empty);const a=at(showP),c=thinLine(driving?[a.q,...route.coords.slice(a.i+1)]:route.coords);src.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c.length>1?c:[c[0],c[0]]}})}
-function begin(isSim){driving=true;pn=0;prepTurns();follow=true;idx=0;prog=showP=0;off=0;said.clear();lastCalc=Date.now();$('arrow').dataset.k='';map.getCanvas().blur();chrome();
+function begin(isSim){driving=true;parkAt=null;pn=0;prepTurns();follow=true;idx=0;prog=showP=0;off=0;said.clear();lastCalc=Date.now();$('arrow').dataset.k='';map.getCanvas().blur();chrome();
  if(isSim){sim={p:0,t:performance.now(),back:pos};}else if(!LEAVE.begin?.(true))talk((route.steps[0]?.text||'Starting route')+'. '+fmtT(route.dur).replace('min','minutes').replace('hr','hours')+' to your destination.',['go',faTime(route.dur)]);if(!isSim)window.trailBegin?.();if(pos&&!isSim)track();else guide();drawRoute()}
 /* left or right of the road, from the building's own position (side.js). Address searches without one look the house number up on the map */
 const SIDE_G={at,adiff,brg,dist,move,segNear};
@@ -672,7 +668,9 @@ function arriveSide(){if(typeof destSide==='undefined'||!route||!dest)return nul
   overpass(`[out:json][timeout:15];nwr["addr:housenumber"="${m[1]}"](around:200,${g});out center tags;`).then(e=>{const l=e.filter(x=>(x.tags?.['addr:street']||'').toLowerCase().split(/\s+/).includes(m[2].toLowerCase())),c=l[0]&&(l[0].center||l[0]);if(c&&l.every(x=>dist([c.lon,c.lat],[(x.center||x).lon,(x.center||x).lat])<40)){D.s=[c.lon,c.lat]}}).catch(()=>{})}return null}
  const k=route.len+'/'+pin+'/'+ROADS.length;if(route.sdK!==k){route.sdK=k;try{route.sd=destSide(route,pin,ROADS,SIDE_G)}catch{route.sd=null}}return route.sd}
 const sideSay=x=>x?`. Your destination is on the ${x}`:'',sideFa=x=>x?[x==='left'?'destL':'destR']:[],sideTxt=x=>S.lang==='fa'?(x==='left'?'سمت چپ شما':'سمت راست شما'):x==='left'?'On your left':'On your right';
-function arrived(){const st=streetOf(dest),sd=arriveSide();talk('You have arrived'+sideSay(sd),['arrive',...sideFa(sd)],st);toast(sd?(S.lang==='fa'?'رسیدید، ':'You’ve arrived, ')+(S.lang==='fa'?sideTxt(sd):sideTxt(sd).toLowerCase()):'You’ve arrived');celebrate(st,sd);const p=dest.p;stop(true);follow=false;map.flyTo({center:p,zoom:19,pitch:0,duration:2500});chrome()}
+/* a road with the destination's pin beside it. A bare arrow could be taken for a turn */
+const sideIcon=x=>`<svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><g${x==='right'?' transform="matrix(-1 0 0 1 64 0)"':''}><path d="M52 58V6" stroke-dasharray="11 12"/><path d="M20 52C10 39 5 33 5 23a15 15 0 0 1 30 0c0 10-5 16-15 29z" stroke-width="6"/><circle cx="20" cy="23" r="3.500" stroke-width="5"/></g></svg>`;
+function arrived(){const st=streetOf(dest),sd=arriveSide();talk('You have arrived'+sideSay(sd),['arrive',...sideFa(sd)],st);toast(sd?(S.lang==='fa'?'رسیدید، ':'You’ve arrived, ')+(S.lang==='fa'?sideTxt(sd):sideTxt(sd).toLowerCase()):'You’ve arrived');celebrate(st,sd);const p=dest.p,k=sim?{p:at(showP).q,h:showH}:null;stop(true);parkAt=k;if(k)show=k.p.slice();follow=false;chrome();if(!window.HOUSE?.frame())map.flyTo({center:p,zoom:19,pitch:0,duration:2500})}
 function stop(keep){if(sim){pos=sim.back;show=pos.slice();spd=0;sim=null}driving=false;LEAVE.stop?.();route=null;dest=null;$('top').classList.remove('turning');pin.remove();drawRoute();if(!keep)follow=true;chrome()}
 setInterval(()=>{if(!sim)return;const n=performance.now(),dt=(n-sim.t)/1000;sim.t=n;const a=at(sim.p),here=limitHere;const next=route.steps.find(s=>s.at>sim.p+2),d=next?next.at-sim.p:999;const want=Math.min((here||40)/MPH*1.02,5+d/6);sim.v=(sim.v||4)+Math.max(-4*dt,Math.min(3*dt,want-(sim.v||4)));sim.p+=sim.v*dt;const q=at(sim.p);fix(q.q,sim.v,q.h,4)},500);
 
@@ -751,10 +749,11 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/100
  if(L){target=L.p;steerY=null;showH=(showH+adiff(showH,L.h)*Math.min(1,dt*4)+360)%360;show=L.p.slice()}
  else if(driving&&route&&off===0&&onRoad()){advance(dt);const ns=nextStep();if(ns!==lastNext||t-lastGuide>180){lastNext=ns;lastGuide=t;guide()}const q=at(showP);target=q.q;showH=steer(dt,true);show=target.slice();if(t-lastLine>(route.coords.length-idx<1500?250:900)){lastLine=t;drawRoute()}}
  else{if(route){pn=prog;if(driving&&t-lastLine>250){lastLine=t;showP=prog;drawRoute()}}showH=steer(dt,false);const v=vNow();target=move(snapP||pos,hdg,Math.min(nowMove()[2],Math.max(spd,v)*2));show=move(show,showH,v*dt);const k=Math.min(1,dt*5);show[0]+=(target[0]-show[0])*k;show[1]+=(target[1]-show[1])*k}
+ if(parkAt&&!driving){show=parkAt.p.slice();showH=parkAt.h}
  if(S.glow&&route&&t-lastGlow>120&&map.getLayer('rglow')){lastGlow=t;map.setPaintProperty('rglow','line-opacity',.55+.22*Math.sin(t/420))}
  if(t-lastAcc>400){lastAcc=t;const r=Math.min(acc,150);map.getSource('acc')?.setData(sim||acc<14?empty:{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[Array.from({length:49},(_,i)=>move(show,i*7.5,r))]}})}
  if(t-lastMph>100){lastMph=t;mphShow()}me.setLngLat(show).setRotation(carTurn());if(faceOn){const q=Math.sin(map.getPitch()*R);face.setLngLat(show).setOffset([0,-10*q]);ringEl.style.transform=`scale(${1+.95*q})`}
- if(follow&&!touching&&!$('top').hidden){let z=spd>27?16.4:spd>16?17:spd>7?17.6:18.3,pt=S.flat?0:58;if(L){z=18.8;pt=S.flat||L.flat?0:35}else if(driving){const s=nextStep();if(s&&s.at-pn<Math.max(150,spd*11)){const d=Math.max(20,s.at-pn);z=Math.max(16.8,Math.min(19.2,Math.log2(78271.5*Math.cos(show[1]*R)*(S.flat?230:S.nv?215:300)/d)));pt=S.flat?0:44}}
+ if(follow&&!touching&&!$('top').hidden){let z=spd>27?16.4:spd>16?17:spd>7?17.6:18.3,pt=S.flat?0:58;if(L){z=18.8;pt=S.flat||L.flat?0:35}else if(driving){const s=nextStep();if(s&&s.at-pn<Math.max(150,spd*11)){const d=Math.max(20,s.at-pn);z=Math.max(16.8,Math.min(19.2,Math.log2(78271.5*Math.cos(show[1]*R)*(S.flat?230:S.nv?215:300)/d)));pt=S.flat?0:44}if(s?.icon==='arrive'&&window.HOUSE)z=HOUSE.zoom(z)}
   baseZ=z;z=Math.max(12,Math.min(20.5,z+S.zoom));
   camZ+=(z-camZ)*Math.min(1,dt*1.3);const H=innerHeight;map.jumpTo({center:show,zoom:camZ,pitch:pt+(map.getPitch()-pt)*(1-Math.min(1,dt*2)),bearing:showH,padding:{top:H*(L?.24:.36),bottom:H*(L?.32:.12),left:0,right:0}})}bladeIn()}
 requestAnimationFrame(frame);
@@ -867,11 +866,7 @@ function paintCar(){const n=carNow(),e=me.getElement();faceOn=n==='photo';me.set
 function paintPhoto(){const u=PHOTO?`url(${PHOTO})`:'';face.getElement().firstElementChild.style.backgroundImage=u;paintCar();
  const h=$('hero');h.style.backgroundImage=u;h.classList.toggle('on',!!PHOTO||!!S.who);h.textContent=PHOTO?'':S.lang==='fa'?FA['Add your photo']:'Add your photo';$('pdel').hidden=!PHOTO;
  const fa=S.lang==='fa';$('hello').textContent=S.who?(fa?`سلام ${S.who}، کجا بریم؟`:`Hi ${S.who}, where to?`):fa?FA['Salar’s GPS']:'Salar’s GPS';$('hello').style.fontSize=S.who?'34px':'';$('hello').style.lineHeight=S.who?'1.35':'';$('hello').style.textAlign=$('hello').nextElementSibling.style.textAlign=S.who?'center':'';$('hello').nextElementSibling.style.maxWidth=S.who?'none':'';$('who').value=S.who;paintPicker()}
-let wonT;function celebrate(street,sd){if(!PHOTO&&!S.who)return;const w=$('won'),fa=S.lang==='fa';w.innerHTML='';w.style.direction=fa?'rtl':'ltr';if(PHOTO){const d=document.createElement('div');d.style.backgroundImage=`url(${PHOTO})`;w.append(d)}
- const b=document.createElement('b');b.textContent=fa?`رسیدی${S.who?' '+S.who:''}!`:`You made it${S.who?', '+S.who:''}!`;w.append(b);if(street){const p=document.createElement('p');p.dir='ltr';p.textContent=street;w.append(p)}if(sd){const p=document.createElement('p');p.dir='auto';p.className='sd';p.textContent=sideTxt(sd);w.append(p)}
- for(let i=0;i<46;i++){const e=document.createElement('i');e.style.cssText=`left:${Math.random()*100}%;--x:${(Math.random()-.5)*160}px;animation-duration:${2.4+Math.random()*3}s;animation-delay:${-Math.random()*5}s;transform:scale(${.5+Math.random()})`;w.append(e)}
- w.hidden=false;clearTimeout(wonT);wonT=setTimeout(()=>w.hidden=true,8000)}
-$('won').onclick=()=>$('won').hidden=true;
+let celebrate=()=>{};/* the arrival card, set in arrive.js */
 let CI=null,cxy=[0,0];
 function cdraw(){const c=$('ccv').getContext('2d'),z=+$('czm').value,k=512/Math.min(CI.width,CI.height)*z,w=CI.width*k,h=CI.height*k;cxy[0]=Math.max(-(w-512)/2,Math.min((w-512)/2,cxy[0]));cxy[1]=Math.max(-(h-512)/2,Math.min((h-512)/2,cxy[1]));c.fillRect(0,0,512,512);c.imageSmoothingQuality='high';c.drawImage(CI,256-w/2+cxy[0],256-h/2+cxy[1],w,h)}
 $('hero').onclick=$('padd').onclick=()=>$('pfile').click();
@@ -949,6 +944,6 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="spot.js?v=1"></script>
 <script src="cams.js?v=4"></script>
 <script src="center.js?v=1"></script>
-<script src="arrive.js?v=1"></script>
+<script src="arrive.js?v=2"></script>
 </body>
 </html>
