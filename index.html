@@ -308,7 +308,7 @@ body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
 <script src="native.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.13.0/dist/maplibre-gl.js"></script>
 <script src="offline.js?v=2"></script>
-<script src="lanes.js?v=3"></script>
+<script src="lanes.js?v=4"></script>
 <script src="lane-lay.js?v=1"></script>
 <script src="side.js?v=1"></script>
 <script src="shape.js?v=1"></script>
@@ -603,7 +603,7 @@ const vNow=()=>nowMove()[1];
 /* the way the car points right now. The turn sensor moves it at once; the road ahead (when driving straight) and GPS direction keep it from drifting */
 /* the path the car is drawn on: the route with its corners rounded, as a car really turns. Place and direction come from the same curve, so the car never slides or snaps around a corner */
 const GW=7;function glideQ(p){let x=0,y=0,n=0;for(let i=-4;i<=4;i++){const w=5-Math.abs(i),q=at(p+i*GW/4).q;x+=q[0]*w;y+=q[1]*w;n+=w}return[x/n,y/n]}
-function glide(p){const L=route.len;if(p<GW+1||p>L-GW-1)return at(p);const a=glideQ(p-1.2),b=glideQ(p+1.2);const h=dist(a,b)>.3?brg(a,b):at(p).h,o=window.RIDE?.side(p)||0;return{q:o?move(glideQ(p),h+90,o):glideQ(p),h}}
+function glide(p){const L=route.len;if(p<GW+1||p>L-GW-1)return at(p);const r=window.RIDE?.place(p);if(r)return r;const a=glideQ(p-1.2),b=glideQ(p+1.2);return{q:glideQ(p),h:dist(a,b)>.3?brg(a,b):at(p).h}}
 /* the camera swings after the car, softly, so the car is seen steering into the turn */
 let camH=null,camV=0;function follower(dt){if(camH==null||Math.abs(adiff(camH,showH))>100){camH=showH;camV=0;return}const n=Math.max(1,Math.ceil(dt/.016)),s=dt/n;for(let i=0;i<n;i++){camV+=(adiff(camH,showH)*55-camV*14)*s;camH=(camH+camV*s+360)%360}}
 let steerY=null;
@@ -995,7 +995,7 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="exits.js?v=2"></script>
 <script src="city.js?v=2"></script>
 <script src="street.js?v=6"></script>
-<script src="ride.js?v=1"></script>
+<script src="lane-plan.js?v=1"></script><script src="ride.js?v=2"></script>
 <script src="real.js?v=5"></script>
 <script src="cars.js?v=1"></script>
 <script src="places.js?v=1"></script>
