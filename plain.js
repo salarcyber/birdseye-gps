@@ -37,4 +37,6 @@ function dress(){
  /* on white roads the route needs a dark edge, and it no longer has to let a photo show through */
  const light=on&&k==='day',z=(a,b)=>['interpolate',['linear'],['zoom'],17,1,18.5,on?a:b];
  P('rcase','line-color',light?'#17130a':S.nv?NEON():lum(COL.r)>.75?'#17130a':'#fff');P('rcase','line-opacity',z(1,.6));P('rline','line-opacity',z(1,.72));P('accL','line-color',light?'#17130a':'#fff');
+ /* the turn arrow is white on photos and dark on white roads */
+ P('tcase','line-color',light?'#fff':'#17130a');P('tline','line-color',light?'#17130a':'#fff');P('thead','fill-color',light?'#17130a':'#fff');P('thead','fill-outline-color',light?'#fff':'#17130a');
  const b=$('swap');b.classList.toggle('tosat',on);b.setAttribute('aria-label',on?'Show satellite photos':'Show the normal map')}
