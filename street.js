@@ -17,10 +17,14 @@ function wall(k,l){const[base,edge,win,shine]=l[k],[w,h]=SIZE[k],c=document.crea
  for(let i=0;i<4;i++)for(let j=0;j<4;j++){if(k==='h'&&(i+j)%2)continue;const X=i*64+(64-w)/2,Y=j*64+(64-h)/2+3,g=x.createLinearGradient(X,Y,X+w,Y+h),on=rnd()<l.lit;g.addColorStop(0,on?'#ffdf9a':shine);g.addColorStop(.5,on?'#f2b95e':win);g.addColorStop(1,on?'#e0a24a':win);x.fillStyle='#0004';x.fillRect(X-3,Y-3,w+6,h+6);x.fillStyle=g;x.fillRect(X,Y,w,h);x.fillStyle=edge;x.fillRect(X+w/2-1.5,Y,3,h)}
  return x.getImageData(0,0,256,256)}
 const PICK=['%',['round',['*',H,3]],4],TALL=['>=',H,9];
+let world=false,shows=false;/* the drawn world also stands there when you are parked, pulling out or arriving: same camera as always, only the plain boxes go */
+const bare=()=>{if(world&&shows)map.getLayer('b3d')&&map.setLayoutProperty('b3d','visibility','none')};
+function stage(){const v=S.street&&!on&&!S.flat&&ready&&map.isStyleLoaded()!==undefined&&map.getZoom()>15.6;if(v)build();const r=v&&(world=true,!!window.REAL?.tick(map.getBearing()));if(v!==world||r!==shows){world=v;shows=r;map.setLayoutProperty('b3d','visibility',S.b3d&&!on&&!r?'visible':'none');if(on)hold();map.triggerRepaint()}world=v}
+setInterval(stage,400);
 let still='',worn='',built=false,on=false,alt=38,back=40,city=0,cityAt=null,slow=0,fps=0,tick=0,seat=0,seatAt=0;const hold=()=>{for(const l of[...NAMES,'b3d'])map.getLayer(l)&&map.getLayoutProperty(l,'visibility')!=='none'&&map.setLayoutProperty(l,'visibility','none')};
 /* cars are drawn from above. Lying on the road they would be a thin line from down here, so they stand up a little */
 const stand=()=>{const n=carNow();me.setPitchAlignment(on||n==='arrow'?'viewport':'map')},oldPaint=paintCar;paintCar=()=>{oldPaint();stand()};
-const oldFocus=focusMap,oldApply=applyMap;focusMap=()=>{oldFocus();if(on)hold()};applyMap=()=>{oldApply();if(on)hold();$('b3d').classList.toggle('on',driving?S.street:S.b3d)};
+const oldFocus=focusMap,oldApply=applyMap;focusMap=()=>{oldFocus();if(on)hold();else bare()};applyMap=()=>{oldApply();if(on)hold();else bare();$('b3d').classList.toggle('on',driving?S.street:S.b3d)};
 function build(){if(built)return;built=true;const before=map.getStyle().layers.find(l=>l.source==='haz'||/^(houseG|copGlow)$/.test(l.id))?.id,b={type:'fill-extrusion',source:'osm','source-layer':'building',minzoom:14,filter:['!=',['get','hide_3d'],true],layout:{visibility:'none'}};
  dressUp();const lay=(id,paint)=>map.addLayer({...b,id,paint},before);
  lay('stWall',{'fill-extrusion-pattern':['case',TALL,['match',PICK,0,'st-w',1,'st-r',2,'st-g','st-c'],'st-h'],'fill-extrusion-height':HI,'fill-extrusion-base':['coalesce',['get','render_min_height'],0]});
@@ -46,8 +50,8 @@ let real=false;const plainWalls=()=>{for(const l of['stWall','stRoof'])map.getLa
 const SHARP=[2,1.6,1.3],ratio=()=>Math.min(devicePixelRatio,SHARP[level]);let level=Math.min(2,load('sharp',0)),was=0,capped=false,wait=60;
 function keep(dt){if(wait>0){wait--;fps=0;return}fps=mixN(fps||dt,dt,.03);if(++slow<100)return;const f=fps;if(was){const helped=f<was*.92;if(!helped&&was<.045){capped=true;level--;save('sharp',level);map.setPixelRatio(ratio());wait=60}was=0;slow=0;return}
  if(f<=(capped?.045:.024)){slow=60;return}slow=0;const r=ratio();while(level<2&&ratio()===r)level++;if(ratio()!==r){was=f;save('sharp',level);map.setPixelRatio(ratio());wait=30}else if(f>.045){window.REAL?.slower();wait=60}}
-function turnOn(v){if(on===v)return;on=v;if(v)build();real=false;bareGround(false);plainWalls();night();
- if(v)hold();else{labK='';oldFocus();map.setLayoutProperty('b3d','visibility',S.b3d?'visible':'none')}
+function turnOn(v){if(on===v)return;on=v;if(v)world=shows=false;if(v)build();real=false;bareGround(false);plainWalls();night();
+ if(v)hold();else{labK='';oldFocus();map.setLayoutProperty('b3d','visibility',S.b3d?'visible':'none');stage()}
  map.setVerticalFieldOfView(v?FOV:OLD);map.setMaxPitch(v?85:75);document.body.classList.toggle('street',v);stand();wait=60;slow=was=0;map.setPixelRatio(v?ratio():devicePixelRatio);if(v){sky();alt=38;tick=performance.now()}else{map.setSky({'sky-color':'#05060a','horizon-color':'#05060a','fog-color':'#05060a','sky-horizon-blend':0,'horizon-fog-blend':0,'fog-ground-blend':1,'atmosphere-blend':0});camZ=Math.min(18,camZ)}}
 /* are there tall buildings around? Looked at again every 150 m */
 function around(){if(cityAt&&dist(cityAt,show)<150)return;const r=window.REAL?.tall(show);if(r!=null){cityAt=show.slice();city=r?1:0;return}const f=map.querySourceFeatures('osm',{sourceLayer:'building',filter:['>=',['coalesce',['get','render_height'],0],12]});if(!f.length&&!map.areTilesLoaded())return;cityAt=show.slice();let n=0;for(const x of f.slice(0,600)){let g=x.geometry.coordinates;while(Array.isArray(g[0]))g=g[0];if(dist(g,show)<260&&++n>=5)break}city=n>=5?1:0}
@@ -68,6 +72,6 @@ function cam(dt,leaving){const s=driving?nextStep():null,arr=s?.icon==='arrive'&
 setInterval(()=>{if(ready&&built)dressUp();if(on&&!driving)turnOn(false);if(veil&&!follow)bareGround(false);/* a phone that threw the drawing away in the background brings back all but this */if(built&&map.style&&map.getLayer('stWall')&&!map.getLayer('stRay'))map.addLayer(XRAY,map.getStyle().layers.find(l=>l.source==='haz'||/^(houseG|copGlow)$/.test(l.id))?.id);$('b3d').classList.toggle('on',driving?S.street:S.b3d)},1000);
 document.head.insertAdjacentHTML('beforeend','<style>.street .me.big .car{transform:scale(.95,.62)}.street .me:not(.big) .car{transform:scale(.82)}</style>');
 const flat3d=$('b3d').onclick;
-$('b3d').onclick=()=>{if(!driving)return flat3d();S.street=!S.street;save('set',S);applyMap();toast(S.street?'Street view on':'Street view off')};
+$('b3d').onclick=()=>{if(!driving)return flat3d();mapLook(S.look==='world'?'map':'world')};
 if(ready)applyMap();
-return{cam,get on(){return on},get veiled(){return veil}}})();
+return{cam,look(){worn='';if(built)dressUp();if(!S.street)turnOn(false);stage()},get on(){return on},get world(){return world},get veiled(){return veil}}})();

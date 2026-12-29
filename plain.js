@@ -25,7 +25,7 @@ const drawnLayers=()=>{
 /* the night look, always, unless "Match the time of day" is on. Then: is it dark outside? From the date and the place, a little after sunset until a little before sunrise */
 const DARK=()=>{if(!S.dyn)return true;const t=new Date(),p=pos||[-77,39],n=(t-new Date(t.getFullYear(),0,0))/864e5,e=-.409*Math.cos((n+10)*2*Math.PI/365.25),B=(n-81)*2*Math.PI/365.25,eq=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B),c=(Math.sin(-.087)-Math.sin(p[1]*Math.PI/180)*Math.sin(e))/(Math.cos(p[1]*Math.PI/180)*Math.cos(e));if(c>=1)return true;if(c<=-1)return false;const half=Math.acos(c)*12/Math.PI,noon=12-p[0]/15-t.getTimezoneOffset()/60-eq/60,h=t.getHours()+t.getMinutes()/60;return Math.abs((h-noon+36)%24-12)>half};
 /* the realistic street view follows the real daylight. Everywhere else it is the "Dim the map at night" switch */
-const DAY_LIGHT=()=>{if(window.STREET?.on&&window.REAL?.on)return!DARK();const h=new Date().getHours();return!(S.night&&(h>=19||h<6))};
+const DAY_LIGHT=()=>{if(S.look==='world')return!DARK();const h=new Date().getHours();return!(S.night&&(h>=19||h<6))};
 /* shows the chosen map and colors everything that has to be read on top of it */
 function dress(){
  if(!ready)return;const on=!!S.plain,k=S.nv?'nv':DAY_LIGHT()?'day':'night',c=DRAWN[k],P=(l,p,x)=>map.getLayer(l)&&map.setPaintProperty(l,p,x),V=(l,x)=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',x?'visible':'none');
@@ -42,4 +42,4 @@ function dress(){
  P('rcase','line-color',light?'#17130a':S.nv?NEON():lum(COL.r)>.75?'#17130a':'#fff');P('rcase','line-opacity',1);P('rline','line-opacity',z(1,.9));P('accL','line-color',light?'#17130a':'#fff');
  /* the turn arrow is white on photos and dark on white roads */
  P('tcase','line-color',light?'#fff':'#17130a');P('tline','line-color',light?'#17130a':'#fff');P('thead','fill-color',light?'#17130a':'#fff');P('thead','fill-outline-color',light?'#fff':'#17130a');
- const b=$('swap');b.classList.toggle('tosat',on);b.setAttribute('aria-label',on?'Show satellite photos':'Show the normal map')}
+ const n=S.look==='world'?'sat':S.look==='sat'?'map':'world';$('swap').dataset.k=n;$('swap').setAttribute('aria-label',{world:'Show the 3D world',sat:'Show satellite photos',map:'Show the simple map'}[n]);for(const b of $('looks').children){b.classList.toggle('on',b.dataset.k===S.look);b.setAttribute('aria-pressed',b.dataset.k===S.look)}}

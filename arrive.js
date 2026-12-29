@@ -54,12 +54,14 @@ function byNumber(d){const n=(/^(\d+[A-Za-z]?)\s+\S/.exec((d.n||'').trim())||/^(
  try{for(const f of map.querySourceFeatures('osm',{sourceLayer:'housenumber'})){if(String(f.properties.housenumber).toLowerCase()!==n.toLowerCase())continue;for(const p of f.geometry.type==='Point'?[f.geometry.coordinates]:f.geometry.coordinates)if(dist(p,d.p)<150)L.push(p)}}catch{}
  return L.length&&L.every(p=>dist(p,L[0])<20)?L[0]:null}
 /* a slow, soft pulse so the eye finds it */
+/* in the 3D world the light lies on the ground around the building, so the building itself stays in plain sight. On the other maps it lies on top */
+let under=null;const lay=()=>{if(!map.getLayer('houseG'))return;const u=!!map.getLayer('real')&&!!window.REAL?.on;if(u===under&&(!u||map.getLayersOrder().indexOf('houseG')<map.getLayersOrder().indexOf('real')))return;under=u;const b=u?'real':map.getLayer('hazHeat')?'hazHeat':undefined;for(const l of['houseG','houseF','houseW','houseL'])map.moveLayer(l,b);map.setPaintProperty('houseF','fill-opacity',.5)};
 let beat=0;const calm=matchMedia('(prefers-reduced-motion:reduce)');
-setInterval(()=>{if(H?.pt&&!calm.matches&&map.getLayer('houseG'))map.setPaintProperty('houseG','line-opacity',(beat^=1)?.35:1)},900);
+setInterval(()=>{if(H?.pt)lay();if(H?.pt&&!calm.matches&&map.getLayer('houseG'))map.setPaintProperty('houseG','line-opacity',(beat^=1)?.35:1)},900);
 function light(h){if(!ready)return;if(!map.getSource('house')){map.addSource('house',{type:'geojson',data:empty});const b=map.getLayer('hazHeat')?'hazHeat':undefined;
   map.addLayer({id:'houseG',type:'line',source:'house',layout:{'line-join':'round'},paint:{'line-width':38,'line-blur':16,'line-opacity':1,'line-opacity-transition':{duration:800,delay:0}}},b);map.addLayer({id:'houseF',type:'fill',source:'house',paint:{'fill-opacity':.5}},b);map.addLayer({id:'houseW',type:'line',source:'house',layout:{'line-join':'round'},paint:{'line-color':'#fff','line-width':8}},b);map.addLayer({id:'houseL',type:'line',source:'house',layout:{'line-join':'round'},paint:{'line-width':4}},b)}
  if(!h?.pt){spot.remove();return void map.getSource('house').setData(empty)}
- for(const i of['houseF','houseG'])map.setPaintProperty(i,i==='houseF'?'fill-color':'line-color',COL.r);map.setPaintProperty('houseL','line-color',COL.r);
+ for(const i of['houseF','houseG'])map.setPaintProperty(i,i==='houseF'?'fill-color':'line-color',COL.r);map.setPaintProperty('houseL','line-color',COL.r);lay();
  const o=h.guess?null:outline(h.pt);h.found=!!o||h.guess;map.getSource('house').setData({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:o||[Array.from({length:37},(_,i)=>move(h.pt,i*10,12))]}});
  spot.getElement().firstElementChild.textContent=(h.name.match(/^\d+[A-Za-z]?(?=\s)/)||[h.dest.n||h.name])[0];spot.setLngLat(h.pt).addTo(map);pin.remove()}
 /* close enough to read, wide enough that the building beside the road stays on the screen */
@@ -67,7 +69,7 @@ function zoom(z){if(!H?.pt||H.here)return z;const a=adiff(showH,brg(show,H.pt))*
  return Math.max(16.5,Math.min(z,Math.log2(k*(innerWidth/2-64)/Math.max(8,x)),y>0?Math.log2(k*innerHeight*.12/Math.max(4,y)):99))}
 /* arrived: car and building together, turned the way the car stands so left stays left */
 function frameBoth(){if(!H?.here||!H.pt)return false;const b=new maplibregl.LngLatBounds();b.extend(show);b.extend(H.pt);map.stop();map.setPadding({top:0,bottom:0,left:0,right:0});const T=$('top').offsetHeight||190,D=$('dash').offsetHeight||150,L=innerHeight<520;
- map.fitBounds(b,{bearing:showH,pitch:S.flat?0:30,maxZoom:18.7,padding:{top:L?70:Math.min(innerHeight*.42,T+90),bottom:Math.min(innerHeight*.35,D+60),left:L?innerWidth*.46:75,right:75},duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:1200});return true}
+ map.fitBounds(b,{bearing:showH,pitch:S.flat?0:window.STREET?.world?54:30,maxZoom:18.7,padding:{top:L?70:Math.min(innerHeight*.42,T+90),bottom:Math.min(innerHeight*.35,D+60),left:L?innerWidth*.46:75,right:75},duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:1200});return true}
 
 /* ---------- the arrival card ---------- */
 function paint(){const h=H,A=$('arr');document.body.classList.toggle('arrived',!!h?.here);$('hsee').hidden=!(h?.pic&&(h.here||h.left<250));A.hidden=!h?.here;if(!h?.here)return;
