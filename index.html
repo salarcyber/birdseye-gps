@@ -333,7 +333,7 @@ let MBX=load('mbx',''),KEY=load('key',''),TT=load('ttmode','orbis'), LOG=load('l
 /* ---------- themes: a = glow and buttons, r = route, s = signs, p = bars and menus, t = words. Everything else is worked out from these */
 const THEMES={pink:['Hot pink',{a:'#ff2e9a'}],gold:['Gold',{a:'#ffb21f'}],nv:['Night vision',{a:'#7dff9b',r:'#eaffea',s:'#04140a',p:'#04140a',t:'#dcffe2'}],ocean:['Ocean',{a:'#25c7ff',s:'#063f7a',p:'#071a2c',t:'#eaf7ff'}],purple:['Purple',{a:'#b16bff',s:'#3d1a78',p:'#170d29',t:'#f5edff'}],
 red:['Racing red',{a:'#ff3b3b',s:'#1c1c1f',p:'#121214',t:'#ffffff'}],lime:['Lime',{a:'#b6ff2e',s:'#23331a',p:'#12180d',t:'#f7ffe8'}],sunset:['Sunset',{a:'#ff7a3d',r:'#ff9a3d',s:'#6b1f4a',p:'#27101f',t:'#fff1e6'}],ice:['Ice',{a:'#bfe9ff',s:'#1c3a4d',p:'#0f1d27',t:'#f2fbff'}],
-mono:['Black and white',{a:'#ffffff',s:'#000000',p:'#0b0b0b',t:'#ffffff'}],bold:['Easy to read',{a:'#ffe600',s:'#000000',p:'#000000',t:'#ffffff'}],day:['Bright day',{a:'#0a66ff',s:'#00663b',p:'#f4f1ea',t:'#17130a'}]};
+mono:['Black and white',{a:'#ffffff',s:'#000000',p:'#0b0b0b',t:'#ffffff'}],ember:['Ember',{a:'#ff9b30',s:'#0d0b0c',p:'#0c0b0e',t:'#fff6ea'}],bold:['Easy to read',{a:'#ffe600',s:'#000000',p:'#000000',t:'#ffffff'}],day:['Bright day',{a:'#0a66ff',s:'#00663b',p:'#f4f1ea',t:'#17130a'}]};
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,f)=>{a=rgb(a);b=rgb(b);return'#'+a.map((v,i)=>Math.round(v+(b[i]-v)*f).toString(16).padStart(2,'0')).join('')},lum=h=>{const c=rgb(h).map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4);return c[0]*.2126+c[1]*.7152+c[2]*.0722},contrast=(a,b)=>{const x=lum(a)+.05,y=lum(b)+.05;return x>y?x/y:y/x};
 if(!THEMES[S.theme])S.theme=S.nv?'nv':S.gold?'gold':'pink';if(!S.cust)S.cust={};
 /* the colors in use. Words that would be too hard to read on the bars switch to black or white by themselves */
@@ -996,7 +996,7 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="city.js?v=2"></script>
 <script src="street.js?v=6"></script>
 <script src="lane-plan.js?v=1"></script><script src="ride.js?v=2"></script>
-<script src="real.js?v=5"></script>
+<script>if(CARS.sport)CARS.gt=CARS.sport</script><script src="glow.js?v=1"></script><script src="real.js?v=6"></script>
 <script src="cars.js?v=1"></script>
 <script src="places.js?v=1"></script>
 <script src="stops.js?v=1"></script>

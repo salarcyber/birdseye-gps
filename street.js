@@ -57,13 +57,13 @@ function turnOn(v){if(on===v)return;on=v;if(v)world=shows=false;if(v)build();rea
 function around(){if(cityAt&&dist(cityAt,show)<150)return;const r=window.REAL?.tall(show);if(r!=null){cityAt=show.slice();city=r?1:0;return}const f=map.querySourceFeatures('osm',{sourceLayer:'building',filter:['>=',['coalesce',['get','render_height'],0],12]});if(!f.length&&!map.areTilesLoaded())return;cityAt=show.slice();let n=0;for(const x of f.slice(0,600)){let g=x.geometry.coordinates;while(Array.isArray(g[0]))g=g[0];if(dist(g,show)<260&&++n>=5)break}city=n>=5?1:0}
 /* the camera, once a frame while driving. true: done here */
 function cam(dt,leaving){const s=driving?nextStep():null,arr=s?.icon==='arrive'&&s.at-pn<170,want=S.street&&innerHeight>=520&&!S.flat&&driving&&!leaving&&!arr;turnOn(want);if(!want)return false;
- const t=performance.now();dt=Math.min(.6,(t-tick)/1000);tick=t;around();{const r=!!window.REAL?.tick(showH);if(r!==real){real=r;plainWalls();night()}}const d=s?s.at-pn:1e9,turn=d<Math.max(75,spd*5)||route.steps.some(x=>x.at>2&&pn-x.at>=0&&pn-x.at<35),fast=spd>22,A=turn?38:fast?58:city?24:40;
+ const t=performance.now();dt=Math.min(.6,(t-tick)/1000);tick=t;around();{const r=!!window.REAL?.tick(showH);if(r!==real){real=r;plainWalls();night()}}const d=s?s.at-pn:1e9,turn=d<Math.max(75,spd*5)||route.steps.some(x=>x.at>2&&pn-x.at>=0&&pn-x.at<35),fast=spd>22,A=S.low?(turn?9:fast?10:6.8):turn?38:fast?58:city?24:40;
  if(t-veilAt>300){veilAt=t;bareGround(real&&follow&&REAL.covered(show,veil))}
  alt=mixN(alt,A,dt*1.1);
  /* zoom stays the same, because the windows on the walls change size with it: only height and distance move */
- const px=innerHeight/2/Math.tan(FOV/2*R0),mp=78271.5*Math.cos(show[1]*R0),Z=Math.max(17.6,Math.min(19.45,Math.log2(mp*px/150)+S.zoom*.6)),z=Math.abs(Z-Math.round(Z))<.06?Math.round(Z)+.06:Z,D=px*mp/2**z,c=Math.min(.62,Math.max(.12,alt*Math.min(1,D/130)/D)),p=Math.acos(c);
+ const px=innerHeight/2/Math.tan(FOV/2*R0),mp=78271.5*Math.cos(show[1]*R0),Z=Math.max(17.6,Math.min(S.low?20.8:19.45,Math.log2(mp*px/(S.low?46:150))+S.zoom*.6)),z=Math.abs(Z-Math.round(Z))<.06?Math.round(Z)+.06:Z,D=px*mp/2**z,c=Math.min(.62,Math.max(.12,alt*(S.low?1:Math.min(1,D/130))/D)),p=Math.acos(c);
  /* how far behind: so that the car sits just above the bottom bar */
- if(t-seatAt>500){seatAt=t;const w=innerHeight-($('dash').offsetHeight||150)-95-innerHeight/2;seat=seat?mixN(seat,w,.5):w}
+ if(t-seatAt>500){seatAt=t;const w=innerHeight-($('dash').offsetHeight||150)-(S.low?150:95)-innerHeight/2;seat=seat?mixN(seat,w,.5):w}
  back=D*c/Math.tan(Math.max(.05,Math.PI/2-p+Math.atan(seat/px)));
  camZ=z;/* standing still: nothing to draw again, which saves battery */
  const key=[show[0]*1e6|0,show[1]*1e6|0,camH*20|0,z*200|0,p*4e3|0,back*5|0].join();if(key!==still||!on){still=key;map.jumpTo({center:move(show,camH,D*Math.sin(p)-back),zoom:z,pitch:p/R0,bearing:camH,padding:{top:0,bottom:0,left:0,right:0}})}
