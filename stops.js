@@ -37,7 +37,7 @@ function paint(){const B=$('stops'),L=all();B.textContent='';
    if(i)ic('up','Move up',()=>{const Z=all();[Z[i-1],Z[i]]=[Z[i],Z[i-1]];put(Z)});ic('x','Remove',()=>put(all().filter((_,k)=>k!==i)));o.append(l)});B.append(o);
   const p=document.createElement('p');B.append(p);total(p)}
  const w=document.createElement('div');w.className='two';const btn=(t,f)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=t;b.onclick=f;w.append(b)};btn('Add a stop',add);if(L.length>2)btn('Fastest order',sort);B.append(w);
- document.documentElement.style.setProperty('--dash',$('dash').offsetHeight+'px')}
+ document.documentElement.style.setProperty('--bar',$('dash').offsetHeight+'px')}
 async function total(p){const n=++sumN,L=all();if(!pos||driving)return;const{M,real}=await times([pos,...L.map(i=>i.p)]);if(n!==sumN||!p.isConnected||!real)return;p.textContent=`All ${L.length} stops: about ${fmtT(sum(M,L.map((_,i)=>i+1)))} of driving`}
 
 /* ---------- at a stop ---------- */
