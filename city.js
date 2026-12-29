@@ -11,7 +11,7 @@ const goes=x=>/forward|both/.test(x.driveability||'')&&!/driveway|alley|parking|
 
 /* edges of the matched line, placed on the route */
 function place(r,j){const S=poly6(j.shape),E=[];let i=0,d=0;const spot=p=>{let b={d:1e9,p:d};for(let k=i;k<Math.min(r.coords.length-1,i+400);k++){const s=segNear(p,r.coords[k],r.coords[k+1]);if(s.d<b.d-.01)b={d:s.d,k,p:r.cum[k]+s.t*(r.cum[k+1]-r.cum[k])};if(b.d<3&&s.d>60)break}if(b.d<25){i=b.k;d=Math.max(d,b.p)}return d};
- for(const e of j.edges){const a=spot(S[e.begin_shape_index]),z=spot(S[e.end_shape_index]);E.push({a,z,name:(e.names||[]).find(n=>!/^(US|I|VA|MD|DC|SR)[ -]?\d/.test(n))||(e.names||[])[0]||'',tun:!!e.tunnel,round:!!e.roundabout,fast:/motorway|trunk/.test(e.road_class||''),h0:e.begin_heading,h1:e.end_heading,side:(e.end_node?.intersecting_edges||[]).filter(goes).map(x=>x.begin_heading)})}
+ for(const e of j.edges){const a=spot(S[e.begin_shape_index]),z=spot(S[e.end_shape_index]);E.push({a,z,name:(e.names||[]).find(n=>!/^(US|I|VA|MD|DC|SR)[ -]?\d/.test(n))||(e.names||[])[0]||'',tun:!!e.tunnel,round:!!e.roundabout,fast:/motorway|trunk/.test(e.road_class||''),h0:e.begin_heading,h1:e.end_heading,n:e.lane_count||0,sign:e.sign&&Object.keys(e.sign).length?e.sign:null,out:(e.end_node?.intersecting_edges||[]).filter(goes).map(x=>({h:x.begin_heading,use:x.use||''})),side:(e.end_node?.intersecting_edges||[]).filter(goes).map(x=>x.begin_heading)})}
  return E}
 /* stretches of neighbouring edges that share a flag */
 function runs(E,k,gap){const o=[];E.forEach((e,i)=>{if(!e[k])return;const l=o.at(-1);if(l&&e.a-l.z<=gap){l.z=e.z;l.j=i}else o.push({a:e.a,z:e.z,i,j:i})});return o}
@@ -47,8 +47,8 @@ function apply(r,E,now=-1e9){const X=r.steps,put=s=>{let i=X.findIndex(x=>x.at>s
 let busy=null;
 /* asked once per route, never waited for */
 async function look(r){if(!r||r.city||r.len<150)return;r.city='asked';let n=r.coords.length;if(r.len>MAX)n=r.cum.findIndex(c=>c>MAX);
- const q={encoded_polyline:pack(r.coords.slice(0,n)),costing:'auto',shape_match:'walk_or_snap',filters:{action:'include',attributes:['shape','edge.names','edge.tunnel','edge.roundabout','edge.road_class','edge.begin_heading','edge.end_heading','edge.begin_shape_index','edge.end_shape_index','node.intersecting_edge.begin_heading','node.intersecting_edge.driveability','node.intersecting_edge.use']}};
- try{const j=await get(URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(q)},15000);if(!j.edges?.length)return;const live=route===r&&driving;apply(r,place(r,j),live?pn:-1e9);r.city='done';if(live)$('arrow').dataset.k=''}catch(e){console.warn('city',e)}}
+ const q={encoded_polyline:pack(r.coords.slice(0,n)),costing:'auto',shape_match:'walk_or_snap',filters:{action:'include',attributes:['shape','edge.names','edge.tunnel','edge.roundabout','edge.road_class','edge.lane_count','edge.sign.exit_number','edge.sign.exit_branch','edge.sign.exit_toward','edge.sign.exit_name','edge.begin_heading','edge.end_heading','edge.begin_shape_index','edge.end_shape_index','node.intersecting_edge.begin_heading','node.intersecting_edge.driveability','node.intersecting_edge.use']}};
+ try{const j=await get(URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(q)},15000);if(!j.edges?.length)return;const live=route===r&&driving;const E=place(r,j);apply(r,E,live?pn:-1e9);try{window.EXITS?.apply(r,E)}catch(e){console.warn('exits',e)}r.city='done';if(live)$('arrow').dataset.k=''}catch(e){console.warn('city',e)}}
 
 /* ---------- where in a tunnel: GPS is gone, so the car keeps its last speed until the far end ---------- */
 const tunnelAt=p=>route?.tunnels?.find(t=>p>t.a-40&&p<t.z+5)||null;
