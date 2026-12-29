@@ -12,7 +12,7 @@ const all=()=>[...(dest?[dest]:[]),...later];
 function keep(){const L=all();save('trip',later.length||count&&L.length?{L:L.map(slim),count,t:Date.now()}:null)}
 document.head.insertAdjacentHTML('beforeend',`<style>#stops{margin-top:12px}#stops ol{list-style:none;margin:0 0 8px;padding:0;max-height:30vh;overflow:auto}#stops li{display:flex;align-items:center;gap:10px;min-height:52px;border-top:1px solid var(--line)}#stops li:first-child{border:0}#stops i,.stopn{flex:none;width:34px;height:34px;border-radius:50%;background:rgb(var(--n));color:var(--on);display:grid;place-items:center;font:900 19px/1 Overpass,Arial,sans-serif;font-style:normal;padding-top:3px}
 .stopn{border:3px solid #fff;box-shadow:0 2px 6px #000a}#stops b{flex:1;font-size:18px;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}#stops .ic{width:44px;height:48px}#stops .two{display:flex;gap:8px}#stops .two .btn{flex:1;font-size:17px}#stops p{margin:0 0 8px;font-weight:700;font-size:17px}
-#nextup h2{margin:0;font-size:28px;font-weight:900;line-height:1.1}#nextup small{display:block;color:var(--dim);font-size:17px;font-weight:700}#nextup .btn.go{width:100%;min-height:76px;font-size:30px;margin-top:12px}#nextup div{display:flex;gap:8px;margin-top:8px}#nextup div .btn{flex:1}.fa #nextup,.fa #stops{direction:rtl}#stopof{display:block;font-weight:700}#stopof:empty{display:none}</style>`);
+#nextup h2{margin:0;font-size:28px;font-weight:900;line-height:1.1}#nextup small{display:block;color:var(--dim);font-size:17px;font-weight:700}#nextup .btn.go{width:100%;min-height:76px;font-size:30px;margin-top:12px}#nextup div{display:flex;gap:8px;margin-top:8px}#nextup div .btn{flex:1}.fa #nextup,.fa #stops{direction:rtl}#stopof{display:block;font-weight:700}#stopof:empty{display:none}.onward #rp,.onward #arr .d{display:none!important}</style>`);
 $('card').querySelector('.row').insertAdjacentHTML('beforebegin','<div id="stops"></div>');
 $('card').insertAdjacentHTML('afterend','<div id="nextup" hidden><small id="nlab"></small><h2 id="nname" dir="auto"></h2><small id="naddr" dir="auto"></small><button type="button" class="btn go" id="ngo">Go</button><div><button type="button" class="btn" id="nskip">Skip</button><button type="button" class="btn" id="nend">End trip</button></div></div>');
 $('left').insertAdjacentHTML('afterend','<small id="stopof"></small>');
@@ -53,7 +53,7 @@ $('ngo').onclick=go;$('nskip').onclick=()=>{later.shift();count++;next()};$('nen
  if(later.length){count++;next();window.HOUSE?.frame()}else{count=0;keep();paint()}}}
 /* End in the middle of a trip keeps the rest, so nothing has to be typed again. Closing the route screen forgets it */
 {const base=stop;stop=k=>{const cur=dest,was=driving,pre=!!sim;base(k);if(arriving)return;if(was&&cur&&later.length){if(pre)return void put([cur,...later]);later.unshift(cur);return next()}clear()}}
-{const base=chrome;chrome=()=>{base();$('nextup').hidden=!wait||driving||!!dest;if(!$('nextup').hidden)$('gauges').hidden=true}}
+{const base=chrome;chrome=()=>{base();$('nextup').hidden=!wait||driving||!!dest;document.body.classList.toggle('onward',!$('nextup').hidden);if(!$('nextup').hidden)$('gauges').hidden=true}}
 {const s=load('trip',null);if(s?.L?.length&&Date.now()-s.t<DAY){later=s.L;count=s.count||0;next()}else paint()}
 {const base=setLang;setLang=async l=>{const r=base(l);paint();return r}}
 if(!ready)map.once('style.load',()=>setTimeout(paint));
