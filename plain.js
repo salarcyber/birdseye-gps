@@ -26,7 +26,7 @@ const DAY_LIGHT=()=>{const h=new Date().getHours();return!(S.night&&(h>=19||h<6)
 /* shows the chosen map and colors everything that has to be read on top of it */
 function dress(){
  if(!ready)return;const on=!!S.plain,k=S.nv?'nv':DAY_LIGHT()?'day':'night',c=DRAWN[k],P=(l,p,x)=>map.getLayer(l)&&map.setPaintProperty(l,p,x),V=(l,x)=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',x?'visible':'none');
- for(const l of['sat','satx'])V(l,!on);
+ for(const l of['satb','sat','satx'])V(l,!on);
  for(const l of['dGrass','dPark','dPlay','dRiver','dWater','dBuild','dRail','dRim','dRoad','dRim2','dRoad2'])V(l,on&&!(l==='dBuild'&&S.b3d));
  P('space','background-color',on?c.land:'#05060a');
  if(on){for(const l of['dGrass','dPark','dPlay'])P(l,'fill-color',c.green);P('dRiver','line-color',c.water);P('dWater','fill-color',c.water);P('dBuild','fill-color',c.build);P('dBuild','fill-outline-color',c.edge);P('dRail','line-color',c.edge);
@@ -36,7 +36,7 @@ function dress(){
  P('b3d','fill-extrusion-color',on?c.b3d:'#f4efe6');
  /* on white roads the route needs a dark edge, and it no longer has to let a photo show through */
  const light=on&&k==='day',z=(a,b)=>['interpolate',['linear'],['zoom'],17,1,18.5,on?a:b];
- P('rcase','line-color',light?'#17130a':S.nv?NEON():lum(COL.r)>.75?'#17130a':'#fff');P('rcase','line-opacity',z(1,.6));P('rline','line-opacity',z(1,.72));P('accL','line-color',light?'#17130a':'#fff');
+ P('rcase','line-color',light?'#17130a':S.nv?NEON():lum(COL.r)>.75?'#17130a':'#fff');P('rcase','line-opacity',1);P('rline','line-opacity',z(1,.9));P('accL','line-color',light?'#17130a':'#fff');
  /* the turn arrow is white on photos and dark on white roads */
  P('tcase','line-color',light?'#fff':'#17130a');P('tline','line-color',light?'#17130a':'#fff');P('thead','fill-color',light?'#17130a':'#fff');P('thead','fill-outline-color',light?'#fff':'#17130a');
  const b=$('swap');b.classList.toggle('tosat',on);b.setAttribute('aria-label',on?'Show satellite photos':'Show the normal map')}
