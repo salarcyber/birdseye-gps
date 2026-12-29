@@ -14,7 +14,7 @@ const side=i=>/left|uturn/.test(i)?'L':/right/.test(i)?'R':/arrive/.test(i)?'A':
 const EARLY={motorway:[1300,800],trunk:[950,650]},early=h=>EARLY[(h||'').replace('_link','')]||[600,400];
 /* the lanes that make the turn at the end of this stretch */
 function goal(r,s,best){const k=side(s.icon);if(!k)return null;if(k==='A')return[r.n-1];const n=r.n,L=s.lanes;
- if(L?.length>1){let on=best&&best.n===L.length?best.best:L.map((l,i)=>l.valid?i:-1).filter(i=>i>=0);if(on.length){if(L.length!==n)on=on[0]===0&&k==='L'?on:on.at(-1)===L.length-1?on.map(i=>i+n-L.length):on[0]===0?on:[];on=on.filter(i=>i>=0&&i<n);if(on.length)return on}}
+ if(L?.length>1){let on=best&&best.n===L.length?best.best:L.map((l,i)=>l.valid?i:-1).filter(i=>i>=0);if(on.length){/* the sign counts other lanes than the road has here, because the lanes for turning only start further on. "The two left lanes" would then take in a lane that goes straight on. The outside lane on the side of the turn is always right */if(L.length!==n)return[k==='L'?0:n-1];return on}}
  const bit=k==='L'?2:4,m=r.m?all(r).filter(i=>r.m[i]&bit):[];return m.length?m:[k==='L'?0:n-1]}
 /* the same lanes, only the arrows start here */
 const alike=(A,B)=>A.n===B.n&&(!A.L&&!A.R||A.L===B.L&&A.R===B.R&&String(A.m)===String(B.m));
@@ -22,7 +22,8 @@ const alike=(A,B)=>A.n===B.n&&(!A.L&&!A.R||A.L===B.L&&A.R===B.R&&String(A.m)===S
    the one that lines up best goes on (jog: how far the mapped line itself moves to the right here). No clear answer: the right one is added or ends */
 function link(A,B,jog=0){if(alike(A,B))return{f:j=>j,back:j=>[j]};const ta=thru(A),tb=thru(B),lo=Math.min(0,tb-ta),hi=Math.max(0,tb-ta);if(ta<1||tb<1)return{f:j=>Math.max(0,Math.min(B.n-1,j-A.L+B.L)),back:j=>[Math.max(0,Math.min(A.n-1,j-B.L+A.L))]};
  const cost=s=>{let e=0,n=0;for(let t=0;t<ta;t++)if(t+s>=0&&t+s<tb){e+=Math.abs(A.x(A.L+t)-jog-B.x(B.L+t+s));n++}return e/n};let s0=0,best=cost(0);for(let s=lo;s<=hi;s++)if(cost(s)<best-1){best=cost(s);s0=s}
- const cl=(v,n)=>Math.max(0,Math.min(n-1,v));return{f:j=>B.L+cl(cl(j-A.L,ta)+s0,tb),back:j=>[A.L+cl(cl(j-B.L,tb)-s0,ta)],live:[...Array(ta).keys()].filter(t=>t+s0>=0&&t+s0<tb).map(t=>A.L+t)}}
+ const cl=(v,n)=>Math.max(0,Math.min(n-1,v)),/* a lane for turning that was there already goes on as one, also when another one begins beside it */pk=(P,Q,j)=>j<P.L&&Q.L?cl(j+Q.L-P.L,Q.L):j>=P.n-P.R&&Q.R?Q.n-Q.R+cl(j-(P.n-P.R),Q.R):null;
+ return{f:j=>pk(A,B,j)??B.L+cl(cl(j-A.L,ta)+s0,tb),back:j=>[pk(B,A,j)??A.L+cl(cl(j-B.L,tb)-s0,ta)],live:[...Array(A.n).keys()].filter(j=>pk(A,B,j)!=null||j>=A.L&&j<A.n-A.R&&j-A.L+s0>=0&&j-A.L+s0<tb)}}
 /* S: [{r,h,a,z}] stretches in order, T: turns [{at,icon,lanes}], best(turn), first: the lane to start in or null. Gives [{a,z,lane,r}] */
 function plan(S,T,best=()=>null,first=null,jog=()=>0){for(let i=1;i<S.length;i++)if(S[i].r&&S[i-1].r)S[i].k=link(S[i-1].r,S[i].r,jog(S[i].a));const legs=[];let l=[],n=0;for(const s of S){while(n<T.length&&s.a>=T[n].at-STEP*.6){legs.push({s:l,t:T[n++]});l=[]}l.push(s)}legs.push({s:l,t:T[n]&&S.length&&T[n].at<=S.at(-1).z+STEP?T[n]:null});
  const out=[];let cur=first,came=null;

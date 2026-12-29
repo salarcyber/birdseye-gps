@@ -8,24 +8,29 @@ const MC=maplibregl.MercatorCoordinate,R0=Math.PI/180,FAR=900,NEAR=850;
 let V=null,OLD=null,mixAt=0,amt=0,amtAt=0,X=new Map,XV='',XR=null,V0='',lastQ=null;const STEP=5,G={segNear,adiff,brg},soft=u=>u*u*(3-2*u);
 /* no lanes on the map: the middle of our side, by kind of road */
 const WIDE={motorway:0,trunk:2.8,primary:3.3,secondary:2.5,tertiary:2.3,residential:2,unclassified:2,living_street:1.6};
-function sample(k){let v=X.get(k);if(v)return v;const a=at(k*STEP),u=LaneLook.under(a.q,a.h,ROADS,G,X.get(k-1)?.u),t=u?.r.t;v={u:u?.r,r:null,h:t?.highway||'',mid:null,key:''};
+/* the road list hasn't arrived (a busy server, a weak signal): the roads of the drawn map stand in, with the usual two lanes on each half of a big road */
+let ROUGH=[],roughAt=0;ROUGH.rough=true;const far=()=>!roadC||!ROADS.length||dist(roadC,show)>2600;
+function roads(){if(!far())return ROADS;const n=performance.now();if(n-roughAt<4000)return ROUGH;roughAt=n;let L=[];try{for(const f of map.querySourceFeatures('osm',{sourceLayer:'transportation'})){const p=f.properties;if(!/^(primary|secondary|tertiary)$/.test(p.class)||p.ramp||!p.oneway)continue;for(const c of f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.coordinates||[]){if(c.length<2)continue;const g=+p.oneway<0?c.slice().reverse():c,x=g.map(q=>q[0]),y=g.map(q=>q[1]);L.push({g,t:{highway:p.class,oneway:'yes'},box:[Math.min(...x)-.0002,Math.min(...y)-.0002,Math.max(...x)+.0002,Math.max(...y)+.0002]})}}}catch{return ROUGH}
+ if(L.length===ROUGH.length)return ROUGH;LaneLay.guess(L);L.rough=true;return ROUGH=L}
+function sample(k){let v=X.get(k);if(v)return v;const a=at(k*STEP),l=X.get(k-1)?.u,u=LaneLook.under(a.q,a.h,ROADS,G,l)||(far()?LaneLook.under(a.q,a.h,ROUGH,G,l):null),t=u&&(u.r.s||u.r.t);v={u:u?.r,r:null,h:t?.highway||'',mid:null,key:''};
  if(t){const y=LaneLay.lay(t);v.r=LanePlan.row(t,u.f);v.mid=y&&!y.lone?LaneLay.middle(y,u.f):y||/^(yes|1|-1|true)$/.test(t.oneway||'')||t.junction==='roundabout'||/_link$/.test(t.highway)?0:WIDE[t.highway]||0;v.mid=Math.max(0,Math.min(9,v.mid))}
  v.key=v.r?[v.r.n,v.r.L,v.r.R,v.r.x(0).toFixed(1),v.r.m||'',v.h].join():'u'+v.mid;X.set(k,v);return v}
-const version=()=>roadC+'|'+ROADS.length;
+const version=()=>roadC+'|'+ROADS.length+'|'+(far()?ROUGH.length:'');
 /* a few samples at a time, so that no picture has to wait for them. true: known far enough ahead */
 function fill(n,p){const v=version();if(XR!==route||XV!==v){X=new Map;XR=route;XV=v}const k0=Math.max(0,Math.floor((p-80)/STEP)),k1=Math.min(Math.ceil(route.len/STEP),k0+500);for(let k=k0;k<=k1;k++){if(X.has(k))continue;if(n--<=0)return k-k0;sample(k)}for(const k of X.keys()){if(k>=k0-20)break;X.delete(k)}return 1e9}
 const turns=p=>route.steps.filter(s=>s.at>p&&s.at<p+2600),best=s=>{const i=route.steps.indexOf(s);try{return bestLane(s,route.steps[i+1],Math.max(0,s.at-pn))}catch{return null}};
 const signs=()=>turns(pn).filter(s=>s.at<pn+1500).map(s=>best(s)?.best).join('/');
 const pair=(q,o,c)=>[(q[0]-o[0])*111195*c,(q[1]-o[1])*111195];
 function plan(p){const k0=Math.max(0,Math.floor((p-80)/STEP)),end=Math.ceil(route.len/STEP);let k1=k0;while(k1<end&&X.has(k1+1))k1++;if(k1-k0<4)return;
- const T=turns(k0*STEP),XS=[];for(let k=k0;k<=k1;k++)XS.push(X.get(k));const S=LanePlan.group(XS,k0,T.map(s=>s.at));
+ const T=turns(k0*STEP),XS=[];for(let k=k0;k<=k1;k++)XS.push(X.get(k));/* inside a crossing the map has short pieces with other lanes, or none. Up to the bend you stay in the lane you came in */for(const t of T){const a=Math.floor(((t.in??t.at)-1)/STEP)-k0,z=Math.round(t.at/STEP)-k0;let i=a;while(i>0&&a-i<5&&!XS[i]?.r)i--;if(i>0&&XS[i]?.r)for(let m=i+1;m<z&&m<XS.length;m++)XS[m]=XS[i]}const S=LanePlan.group(XS,k0,T.map(s=>s.at));
  /* go on in the lane the line is in now */
  let first=null;const r0=S[0]?.r;if(r0){const i=V?.r===route?k0-V.k0:-1;if(i>=0&&V.N[i]===r0.n)first=V.lane[i];else if(lastQ){const a=at(p),c=Math.cos(a.q[1]*R0),[x,y]=pair(lastQ,a.q,c),d=x*Math.cos(a.h*R0)-y*Math.sin(a.h*R0);if(Math.hypot(x,y)<14)first=[...Array(r0.n).keys()].reduce((b,j)=>Math.abs(r0.x(j)-d)<Math.abs(r0.x(b)-d)?j:b,0)}}
  /* how far the mapped line itself moves sideways after (w=1) or before (w=-1) a point. A curve that was there already doesn't count */
  const swing=(i,w,m)=>{const g=j=>at((k0+j)*STEP),a=g(i-w),b=g(i-w*8),K0=adiff(b.h,a.h)/35,K=Math.abs(K0)<.06?0:Math.max(-.4,Math.min(.4,K0)),c=Math.cos(a.q[1]*R0),o=[];for(let j=0;j<=m;j++){const p=g(i+w*j);if(Math.abs(adiff(a.h,p.h))>40)break;const[x,y]=pair(p.q,a.q,c),s=(j+1)*STEP;o.push(x*Math.cos(a.h*R0)-y*Math.sin(a.h*R0)-K*R0*s*s/2)}return o};
  const L=LanePlan.plan(S,T,best,first,z=>{const i=Math.round(z/STEP)-k0,f=swing(i,1,8).at(-1)||0,b=swing(i,-1,8).at(-1)||0;return Math.abs(f)>=Math.abs(b)?f:-b}),n=k1-k0+1,O=at(k0*STEP).q,c=Math.cos(O[1]*R0),A=[],lane=[],N=[],Q=[];let e=0;
- for(let i=0;i<n;i++){const d=(k0+i)*STEP;while(e<L.length-1&&d>=L[e].z)e++;const s=L[e],a=at(d),on=s&&d>=s.a-STEP&&d<=s.z+STEP&&s.lane!=null,o=on?s.r.x(s.lane):X.get(k0+i).mid;lane.push(on?s.lane:null);N.push(on?s.r.n:0);Q.push({q:a.q,h:a.h,o})}
+ for(let i=0;i<n;i++){const d=(k0+i)*STEP;while(e<L.length-1&&d>=L[e].z)e++;const s=L[e],a=at(d),on=s&&d>=s.a-STEP&&d<=s.z+STEP&&s.lane!=null,o=on?s.r.x(s.lane):XS[i].mid;lane.push(on?s.lane:null);N.push(on?s.r.n:0);Q.push({q:a.q,h:a.h,o})}
  /* a few meters the map knows nothing about: from the last known place to the next */
+ /* right up to a turn the line stays where it was: sliding to the middle there would mean leaving the lane that turns */for(const t of T){const c=Math.round(t.at/STEP)-k0;if(c<2||c>=n||!/left|right/.test(t.icon))continue;let i=c;while(i>0&&lane[i-1]==null)i--;if(i<1||c-i>40)continue;const o=Q[i-1].o;for(let m=i;m<c;m++)Q[m].o=o}
  for(let i=0;i<n;i++)if(Q[i].o==null){let j=i;while(j<n&&Q[j].o==null)j++;const u=i?Q[i-1].o:j<n?Q[j].o:0,v=j<n?Q[j].o:0;for(let m=i;m<j;m++)Q[m].o=j-i>30?(m-i<8?u*(1-(m-i)/8):j-m<8?v*(1-(j-m)/8):0):u+(v-u)*(m-i+1)/(j-i+1);i=j}
  /* where a road splits or a ramp begins, the mapped line swings to the side. The place in the road gives way by just as much, so the path goes straight on */
  for(const s of S){const i=Math.round(s.a/STEP)-k0;if(i<2||i>=n-2)continue;const e=Q[i-1].o-Q[i].o,ramp=/_link/.test(s.h+S[S.indexOf(s)-1]?.h),m=ramp?26:9;if(Math.abs(e)<1.2||Math.abs(adiff(Q[i-1].h,Q[Math.min(n-1,i+2)].h))>40)continue;
@@ -45,7 +50,7 @@ function spot(p){let q=pos(V,p);if(!q)return null;if(OLD){const o=pos(OLD,p),t=M
 /* place and direction of the car at this point of the route. null: no lanes here, the plain route is used */
 function place(p){if(!amt||S.look!=='world'||V?.r!==route)return null;const q=spot(p),a=spot(p-1.2),b=spot(p+1.2);if(!q||!a||!b)return null;if(Math.abs(p-showP)<1)lastQ=q;return{q,h:dist(a,b)>.3?brg(a,b):at(p).h}}
 /* it moves over gently once the lanes are known */
-function ease(){const t=performance.now(),dt=Math.min(.1,(t-amtAt)/1000);amtAt=t;const go=S.look==='world'&&driving&&route&&ROADS.length>0&&typeof LanePlan!=='undefined';if(!go){amt=0;V=OLD=null;lastQ=null;return}
+function ease(){const t=performance.now(),dt=Math.min(.1,(t-amtAt)/1000);amtAt=t;const go=S.look==='world'&&driving&&route&&(ROADS.length>0||ROUGH.length>0)&&typeof LanePlan!=='undefined';if(!go){amt=0;V=OLD=null;lastQ=null;return}
  if(V?.r!==route){const had=!!V;if(fill(had?260:90,pn)>210){plan(pn);if(!had)amt=0}else if(!had)amt=0}if(V?.r===route&&amt<1)amt=Math.min(1,amt+dt/1.6)}
 /* more roads were loaded, the sign knows more, or the end of the plan comes closer */
 function renew(){if(V?.r!==route)return;const far=fill(60,pn);if(far<1e9&&(far+Math.floor(Math.max(0,pn-80)/STEP))*STEP<Math.min(route.len,pn+1800))return;if(V0!==XV+signs()||V.k1*STEP<Math.min(route.len-STEP,pn+1900))plan(pn)}
@@ -90,4 +95,4 @@ function live(){return!bad&&driving&&!!route&&route.len>30&&map.getZoom()>14.2&&
 /* the library's own line starts where this one ends */
 let was=false;function check(){ease();if(!ready||bad)return;if(!map.getLayer('ride')&&map.getLayer('thead'))map.addLayer(layer,'b3d');const l=live();if(l)renew();if(l!==was){was=l;turnK='';drawRoute()}}
 setInterval(()=>{check()},500);
-return{place,laneAt,live,ease,NEAR,get turn(){return turn},set turn(v){turn=v},get info(){return{live:live(),seen,amt,n,bad}}}})();
+return{roads,debug:()=>V&&V.L.map(e=>[e.a,e.z,e.lane,e.r?.n]),place,laneAt,live,ease,NEAR,get turn(){return turn},set turn(v){turn=v},get info(){return{live:live(),seen,amt,n,bad}}}})();

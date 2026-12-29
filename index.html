@@ -309,7 +309,7 @@ body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.13.0/dist/maplibre-gl.js"></script>
 <script src="offline.js?v=2"></script>
 <script src="lanes.js?v=4"></script>
-<script src="lane-lay.js?v=1"></script>
+<script src="lane-lay.js?v=2"></script>
 <script src="side.js?v=1"></script>
 <script src="shape.js?v=1"></script>
 <script src="plain.js?v=4"></script>
@@ -483,7 +483,11 @@ function arrow(m,cls){if(m==='arrive')return'<svg viewBox="0 0 64 64" fill="none
 function mkRoute(coords,dur,steps,x={}){const cum=[0];for(let i=1;i<coords.length;i++)cum.push(cum[i-1]+dist(coords[i-1],coords[i]));return{coords,cum,len:cum.at(-1),dur,steps,limits:[],names:[],...x}}
 const nameOf=s=>[s.ref&&s.ref.split(';')[0],s.name].filter((v,i,a)=>v&&a.indexOf(v)===i).slice(0,2).join(' ');
 /* some services file every ramp under a slight turn, even one that is a real left or right at a junction */
-function squareUp(r){for(const s of r.steps){if(!/^(straight|slight left|slight right)$/.test(s.icon))continue;const t=s.text||'',say=/^turn (left|right)\b/i.exec(t),a=adiff(at(s.at-25,r).h,at(s.at+25,r).h);
+/* a turn is where the road really bends. Crossing a wide road first, the route service already counts the turn as done at the near side, up to 40 meters early:
+   the sign then showed the turn after it, and the line left its lane, while you were still waiting to turn. s.in keeps where the crossing starts */
+function corners(r){r.steps.forEach((s,i)=>{if(!/^(sharp )?(left|right)$|^uturn/.test(s.icon)||s.in!=null||s.at<12)return;const w=/right/.test(s.icon)?1:-1,end=Math.min(s.at+48,r.len-4,(r.steps[i+1]?.at??1e9)-6),h=at(s.at-8,r).h;let m=0;for(let d=s.at;d<=end;d+=2){const a=adiff(h,at(d,r).h)*w;if(a>m)m=a;if(m>=80)break}if(m<40)return;
+ for(let d=s.at-6;d<=end;d+=1)if(adiff(h,at(d,r).h)*w>=m/2){if(d-s.at>4){s.in=s.at;s.at=d}return}})}
+function squareUp(r){corners(r);for(const s of r.steps){if(!/^(straight|slight left|slight right)$/.test(s.icon))continue;const t=s.text||'',say=/^turn (left|right)\b/i.exec(t),a=adiff(at(s.at-25,r).h,at(s.at+25,r).h);
  if(say)s.icon=say[1].toLowerCase();else if(s.at>25&&Math.abs(a)>60&&!/\b(keep|bear|slight|fork|merge|exit|straight|continue)\b/i.test(t)&&!s.icon.endsWith(a<0?'right':'left'))s.icon=a<0?'left':'right'}return r}
 function osrmText(s){const m=s.maneuver,mod=m.modifier||'straight',n=s.name||(s.ref||'').split(';')[0],to=s.destinations?s.destinations.split(',').slice(0,2).join(','):'',on=n?' onto '+n:'',side=mod.includes('left')?'left':'right';
  switch(m.type){case'arrive':return'Arrive at your destination';case'depart':return'Head out'+(n?' on '+n:'');
@@ -628,10 +632,10 @@ function leadP(){const now=performance.now();let p=prog+nowMove()[2]+adj;
  if(!sim&&sensing())for(const s of route.steps){if(s.at<prog-30)continue;if(s.at>p+60)break;if(s.done||s.go||Math.abs(s.ang)<48||Math.abs(s.at-p)>60)continue;const f=(yAt(now)-yAt(now-4500))*Math.sign(s.ang)/Math.abs(s.ang);
   if(f>.5){s.done=true;if(p<s.at+1.5){adj+=s.at+1.5-p;p=s.at+1.5}}else if(f>.25&&p<s.at-6&&p>s.at-25){adj+=s.at-6-p;p=s.at-6}else if(p>s.at-1.5&&prog<s.at+16)p=s.at-1.5;break}
  return Math.max(0,Math.min(route.len,p))}
-/* catching up with a new reading starts and ends softly, or the car would lurch with each one */
-let catchV=0;function advance(dt){adj*=Math.exp(-dt/6);
+/* catching up with a new reading starts and ends softly, or the car would lurch with each one. Standing at a light it never rolls back: a few meters too far is only GPS being unsure */
+let catchV=0,backAt=-1e9;function advance(dt){adj*=Math.exp(-dt/6);
  if(sim){/* a preview knows both ends of each half second, so the car glides from one to the other */const T=.5,A=sim.a??sim.p,D=sim.p-A,v0=sim.va??sim.v??0,v1=sim.v||0,u=Math.min(1.4,(performance.now()-sim.t)/1000/T),w=u>1?sim.p+v1*T*(u-1):A+v0*T*(u-2*u*u+u*u*u)+D*(3*u*u-2*u*u*u)+v1*T*(u*u*u-u*u),v=u>1?v1:Math.max(0,(v0*T*(1-4*u+3*u*u)+D*(6*u-6*u*u)+v1*T*(3*u*u-2*u))/T);if(Math.abs(w-showP)>30)showP=w;else{showP+=v*dt;showP+=(w-showP)*Math.min(1,dt*3)}return pn=showP}
- const w=leadP(),e=w-showP;if(Math.abs(e)>80){showP=w;catchV=0}else{const v=vNow()*dt;showP+=v;const q=w-showP;catchV+=((q>0?q*6:q*3)-catchV)*Math.min(1,dt*9);showP+=Math.max(q>0?Math.min(q,catchV*dt):catchV*dt,-v-(vNow()<.5?dt*2:0))}pn=showP}
+ const w=leadP(),e=w-showP;/* the first readings after another app was open can be far on */if(Math.abs(e)>(performance.now()-backAt<6000?15:80)){showP=w;catchV=0}else{const V=vNow(),v=V*dt;showP+=v;const q=w-showP,G=q>0?Math.min(q*6,Math.max(7,V*.7)):Math.max(q*3,-Math.max(1,V*.5));catchV+=(G-catchV)*Math.min(1,dt*6);showP+=Math.max(q>0?Math.min(q,catchV*dt):catchV*dt,-v-(vNow()<.5&&q<-14?dt*2:0))}pn=showP}
 function startCompass(){const M=window.DeviceMotionEvent;if(M){const go=()=>window.addEventListener('devicemotion',motion);if(M.requestPermission)M.requestPermission().then(v=>v==='granted'&&go()).catch(()=>{});else go()}
  const D=window.DeviceOrientationEvent;if(!D)return;const on=()=>{window.addEventListener('deviceorientationabsolute',compass);window.addEventListener('deviceorientation',compass)};if(D.requestPermission)D.requestPermission().then(v=>v==='granted'&&on()).catch(()=>{});else on()}
 function arriveHome(){me.setLngLat(pos).addTo(map);paintPhoto();follow=false;map.flyTo({center:pos,zoom:18,pitch:S.flat?0:58,bearing:hdg,duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:4500,essential:true});map.once('moveend',()=>{follow=true;chrome()})}
@@ -680,14 +684,16 @@ function turnOnMap(s,d){const on=s&&S.focus&&s.icon!=='arrive'&&d<Math.max(260,s
  const e=blade.getElement().firstElementChild;e.textContent='';if(s.name&&s.name!==s.text){e.insertAdjacentHTML('beforeend',turnIcon(s));if(s.board&&EXITS.mini(s))e.insertAdjacentHTML('beforeend',EXITS.mini(s));else e.append(s.name);blade.setLngLat(at(s.at).q).addTo(map)}else blade.remove()}
 /* "At this light, turn left onto …" */
 const cueSay=(n,close,t)=>{const c=window.ROADSIDE?.say(n,close);return c?c[0].toUpperCase()+c.slice(1)+t[0].toLowerCase()+t.slice(1):t};
-function guide(){if(LEAVE.sign?.())return;const n=route.steps.findIndex(s=>s.at>2&&s.at>pn-1&&!s.done);const s=route.steps[n];if(!s)return;const d=s.at-pn,nx=route.steps[n+1],cur=curRoad(),ls=laneSide(s.lanes),fa=S.lang==='fa',ex=window.EXITS?EXITS.view(s,d,pn,ls):null,av=ex?null:aheadLane(s,n),far=!av&&!ex&&S.focus&&d>Math.max(900,spd*45)&&!!cur,imm=d<Math.max(35,spd*5),mode=av?'mid ahead':far?'far':imm?'now':d<Math.max(180,spd*18)?'near':'mid',bl=av?null:bestLane(s,nx,d);
- $('turn').hidden=false;const sd=s.icon==='arrive'&&d<1500?arriveSide():null,key=s.at+s.icon+(sd||'')+(far?'f'+cur:'')+(bl?bl.best+bl.why:'')+(av?'a'+av.at:'')+(window.EXITS?EXITS.key(ex):'');if($('arrow').dataset.k!==key){$('arrow').dataset.k=key;$('arrow').innerHTML=far||av?arrow('straight'):sd?sideIcon(sd):turnIcon(s);$('tname').textContent=far?(S.lang==='fa'?'مستقیم در '+cur:'Stay on '+cur):s.icon==='arrive'?(dest?.n||'Destination'):s.name&&s.name!==s.text?s.name:'';$('tact').textContent=av?(S.lang==='fa'?'مستقیم بروید':ACT.straight):sd&&!far?sideTxt(sd):actWord(s);const bd=!far&&!av&&!!s.board&&EXITS.board($('tname'),s);$('tname').dataset.b=bd?EXITS.tabLeft(s)?'l':'r':'';{const k=$('skip'),t=ex?EXITS.strip(ex,fa):'';k.hidden=!t;k.textContent=t;k.className=ex?.next?'go':''}
+/* the name of the road can be missing for a moment, at a crossing or while new roads are read. The sign keeps its shape meanwhile */
+let held=null;const curHeld=()=>{const n=curRoad(),t=Date.now();if(n){held={n,t,r:route};return n}return held?.r===route&&t-held.t<6000?held.n:n};
+function guide(){if(LEAVE.sign?.())return;const n=route.steps.findIndex(s=>s.at>2&&s.at>pn-1&&!s.done);const s=route.steps[n];if(!s)return;const d=s.at-pn,nx=route.steps[n+1],cur=curHeld(),ls=laneSide(s.lanes),fa=S.lang==='fa',ex=window.EXITS?EXITS.view(s,d,pn,ls):null,av=ex?null:aheadLane(s,n),far=!av&&!ex&&S.focus&&d>Math.max(900,spd*45)*(s.ml==='far'?.9:1)&&!!cur,hs=s.ml===undefined||s.ml==='mid'?1:1.15,imm=d<Math.max(35,spd*5)*(s.ml==='now'?1.3:1),mode=av?'mid ahead':far?'far':imm?'now':d<Math.max(180,spd*18)*hs?'near':'mid',bl=av?null:bestLane(s,nx,d);
+ s.ml=mode;$('turn').hidden=false;const sd=s.icon==='arrive'&&d<1500?arriveSide():null,key=s.at+s.icon+(sd||'')+(far?'f'+cur:'')+(bl?bl.best+bl.why:'')+(av?'a'+av.at:'')+(window.EXITS?EXITS.key(ex):'');if($('arrow').dataset.k!==key){$('arrow').dataset.k=key;$('arrow').innerHTML=far||av?arrow('straight'):sd?sideIcon(sd):turnIcon(s);$('tname').textContent=far?(S.lang==='fa'?'مستقیم در '+cur:'Stay on '+cur):s.icon==='arrive'?(dest?.n||'Destination'):s.name&&s.name!==s.text?s.name:'';$('tact').textContent=av?(S.lang==='fa'?'مستقیم بروید':ACT.straight):sd&&!far?sideTxt(sd):actWord(s);const bd=!far&&!av&&!!s.board&&EXITS.board($('tname'),s);$('tname').dataset.b=bd?EXITS.tabLeft(s)?'l':'r':'';{const k=$('skip'),t=ex?EXITS.strip(ex,fa):'';k.hidden=!t;k.textContent=t;k.className=ex?.next?'go':''}
   const L=$('lanes');L.innerHTML='';if(av)laneRow(L,[...Array(av.n).keys()].map(i=>[av.best.includes(i),av.best.includes(i)?'straight':av.why==='ends'?(i<av.best[0]?'slight right':'slight left'):i<av.best[0]?'left':'right']),LaneLook.words(av,S.lang==='fa'),LaneLook.whyAhead(av,S.lang==='fa'));else if(ex&&!bl&&ex.use)laneRow(L,ex.on?[...Array(ex.n).keys()].map(i=>[ex.on.includes(i),ex.on.includes(i)&&!ex.skip&&ex.exit?'slight '+ex.side:'straight']):[],EXITS.words(ex,fa),'');else if(ls){const w=document.createElement('div');s.lanes.forEach((l,i)=>{const e=document.createElement('span');if(bl?bl.best.includes(i):l.valid)e.className='on';e.innerHTML=arrow(l.indications?.[0]||'straight');w.append(e)});const p=document.createElement('p');p.textContent=bl?LaneLook.words(bl,S.lang==='fa'):laneWord(ls);L.append(w,p);if(bl){const y=document.createElement('p');y.className='why';y.textContent=LaneLook.why(bl,S.lang==='fa');L.append(y)}}
-  const t=far?s:nx;$('then').innerHTML='';if(t&&(far||t.at-s.at<400)){$('then').append('Then');$('then').insertAdjacentHTML('beforeend',turnIcon(t));$('then').append(t.icon==='arrive'?'Destination':t.name||t.text)}}
- $('turn').className=mode;$('tdist').textContent=mode==='now'&&d<Math.max(20,spd*2.2)&&s.icon!=='arrive'?(S.lang==='fa'?'همین‌جا':'Now'):fmtD(av?av.at-pn:d);$('top').classList.toggle('turning',mode==='now'&&S.focus);$('turn').classList.toggle('exit',!$('skip').hidden);$('lanes').hidden=!av&&!(ex&&!bl&&ex.use&&(mode!=='now'||ex.skip))&&(far||mode==='now'&&S.focus||!ls||d>(bl?Math.max(830,spd*45):Math.max(500,spd*32)));const one=!!(bl||av)&&!$('lanes').hidden;$('turn').classList.toggle('one',one);$('turn').classList.toggle('brd',!!$('tname').dataset.b);$('turn').classList.toggle('tl',$('tname').dataset.b==='l');$('then').hidden=one||!($('then').childNodes.length&&(far||d<700));
+  const t=far?s:nx;$('then').innerHTML='';if(t&&(far||t.at-s.at<400)){$('then').append('Then');$('then').insertAdjacentHTML('beforeend',turnIcon(t));$('then').append(t.icon==='arrive'?'Destination':far&&t.name===cur?actWord(t):t.name||t.text)}}
+ const TC=$('turn'),keepC=['exit','one','brd','tl'].filter(k=>TC.classList.contains(k)).join(' '),MC=mode+(keepC?' '+keepC:'');if(TC.className!==MC)TC.className=MC;const DT=mode==='now'&&d<Math.max(20,spd*2.2)&&s.icon!=='arrive'?(S.lang==='fa'?'همین‌جا':'Now'):fmtD(av?av.at-pn:d);if($('tdist').textContent!==DT)$('tdist').textContent=DT;$('top').classList.toggle('turning',mode==='now'&&S.focus);$('turn').classList.toggle('exit',!$('skip').hidden);$('lanes').hidden=!av&&!(ex&&!bl&&ex.use&&(mode!=='now'||ex.skip))&&(far||mode==='now'&&S.focus||!ls||d>(bl?Math.max(830,spd*45):Math.max(500,spd*32)));const one=!!(bl||av)&&!$('lanes').hidden;$('turn').classList.toggle('one',one);$('turn').classList.toggle('brd',!!$('tname').dataset.b);$('turn').classList.toggle('tl',$('tname').dataset.b==='l');$('then').hidden=one||!($('then').childNodes.length&&(far||d<700));
  const RS=window.ROADSIDE,cu=av||far||ex?null:RS?.cue(s,d)||null,cc=mode==='now';RS?.sign(cu,cc);
  $('tbar').firstElementChild.style.transform=`scaleX(${Math.max(0,Math.min(1,d/Math.max(400,spd*30)))})`;turnOnMap(s,d);blade.getElement().style.visibility=d<26?'hidden':'';focusMap();
- const H=$('here');H.hidden=!S.focus||!cur||!follow;H.textContent=cur;
+ const H=$('here');H.hidden=!S.focus||!cur||!follow;if(H.textContent!==(cur||''))H.textContent=cur||'';
  const go=(k,t,...f)=>{const id=s.at+s.icon+k;if(!said.has(id)){said.add(id);talk(t,...f)}},A=faStep(s),D=()=>faDist(d),LV=bl?blVoice(bl):ls?[ls.k==='M'?'laneM':'lane'+ls.k+Math.min(3,ls.n)]:[],LE=bl?'. '+blSay(bl):ls&&S.lang!=='fa'?'. '+laneWord(ls):'',key0=s.at+s.icon;
  const now=Math.max(35,spd*5),near=Math.max(180,spd*18);
  if(av)go('a'+av.at,'In '+sayD(av.at-pn)+', '+LaneLook.whyAhead(av).toLowerCase()+'. '+blSay(av),blVoice(av));
@@ -696,7 +702,7 @@ function guide(){if(LEAVE.sign?.())return;const n=route.steps.findIndex(s=>s.at>
  else if(d<near){go('m',s.icon==='arrive'?'Your destination is in '+sayD(d)+(sd?', on the '+sd:''):'In '+sayD(d)+', '+(RS?.say(cu)||'')+s.text[0].toLowerCase()+s.text.slice(1)+LE,[D(),...(RS?.fa(cu)||[]),A==='arrive'?'near':A,...sideFa(sd),...LV]);said.add(key0+'f')}
  else if(bl&&d<Math.max(830,spd*42)&&d>near*1.4)go('l','In '+sayD(d)+', '+s.text[0].toLowerCase()+s.text.slice(1)+'. '+blSay(bl)+'. '+LaneLook.why(bl),[D(),A,...LV]);
  else if(spd>20&&d<1700&&d>1100)go('f','In '+sayD(d)+', '+s.text[0].toLowerCase()+s.text.slice(1),[D(),A==='arrive'?'near':A]);
- $('eta').textContent=clock(tLeft());$('left').textContent=fmtT(tLeft())+', '+fmtD(route.len-pn)}
+ {const a=clock(tLeft()),b=fmtT(tLeft())+', '+fmtD(route.len-pn);if($('eta').textContent!==a)$('eta').textContent=a;if($('left').textContent!==b)$('left').textContent=b}}
 /* points under 3 m apart make sharp slivers in the wide, soft glow */
 /* the line ahead starts at the car. The bends are worked out once for each route, so they don't move while driving */
 let bent=null;function bendRoute(a){if(!driving)return thinLine(route.coords);if(bent?.r!==route.coords){const c=route.coords,o=[],n=c.length;for(let i=0;i<n;i++)o.push([]);bent={r:c,o,i:0}}
@@ -705,7 +711,7 @@ const thinLine=c=>{const n=Math.min(c.length-1,400),o=[c[0]];for(let i=1;i<n;i++
 /* bends drawn round, the way the road runs, instead of corner by corner. Never more than about a meter beside the real line */
 function bend(c,n=700){const o=[c[0]];for(let i=1;i<c.length-1;i++){const a=c[i-1],b=c[i],e=c[i+1];if(i>n){o.push(b);continue}const l1=dist(a,b),l2=dist(b,e);if(l1<.5||l2<.5){o.push(b);continue}const w=Math.abs(adiff(brg(a,b),brg(b,e)))*R;if(w<.04||w>2.4){o.push(b);continue}const t=Math.min(l1*.48,l2*.48,Math.max(w>.6?6.5:0,2.4/Math.sin(w/2))),p=[b[0]+(a[0]-b[0])*t/l1,b[1]+(a[1]-b[1])*t/l1],q=[b[0]+(e[0]-b[0])*t/l2,b[1]+(e[1]-b[1])*t/l2],m=Math.min(8,2+Math.ceil(w*8));for(let k=0;k<=m;k++){const u=k/m,v=1-u;o.push([p[0]*v*v+2*b[0]*u*v+q[0]*u*u,p[1]*v*v+2*b[1]*u*v+q[1]*u*u])}}o.push(c.at(-1));return o}
 function drawRoute(){const src=map.getSource('route');if(!src)return;/* close to the car the line is drawn by ride.js */const from=driving&&route?Math.min(route.len,showP+(window.RIDE?.live()?RIDE.NEAR:0)):0;map.getSource('jam')?.setData({type:'FeatureCollection',features:(route?.jams||[]).filter(j=>j[1]>from+5).map(j=>{const A=at(Math.max(j[0],from)),B=at(j[1]);return{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[A.q,...route.coords.slice(A.i+1,B.i+1),B.q]}}})});if(!route||!driving){turnOnMap(null)}if(!route)return src.setData(empty);const a=at(driving?from:showP),c=bendRoute(a);src.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c.length>1?c:[c[0],c[0]]}})}
-function begin(isSim){driving=true;parkAt=null;pn=0;prepTurns();follow=true;idx=0;prog=showP=0;off=0;said.clear();lastCalc=Date.now();$('arrow').dataset.k='';map.getCanvas().blur();chrome();
+function begin(isSim){driving=true;parkAt=null;pn=0;prepTurns();follow=true;idx=0;prog=showP=0;off=0;said.clear();lastCalc=Date.now();$('arrow').dataset.k='';map.getCanvas().blur();chrome();tools();
  if(isSim){sim={p:0,t:performance.now(),back:pos};}else if(!LEAVE.begin?.(true))talk((route.steps[0]?.text||'Starting route')+'. '+fmtT(route.dur).replace('min','minutes').replace('hr','hours')+' to your destination.',['go',faTime(route.dur)]);if(!isSim)window.trailBegin?.();if(pos&&!isSim)track();else guide();drawRoute()}
 /* left or right of the road, from the building's own position (side.js). Address searches without one look the house number up on the map */
 const SIDE_G={at,adiff,brg,dist,move,segNear};
@@ -718,17 +724,26 @@ const sideSay=x=>x?`. Your destination is on the ${x}`:'',sideFa=x=>x?[x==='left
 const sideIcon=x=>`<svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><g${x==='right'?' transform="matrix(-1 0 0 1 64 0)"':''}><path d="M52 58V6" stroke-dasharray="11 12"/><path d="M20 52C10 39 5 33 5 23a15 15 0 0 1 30 0c0 10-5 16-15 29z" stroke-width="6"/><circle cx="20" cy="23" r="3.500" stroke-width="5"/></g></svg>`;
 function arrived(){const st=streetOf(dest),sd=arriveSide();talk('You have arrived'+sideSay(sd),['arrive',...sideFa(sd)],st);toast(sd?(S.lang==='fa'?'رسیدید، ':'You’ve arrived, ')+(S.lang==='fa'?sideTxt(sd):sideTxt(sd).toLowerCase()):'You’ve arrived');celebrate(st,sd);const p=dest.p,k=sim?{p:at(showP).q,h:showH}:null;stop(true);parkAt=k;if(k)show=k.p.slice();follow=false;chrome();if(!window.HOUSE?.frame())map.flyTo({center:p,zoom:19,pitch:0,duration:2500})}
 function stop(keep){if(sim){pos=sim.back;show=pos.slice();spd=0;sim=null}driving=false;LEAVE.stop?.();route=null;dest=null;$('top').classList.remove('turning');pin.remove();drawRoute();if(!keep)follow=true;chrome()}
-setInterval(()=>{if(!sim)return;const n=performance.now(),dt=(n-sim.t)/1000;sim.t=n;const a=at(sim.p),here=limitHere;const next=route.steps.find(s=>s.at>sim.p+2),d=next?next.at-sim.p:999;const want=Math.min((here||40)/MPH*1.02,5+d/6);sim.a=sim.p;sim.va=sim.v||4;sim.v=(sim.v||4)+Math.max(-4*dt,Math.min(3*dt,want-(sim.v||4)));sim.p+=sim.v*dt;const q=at(sim.p);fix(q.q,sim.v,q.h,4)},500);
+const simTimer=setInterval(simStep,500);function simStep(){if(!sim)return;const n=performance.now(),dt=(n-sim.t)/1000;sim.t=n;/* a busy phone calls this late: go on from where the car has got to by now, not from where it should have been */sim.p=Math.max(0,sim.p+(sim.v||0)*Math.max(-.2,Math.min(1.5,dt-.5)));const a=at(sim.p),here=limitHere;const next=route.steps.find(s=>s.at>sim.p+2),d=next?next.at-sim.p:999;const want=Math.min((here||40)/MPH*1.02,5+d/6);sim.a=sim.p;sim.va=sim.v||4;sim.v=(sim.v||4)+Math.max(-4*dt,Math.min(3*dt,want-(sim.v||4)));sim.p+=(sim.va+sim.v)/2*.5;const q=at(sim.p);fix(q.q,sim.v,q.h,4)}
 
 /* ---------- open-data loaders ---------- */
 let ROADS=[],CAMS=[],DC=[],HIDE=[],STOPS=[],roadC=null,hazC=null,roadBusy=false,hazBusy=false,wait=0;
 const OVER=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter'];
-async function overpass(q){let e;for(const u of OVER){try{return(await get(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},25000)).elements||[]}catch(x){e=x}}throw e}
+function overpass(q){return new Promise((ok,no)=>{let i=0,open=0,t=0;const go=()=>{clearTimeout(t);if(i>=OVER.length)return;const u=OVER[i++];open++;t=setTimeout(go,4000);
+ get(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},25000).then(j=>{clearTimeout(t);ok(j.elements||[])},e=>{open--;if(i<OVER.length)go();else if(!open)no(e)})};go()})}
+/* the roads of places you have driven before stay on the phone for two weeks, so the lanes are there at once. While driving, the next few kilometers are fetched ahead */
+const KEPT=load('roadkeep',[]),roadKey=c=>location.origin+location.pathname+'kept-roads/'+c.map(v=>v.toFixed(5)).join('_');
+const keptNear=(p,m)=>KEPT.filter(k=>Date.now()-k[1]<12096e5&&dist(k[0],p)<m).sort((a,b)=>dist(a[0],p)-dist(b[0],p))[0];
+async function roadData(c){const q=keptNear(c,1000);if(q&&window.caches)try{const r=await(await caches.open('roads')).match(roadKey(q[0]));if(r)return{c:q[0],e:await r.json()}}catch{}
+ const a=c[1].toFixed(5)+','+c[0].toFixed(5),e=(await overpass(`[out:json][timeout:20];(way[highway~"^(motorway|trunk|primary|secondary|tertiary)(_link)?$"](around:3000,${a});way[highway~"^(residential|unclassified|living_street)$"](around:1700,${a}););out tags geom;`)).filter(w=>w.geometry).map(w=>({tags:w.tags,geometry:w.geometry}));
+ if(e.length&&window.caches)try{const C=await caches.open('roads');await C.put(roadKey(c),new Response(JSON.stringify(e)));KEPT.push([c,Date.now()]);while(KEPT.length>60)C.delete(roadKey(KEPT.shift()[0]));save('roadkeep',KEPT)}catch{}
+ return{c,e}}
+let aheadBusy=false;async function roadsAhead(){if(aheadBusy||roadBusy||!driving||!route||document.hidden||!window.caches||!roadC)return;for(let d=1800;d<7000&&pn+d<route.len;d+=1200){const q=at(pn+d).q;if(keptNear(q,1000)||dist(roadC,q)<1000)continue;aheadBusy=true;try{await roadData(q)}catch{}finally{setTimeout(()=>aheadBusy=false,6000)}return}}setInterval(roadsAhead,3000);
 const mph=t=>{if(!t)return null;const n=parseFloat(t);return isNaN(n)?null:/mph/.test(t)?n:Math.round(n/1.609)};
 function areaCheck(){if(!pos||Date.now()<wait)return;if(!roadBusy&&(!roadC||dist(roadC,pos)>1500))roads();if(!hazBusy&&(!hazC||dist(hazC,pos)>4500))hazards()}
-async function roads(){roadBusy=true;const c=pos.slice(),a=c[1].toFixed(5)+','+c[0].toFixed(5);
- try{const e=await overpass(`[out:json][timeout:20];(way[highway~"^(motorway|trunk|primary|secondary|tertiary)(_link)?$"](around:3000,${a});way[highway~"^(residential|unclassified|living_street)$"](around:1700,${a}););out tags geom;`);
-  ROADS=e.filter(w=>w.geometry).map(w=>{const g=w.geometry.map(p=>[p.lon,p.lat]),x=g.map(p=>p[0]),y=g.map(p=>p[1]);return{g,t:w.tags,name:w.tags.name||w.tags.ref||'',ref:w.tags.ref||'',lim:mph(w.tags.maxspeed),one:w.tags.oneway==='yes',box:[Math.min(...x)-.0006,Math.min(...y)-.0005,Math.max(...x)+.0006,Math.max(...y)+.0005]}});roadC=c;stat('limits',true,ROADS.filter(r=>r.lim).length+' roads nearby')}
+async function roads(){roadBusy=true;
+ try{const{c,e}=await roadData(pos.slice());
+  ROADS=e.map(w=>{const g=w.geometry.map(p=>[p.lon,p.lat]),x=g.map(p=>p[0]),y=g.map(p=>p[1]);return{g,t:w.tags,name:w.tags.name||w.tags.ref||'',ref:w.tags.ref||'',lim:mph(w.tags.maxspeed),one:w.tags.oneway==='yes',box:[Math.min(...x)-.0006,Math.min(...y)-.0005,Math.max(...x)+.0006,Math.max(...y)+.0005]}});LaneLay.guess(ROADS);roadC=c;stat('limits',true,ROADS.filter(r=>r.lim).length+' roads nearby')}
  catch(e){stat('limits',false,'Busy, retrying');wait=Date.now()+20000}finally{roadBusy=false}}
 async function hazards(){hazBusy=true;const c=pos.slice(),a=c[1].toFixed(5)+','+c[0].toFixed(5);const jobs=[
  overpass(`[out:json][timeout:20];(node[highway=speed_camera](around:12000,${a});way[highway=service][service=emergency_access](around:9000,${a});way[highway=service][access~"^(official|emergency)$"](around:9000,${a}););out tags center;`).then(e=>{CAMS=e.filter(x=>x.type==='node').map(x=>({k:'cam',p:[x.lon,x.lat],t:'Speed camera'+(mph(x.tags?.maxspeed)?' '+mph(x.tags.maxspeed):'')}));HIDE=e.filter(x=>x.center).map(x=>({k:'hide',p:[x.center.lon,x.center.lat],t:'Median turnaround'}));stat('cams',true,CAMS.length+' nearby')}).catch(()=>stat('cams',false,'Busy, retrying')),
@@ -801,8 +816,8 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/100
  if(S.glow&&route&&t-lastGlow>120&&map.getLayer('rglow')){lastGlow=t;map.setPaintProperty('rglow','line-opacity',.55+.22*Math.sin(t/420))}
  if(t-lastAcc>400){lastAcc=t;const r=Math.min(acc,150);map.getSource('acc')?.setData(sim||acc<14?empty:{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[Array.from({length:49},(_,i)=>move(show,i*7.5,r))]}})}
  if(t-lastMph>100){lastMph=t;mphShow()}if(L||!driving){camH=null}follower(dt);me.setLngLat(show);if(faceOn){const q=Math.sin(map.getPitch()*R);face.setLngLat(show).setOffset([0,-10*q]);ringEl.style.transform=`scale(${1+.95*q})`}
- if(follow&&!touching&&!$('top').hidden){let z=spd>27?16.4:spd>16?17:spd>7?17.6:17.8,pt=S.flat?0:58;if(L){z=18.8;pt=S.flat||L.flat?0:35}else if(driving){const s=nextStep();if(s&&s.at-pn<Math.max(150,spd*11)){const d=Math.max(20,s.at-pn);z=Math.max(16.8,Math.min(s.icon==='arrive'?19.2:17.8,Math.log2(78271.5*Math.cos(show[1]*R)*(S.flat?230:S.nv?215:300)/d)));pt=S.flat?0:s.icon==='arrive'&&window.STREET?.world?57:44}if(s?.icon==='arrive'&&window.HOUSE)z=HOUSE.zoom(z)}
-  baseZ=z;z=Math.max(12,Math.min(20.5,z+S.zoom));
+ if(driving&&!follow&&!touching&&window.STREET?.on)overview();if(follow&&(!touching||window.STREET?.on)&&!$('top').hidden){let z=spd>27?16.4:spd>16?17:spd>7?17.6:17.8,pt=S.flat?0:58;if(L){z=18.8;pt=S.flat||L.flat?0:35}else if(driving){const s=nextStep();if(s&&s.at-pn<Math.max(150,spd*11)){const d=Math.max(20,s.at-pn);z=Math.max(16.8,Math.min(s.icon==='arrive'?19.2:17.8,Math.log2(78271.5*Math.cos(show[1]*R)*(S.flat?230:S.nv?215:300)/d)));pt=S.flat?0:s.icon==='arrive'&&window.STREET?.world?57:44}if(s?.icon==='arrive'&&window.HOUSE)z=HOUSE.zoom(z)}
+  /* the 3D world opens close enough to see it well */baseZ=z;z=Math.max(12,Math.min(20.5,z+(S.look==='world'&&S.street?Math.max(NEAR,S.zoom):S.zoom)));
   camZ+=(z-camZ)*Math.min(1,dt*1.3);const H=innerHeight;if(!window.STREET?.cam(dt,L)){const c=map.getCenter(),P={top:H*(L?.24:.36),bottom:H*(L?.32:.12),left:0,right:0},o=map.getPadding(),p0=map.getPitch();/* standing still: nothing to draw again, which saves battery */if(Math.abs(c.lng-show[0])+Math.abs(c.lat-show[1])>2e-7||Math.abs(map.getZoom()-camZ)>.001||Math.abs(p0-pt)>.05||Math.abs(adiff(map.getBearing(),camH))>.03||Math.abs(o.top-P.top)+Math.abs(o.bottom-P.bottom)>.5)map.jumpTo({center:show,zoom:camZ,pitch:pt+(p0-pt)*(1-Math.min(1,dt*2)),bearing:camH,padding:P})}}me.setRotation(carTurn());bladeIn()}
 requestAnimationFrame(frame);
 
@@ -943,21 +958,37 @@ const settle=()=>{for(const t of[0,60,350,800])setTimeout(unshift,t)};
 document.addEventListener('focusout',settle);document.addEventListener('visibilitychange',settle);addEventListener('scroll',unshift,{passive:true});addEventListener('touchstart',unshift,{passive:true,capture:true});
 for(const n of['resize','scroll'])window.visualViewport?.addEventListener(n,()=>setTimeout(unshift,60));
 /* a finger on the map pauses the follow camera; moving it or using two fingers hands the map over */
-const letGo=()=>{lastTouch=Date.now();if(follow){follow=false;chrome()}};
-{const box=map.getCanvasContainer();let sx=0,sy=0,pinch=false,letAt=0;const down=(x,y,n)=>{touching=true;lastTouch=Date.now();sx=x;sy=y;if(n>1&&(follow||Date.now()-letAt<350)){pinch=true;follow=true;chrome()}},drag=(x,y)=>{if(touching){lastTouch=Date.now();if(!pinch&&Math.hypot(x-sx,y-sy)>8&&follow){letAt=Date.now();letGo()}}},up=n=>{lastTouch=Date.now();if(n)return;if(pinch&&touching){pinch=false;camZ=map.getZoom();S.zoom=Math.max(-5,Math.min(3,camZ-baseZ));save('set',S)}touching=false};
- const o={passive:true,capture:true};box.addEventListener('touchstart',e=>down(e.touches[0].clientX,e.touches[0].clientY,e.touches.length),o);box.addEventListener('touchmove',e=>{if(e.touches.length<2)drag(e.touches[0].clientX,e.touches[0].clientY)},o);for(const n of['touchend','touchcancel'])window.addEventListener(n,e=>up(e.touches.length),o);
- box.addEventListener('mousedown',e=>down(e.clientX,e.clientY,1),o);window.addEventListener('mousemove',e=>{if(e.buttons)drag(e.clientX,e.clientY)},o);window.addEventListener('mouseup',()=>up(0),o);box.addEventListener('wheel',e=>{if(follow){S.zoom=Math.max(-5,Math.min(3,S.zoom-e.deltaY/400));save('set',S)}},o)}
-setInterval(()=>{if(driving&&!follow&&!touching&&spd>4&&Date.now()-lastTouch>12000){follow=true;camZ=map.getZoom();chrome()}},1000);
+const NEAR=-.4,letGo=()=>{lastTouch=Date.now();if(follow){follow=false;chrome()}};
+/* from behind the car the map can't be moved around: everything is close and the sky fills half the screen. So a real swipe, or pinching out, first goes up to a view from above, with the car and the line in it, and moves that */
+const fadeIn=()=>{if(!matchMedia('(prefers-reduced-motion:reduce)').matches)map.getCanvas().animate?.([{opacity:.25},{opacity:1}],{duration:320,easing:'ease-out'})};
+function overview(){if(!window.STREET?.on)return;STREET.leave();fadeIn();map.jumpTo({center:show,zoom:16.3,pitch:S.flat?0:42,bearing:camH??showH,padding:{top:innerHeight*.12,bottom:innerHeight*.12,left:0,right:0}})}
+const backToCar=()=>{if(follow)return;follow=true;camZ=map.getZoom();if(driving)fadeIn();chrome()};
+{const box=map.getCanvasContainer();let sx=0,sy=0,pinch=false,letAt=0,t0=0,own=null,far0=0,took=false;
+ const gap=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY),mid=e=>[(e.touches[0].clientX+e.touches[1].clientX)/2,(e.touches[0].clientY+e.touches[1].clientY)/2];
+ const down=(x,y,n,g=0)=>{/* a swipe that starts at the bottom edge is the phone's own: home, or another app */if(n<2&&y>innerHeight-46&&innerWidth<innerHeight&&driving){touching=false;return}
+  touching=true;lastTouch=Date.now();sx=x;sy=y;t0=lastTouch;far0=g;if(own)own=[x,y,g];if(n>1&&!window.STREET?.on&&!own&&(follow||Date.now()-letAt<350)){pinch=true;follow=true;chrome()}};
+ const take=(x,y,g)=>{took=true;letAt=Date.now();letGo();overview();own=[x,y,g]};
+ const drag=(x,y,g=0)=>{if(!touching)return;lastTouch=Date.now();
+  if(own){if(!!own[2]!==!!g){own=[x,y,g];return}const c=map.project(map.getCenter()),o={center:map.unproject([c.x-(x-own[0]),c.y-(y-own[1])])};if(g)o.zoom=Math.max(9,Math.min(18.5,map.getZoom()+Math.log2(g/own[2])));map.jumpTo(o);own=[x,y,g];return}
+  const m=Math.hypot(x-sx,y-sy);if(follow&&window.STREET?.on){if(g?far0&&g<far0*.88:m>26)take(x,y,g);return}
+  if(!g&&!pinch&&m>8&&follow){letAt=Date.now();took=true;letGo()}};
+ const up=(n,gone)=>{lastTouch=Date.now();if(own&&n){own=null;return}if(n)return;own=null;if(pinch&&touching){pinch=false;camZ=map.getZoom();const n=camZ-baseZ;/* pinching out further than that is looking around: the map stays there until you tap the arrow */if(S.look==='world'&&S.street&&n<NEAR-.1&&!driving)letGo();else{S.zoom=Math.max(-5,Math.min(3,n));save('set',S)}}touching=false;/* the phone took the finger over: that was never meant for the map */if(gone&&took&&driving)backToCar();took=false};
+ const o={passive:true,capture:true};box.addEventListener('touchstart',e=>e.touches.length>1?down(...mid(e),2,gap(e)):down(e.touches[0].clientX,e.touches[0].clientY,1),o);box.addEventListener('touchmove',e=>{if(e.touches.length>1)drag(...mid(e),gap(e));else drag(e.touches[0].clientX,e.touches[0].clientY)},o);for(const n of['touchend','touchcancel'])window.addEventListener(n,e=>up(e.touches.length,n==='touchcancel'),o);
+ box.addEventListener('mousedown',e=>down(e.clientX,e.clientY,1),o);window.addEventListener('mousemove',e=>{if(e.buttons)drag(e.clientX,e.clientY)},o);window.addEventListener('mouseup',()=>up(0),o);box.addEventListener('wheel',e=>{if(follow){S.zoom=Math.max(-5,Math.min(3,S.zoom-e.deltaY/400));save('set',S)}},o);
+ /* going to another app and back: no finger is on the glass any more, and while driving the picture starts again behind the car, at the place where the car is now */
+ const wake=()=>{touching=pinch=took=false;own=null;if(document.hidden)return;last=performance.now();if(driving){backAt=last;if(route&&off===0){showP=leadP();catchV=0;const q=glide(showP);show=q.q.slice();showH=q.h;camH=null}backToCar();lastLine=0}map.resize();map.triggerRepaint()};
+ document.addEventListener('visibilitychange',wake);addEventListener('pageshow',wake)}
+setInterval(()=>{if(driving&&!follow&&!touching&&spd>4&&Date.now()-lastTouch>7000)backToCar()},500);
 let holdT;map.on('touchstart',e=>{clearTimeout(holdT);if(e.points.length===1&&!driving)holdT=setTimeout(()=>drop(e.lngLat),650)});['touchend','touchmove','touchcancel'].forEach(n=>map.on(n,()=>clearTimeout(holdT)));map.on('contextmenu',e=>{if(!driving&&!dest)drop(e.lngLat)});
 const drop=l=>{clearTimeout(holdT);if(!$('top').hidden)pick({n:'Dropped pin',a:l.lat.toFixed(5)+', '+l.lng.toFixed(5),p:[l.lng,l.lat]})};
-let toolT;const tools=()=>{document.body.classList.add('tools');clearTimeout(toolT);toolT=setTimeout(()=>document.body.classList.remove('tools'),7000)};$('side').addEventListener('click',tools);$('turn').addEventListener('click',()=>S.easy&&tools());$('dash').addEventListener('click',e=>{if(driving&&!e.target.closest('button'))tools()});
+let toolT;const tools=()=>{const b=document.body.classList;if(!b.contains('tools')){b.add('fresh');setTimeout(()=>b.remove('fresh'),380)}b.add('tools');clearTimeout(toolT);toolT=setTimeout(()=>document.body.classList.remove('tools'),7000)};$('side').addEventListener('click',tools);$('turn').addEventListener('click',()=>S.easy&&tools());$('dash').addEventListener('click',e=>{if(driving&&!e.target.closest('button'))tools()});
 map.on('click',()=>{$('list').hidden=true;$('q').blur();if(driving)tools()});
-$('recenter').onclick=()=>{follow=true;camZ=map.getZoom();chrome()};
+$('recenter').onclick=()=>{follow=false;backToCar()};
 $('tilt').onclick=()=>{S.flat=!S.flat;save('set',S);applyMap();if(!follow)map.easeTo({pitch:S.flat?0:58})};
 $('b3d').onclick=()=>{S.b3d=!S.b3d;save('set',S);applyMap();toast(S.b3d?'3D buildings on':'3D buildings off')};
 /* the one map button that stays up during a drive, so switching is a single tap. It doesn't bring out the other buttons */
 $('swap').onclick=e=>{if(!document.body.classList.contains('tools'))e.stopPropagation();mapLook(S.look==='world'?'sat':S.look==='sat'?'map':'world')};
-function mapLook(v){setLook(v);save('set',S);applyMap();dress();window.STREET?.look();toast({world:'3D world',sat:'Satellite',map:'Map'}[v])}
+function mapLook(v){setLook(v);window.GLOW?.tick(false);save('set',S);applyMap();dress();window.STREET?.look();toast({world:'3D world',sat:'Satellite',map:'Map'}[v])}
 for(const b of $('looks').children)b.onclick=()=>mapLook(b.dataset.k);
 $('snd').onclick=()=>{S.mute=!S.mute;save('set',S);applyMap();if(S.mute)window.speechSynthesis?.cancel();toast(S.mute?'Sound off':'Sound on')};
 $('go').onclick=()=>{audio();begin(false)};$('demo').onclick=()=>{audio();begin(true)};
@@ -998,9 +1029,10 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="arrive.js?v=5"></script>
 <script src="exits.js?v=2"></script>
 <script src="city.js?v=2"></script>
-<script src="street.js?v=7"></script>
-<script src="lane-plan.js?v=1"></script><script src="ride.js?v=3"></script>
-<script>CARS.gt=['Muscle car',CARS.sport[1]]</script><script src="glow.js?v=1"></script><script src="real.js?v=6"></script>
+<script src="street.js?v=8"></script>
+<script src="lane-plan.js?v=2"></script><script src="ride.js?v=4"></script>
+<script>CARS.gt=['Muscle car',CARS.sport[1]]</script><script src="glow.js?v=2"></script>
+<script src="bar.js?v=1"></script><script src="real.js?v=7"></script>
 <script src="cars.js?v=2"></script>
 <script src="places.js?v=1"></script>
 <script src="stops.js?v=1"></script>
