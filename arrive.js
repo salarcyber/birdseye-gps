@@ -53,16 +53,24 @@ function outline(p){let best=null,bd=15;try{for(const f of map.querySourceFeatur
 function byNumber(d){const n=(/^(\d+[A-Za-z]?)\s+\S/.exec((d.n||'').trim())||/^(\d+[A-Za-z]?)\s+\S/.exec((d.a||'').trim())||[])[1];if(!n)return null;const L=[];
  try{for(const f of map.querySourceFeatures('osm',{sourceLayer:'housenumber'})){if(String(f.properties.housenumber).toLowerCase()!==n.toLowerCase())continue;for(const p of f.geometry.type==='Point'?[f.geometry.coordinates]:f.geometry.coordinates)if(dist(p,d.p)<150)L.push(p)}}catch{}
  return L.length&&L.every(p=>dist(p,L[0])<20)?L[0]:null}
+/* a row of homes is one shape on the map. The house numbers in it show where this home begins and ends: every spot belongs to the closest number */
+function unit(q,p){let g=q[0].slice(0,-1);const k=Math.cos(p[1]*R),N=[],far=(a,b)=>Math.hypot((a[0]-b[0])*k,a[1]-b[1])*111195;
+ try{for(const f of map.querySourceFeatures('osm',{sourceLayer:'housenumber'}))for(const n of f.geometry.type==='Point'?[f.geometry.coordinates]:f.geometry.coordinates)if(far(n,p)>2.6&&far(n,p)<60&&inside(n,q[0]))N.push(n)}catch{}
+ for(const n of N){const mx=(n[0]+p[0])/2,my=(n[1]+p[1])/2,dx=(n[0]-p[0])*k*k,dy=n[1]-p[1],s=a=>(a[0]-mx)*dx+(a[1]-my)*dy,o=[];for(let i=0;i<g.length;i++){const a=g[i],b=g[(i+1)%g.length],u=s(a),v=s(b);if(u<=0)o.push(a);if(u<0&&v>0||u>0&&v<0){const t=u/(u-v);o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}g=o}
+ let A=0;for(let i=0;i<g.length;i++){const a=g[i],b=g[(i+1)%g.length];A+=(a[0]-p[0])*(b[1]-p[1])-(b[0]-p[0])*(a[1]-p[1])}return N.length&&g.length>2&&Math.abs(A)/2*k*111195**2>18?[[...g,g[0]]]:q}
 /* a slow, soft pulse so the eye finds it */
 /* in the 3D world the light lies on the ground around the building, so the building itself stays in plain sight. On the other maps it lies on top */
-let under=null;const lay=()=>{if(!map.getLayer('houseG'))return;const u=!!map.getLayer('real')&&!!window.REAL?.on;if(u===under&&(!u||map.getLayersOrder().indexOf('houseG')<map.getLayersOrder().indexOf('real')))return;under=u;const b=u?'real':map.getLayer('hazHeat')?'hazHeat':undefined;for(const l of['houseG','houseF','houseW','houseL'])map.moveLayer(l,b);map.setPaintProperty('houseF','fill-opacity',.5)};
+let under=null;const lay=()=>{if(!map.getLayer('houseG'))return;const u=!!map.getLayer('real')&&!!window.REAL?.on;if(u===under&&(!u||map.getLayersOrder().indexOf('houseG')<map.getLayersOrder().indexOf('real')))return;under=u;const b=u?'real':map.getLayer('hazHeat')?'hazHeat':undefined;for(const l of['houseG','houseF','houseW','houseL'])map.moveLayer(l,b);map.setPaintProperty('houseG','line-width',u?64:38);map.setPaintProperty('houseG','line-blur',u?34:16)};
+/* in the 3D world the sign points at the roof, not at the ground below it. The small numbers lie on the ground too: from the car they would seem to sit on the wrong home, so they rest while the home glows */
+let lift=0,mute=false;const rise=()=>{const on=!!(H?.pt&&window.REAL?.on&&REAL.glow),y=on?-Math.round(8*Math.sin(map.getPitch()*R)/(78271.5*Math.cos(H.pt[1]*R)/2**map.getZoom())):0;if(y!==lift)spot.setOffset([0,lift=y]);if(on!==mute&&map.getLayer('num')){mute=on;map.setPaintProperty('num','text-opacity',on?0:1)}};
+map.on('move',rise);
 let beat=0;const calm=matchMedia('(prefers-reduced-motion:reduce)');
-setInterval(()=>{if(H?.pt)lay();if(H?.pt&&!calm.matches&&map.getLayer('houseG'))map.setPaintProperty('houseG','line-opacity',(beat^=1)?.35:1)},900);
+setInterval(()=>{rise();if(H?.pt)lay();if(H?.pt&&!calm.matches&&map.getLayer('houseG'))map.setPaintProperty('houseG','line-opacity',(beat^=1)?.35:1)},900);
 function light(h){if(!ready)return;if(!map.getSource('house')){map.addSource('house',{type:'geojson',data:empty});const b=map.getLayer('hazHeat')?'hazHeat':undefined;
   map.addLayer({id:'houseG',type:'line',source:'house',layout:{'line-join':'round'},paint:{'line-width':38,'line-blur':16,'line-opacity':1,'line-opacity-transition':{duration:800,delay:0}}},b);map.addLayer({id:'houseF',type:'fill',source:'house',paint:{'fill-opacity':.5}},b);map.addLayer({id:'houseW',type:'line',source:'house',layout:{'line-join':'round'},paint:{'line-color':'#fff','line-width':8}},b);map.addLayer({id:'houseL',type:'line',source:'house',layout:{'line-join':'round'},paint:{'line-width':4}},b)}
- if(!h?.pt){spot.remove();return void map.getSource('house').setData(empty)}
+ if(window.REAL)REAL.glow=null;if(!h?.pt){spot.remove();return void map.getSource('house').setData(empty)}
  for(const i of['houseF','houseG'])map.setPaintProperty(i,i==='houseF'?'fill-color':'line-color',COL.r);map.setPaintProperty('houseL','line-color',COL.r);lay();
- const o=h.guess?null:outline(h.pt);h.found=!!o||h.guess;map.getSource('house').setData({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:o||[Array.from({length:37},(_,i)=>move(h.pt,i*10,12))]}});
+ let o=h.guess?null:outline(h.pt);if(o){o=unit(o,h.pt);if(window.REAL){const c=document.createElement('canvas').getContext('2d');c.fillStyle=COL.r;c.fillRect(0,0,1,1);REAL.glow={ring:o[0],c:[...c.getImageData(0,0,1,1).data].slice(0,3).map(v=>v/255)}}}h.found=!!o||h.guess;map.getSource('house').setData({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:o||[Array.from({length:37},(_,i)=>move(h.pt,i*10,12))]}});
  spot.getElement().firstElementChild.textContent=(h.name.match(/^\d+[A-Za-z]?(?=\s)/)||[h.dest.n||h.name])[0];spot.setLngLat(h.pt).addTo(map);pin.remove()}
 /* close enough to read, wide enough that the building beside the road stays on the screen */
 function zoom(z){if(!H?.pt||H.here)return z;const a=adiff(showH,brg(show,H.pt))*R,d=dist(show,H.pt),k=78271.5*Math.cos(show[1]*R),x=Math.abs(d*Math.sin(a)),y=-d*Math.cos(a);

@@ -70,5 +70,5 @@ const ORD=['','','2nd','3rd','4th','5th'],FO=['','','دوم','سوم','چهار�
 function words(x,fa){const{best:b,n,side}=x,k=b.length;if(k===1){if(b[0]===0)return fa?'خط سمت چپ':n===2?'Left lane':'Far left lane';if(b[0]===n-1)return fa?'خط سمت راست':n===2?'Right lane':'Far right lane';const c=side==='left'?b[0]+1:n-b[0];return fa?`خط ${FO[c]} از ${side==='left'?'چپ':'راست'}`:`${ORD[c]} lane from the ${side}`}
  if(b[0]===0)return fa?`${FN[k]} خط سمت چپ`:`${k} left lanes`;if(b[k-1]===n-1)return fa?`${FN[k]} خط سمت راست`:`${k} right lanes`;return fa?'خط‌های وسط':'Middle lanes'}
 const WHY={ends:['Other lane ends after the turn','خط کناری بعد از پیچ تمام می‌شود'],turns:['Other lane must turn off','خط کناری مجبور به پیچیدن است'],next:['Next turn comes fast','پیچ بعدی نزدیک است']};
-return{look,ahead,whyAhead,words,why:(x,fa)=>WHY[x.why][fa?1:0],count,marks,stretches}})();
+return{look,ahead,whyAhead,words,why:(x,fa)=>WHY[x.why][fa?1:0],count,marks,stretches,under}})();
 if(typeof module!=='undefined')module.exports=LaneLook;
