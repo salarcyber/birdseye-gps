@@ -305,7 +305,7 @@ body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
   <small>Allow location when your phone asks. Set your destination before you drive.</small>
 </div></div>
 
-<script src="native.js?v=1"></script>
+<script src="native.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.13.0/dist/maplibre-gl.js"></script>
 <script src="offline.js?v=2"></script>
 <script src="lanes.js?v=4"></script>
@@ -1012,9 +1012,9 @@ setInterval(()=>ready&&night(),600000);
 document.body.classList.toggle('glow',S.glow);paintTheme();paintLang();
 let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&ready){const c=map.getCenter();map.jumpTo({center:[c.lng+.12,c.lat]})}},33);
 </script>
-<script src="voices.js?v=2"></script>
+<script src="voices.js?v=3"></script>
 <script src="features.js?v=15"></script>
-<script src="find.js?v=2"></script>
+<script src="find.js?v=3"></script>
 <script src="roadside.js?v=1"></script>
 <script src="leave.js?v=1"></script>
 <script src="replay.js?v=2"></script>

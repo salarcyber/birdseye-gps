@@ -41,7 +41,7 @@ addEventListener('load',()=>{Object.assign(FA,{'Location is blocked. Allow it fo
  {const base=begin;begin=x=>{base(x);if(!x)watchGps('drive')}}
  {const base=stop;stop=k=>{base(k);watchGps('look')}}
  /* the recorded voices play through the web page, which the phone may silence in the background. The phone's own voice doesn't stop */
- {const base=say;say=t=>{if(!document.hidden)return base(t);if(S.vlang==='fa'||!S.voice||S.mute)return;window.hushVoice?.();EXP.forEach(([a,b])=>t=t.replace(a,b));const u=new Say(t);u.rate=1.03;synth.speak(u)}}
+ {const base=say;say=t=>{if(!document.hidden||window.VOICE?.alive())return base(t);if(S.vlang==='fa'||!S.voice||S.mute)return;window.hushVoice?.();EXP.forEach(([a,b])=>t=t.replace(a,b));const u=new Say(t);u.rate=1.03;synth.speak(u)}}
  /* Android's back button closes what is open before it leaves the app */
  plug('App')?.addListener?.('backButton',()=>{if(!$('sheet').hidden)return $('shut').click();if(PLACES?.asking)return PLACES.done();if(!$('list').hidden)return void($('list').hidden=true);if(dest&&!driving)return stop();plug('App').minimizeApp()})});
 })();
