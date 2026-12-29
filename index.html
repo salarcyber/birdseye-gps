@@ -518,7 +518,7 @@ let pos=null,spd=0,hdg=0,acc=99,fixAt=0,show=null,showH=0,follow=true,driving=fa
 let K=null,goodAt=0,hold=null,wild=0,movedAt=0,offD=0,snapP=null,preciseTold=false;
 function gps(g){if(sim)return;const c=g.coords,ac=Math.max(3,c.accuracy||30),now=Date.now(),m=[c.longitude,c.latitude];let tm=g.timestamp;if(!(Math.abs(now-tm)<60000))tm=now;
  if(ac>300&&!preciseTold){preciseTold=true;toast('GPS is only approximate. Turn on Precise Location for this browser.')}
- if(ac>100&&now-goodAt<15000)return;if(ac<40)goodAt=now;
+ if(ac>100&&now-goodAt<15000)return;/* in a tunnel only a good reading counts: the rest comes from phone masts and Wi-Fi */if(ac>30&&driving&&route&&now-goodAt<120000&&window.CITY?.tunnelAt(pn))return;if(ac<40)goodAt=now;
  const kx=Math.cos(m[1]*R)*111195,hv=c.heading!=null&&!isNaN(c.heading)&&c.heading>=0,sv=c.speed!=null&&!isNaN(c.speed)&&c.speed>=0;let dt=K?(tm-K.t)/1000:0;
  if(K&&dt<=0)return;
  if(!K||dt>8)K={o:m,t:tm,x:[0,0],v:[0,0],P:[[ac*ac,0,25],[ac*ac,0,25]]};
@@ -572,7 +572,7 @@ const push=(a,b)=>FWD.best.w.reduce((s,w,i)=>s+w*(sens(b,3+i)-sens(a,3+i)),0);
 let NOWV=[-1,0,0];
 function nowMove(){const now=performance.now();if(NOWV[0]===now&&NOWV[3]===fixAt)return NOWV;const age=Math.max(0,(now-fixAt)/1000);let v=spd,m=0;
  if(accOK()&&age<4){const from=fixAt-LAT*1000,ref=fixAt-FWD.best.L*1000,n=Math.max(1,Math.ceil((now-from)/100)),h=(now-from)/n/1000;for(let i=1;i<=n;i++){const u=Math.max(0,spd+push(ref,from+i*h*1000));v=u<.45?0:u;m+=v*h}}
- else{const T=Math.min(8,age)+(sim?0:LAT),ac=sim?0:accL,Tb=ac<-.3?Math.min(T,spd/-ac):T;m=Math.max(0,spd*Tb+.5*ac*Math.min(Tb,2.5)**2)}
+ else{const tn=!sim&&age>2&&driving&&off===0&&window.CITY?.tunnelAt(prog),T=(tn?Math.min(age,(tn.z+15-prog)/Math.max(1,spd)):Math.min(8,age))+(sim?0:LAT),ac=sim||tn&&age>4?0:accL,Tb=ac<-.3?Math.min(T,spd/-ac):T;m=Math.max(0,spd*Tb+.5*ac*Math.min(Tb,2.5)**2)}
  return NOWV=[now,v,m,fixAt]}
 const vNow=()=>nowMove()[1];
 /* the way the car points right now. The turn sensor moves it at once; the road ahead (when driving straight) and GPS direction keep it from drifting */
@@ -621,7 +621,7 @@ async function reroute(msg,hush){if(busy||!dest||sim)return;busy=true;lastCalc=D
  catch{if(msg)toast('Couldn’t reroute. Trying again shortly.')}finally{busy=false}}
 const tLeft=()=>{const s=route.steps;let a={at:0,t:0},b={at:route.len,t:route.dur};for(const x of s){if(x.at<=pn)a=x;else{b=x;break}}const f=b.at>a.at?(pn-a.at)/(b.at-a.at):0;return Math.max(0,route.dur-(a.t+(b.t-a.t)*Math.min(1,f)))};
 const ACT={right:'Turn right',left:'Turn left',sright:'Bear right',sleft:'Bear left',shright:'Sharp right',shleft:'Sharp left',kright:'Keep right',kleft:'Keep left',eright:'Exit right',eleft:'Exit left',merge:'Merge',uturn:'Make a U-turn',straight:'Go straight',arrive:'Arriving'};
-const actWord=s=>{const k=faStep(s);if(S.lang==='fa')return(k==='arrive'?PH.near:PH[k]||'').replace(/\.$/,'');return ACT[k]||(/^round[1-9]/.test(k)?'Roundabout, exit '+k[5]:'Roundabout')};
+const actWord=s=>{const c=window.CITY?.act(s,S.lang==='fa');if(c)return c;const k=faStep(s);if(S.lang==='fa')return(k==='arrive'?PH.near:PH[k]||'').replace(/\.$/,'');return ACT[k]||(/^round[1-9]/.test(k)?'Roundabout, exit '+k[5]:'Roundabout')};
 /* which lanes to be in: R = from the right, L = from the left, M = middle */
 function laneSide(L){if(!L||L.length<2)return null;const on=L.map((l,i)=>l.valid?i:-1).filter(i=>i>=0),n=on.length;if(!n||n===L.length)return null;return{k:on[0]===0&&on[n-1]===n-1?'L':on[n-1]===L.length-1&&on[0]===L.length-n?'R':'M',n}}
 const laneWord=x=>{if(!x)return'';if(S.lang==='fa')return PH[x.k==='M'?'laneM':'lane'+x.k+Math.min(3,x.n)].replace(/\.$/,'');const w=x.k==='R'?'right':x.k==='L'?'left':'middle';return x.n===1?`Use the ${w} lane`:x.k==='M'?'Use the middle lanes':`Use the ${x.n} ${w} lanes`};
@@ -635,10 +635,10 @@ const blSay=b=>{const w=LaneLook.words(b);return'Use the '+w[0].toLowerCase()+w.
 const blVoice=b=>{const n=b.best.length,a=b.best[0];return n>3?[]:a===0?['laneL'+n]:b.best.at(-1)===b.n-1?['laneR'+n]:n===1&&b.n===3?['laneM']:[]};
 /* the arrow in the real shape of this turn (shape.js), or the plain one */
 function turnSpan(s){if(typeof TurnShape==='undefined')return null;if(s.span===undefined){const i=route.steps.indexOf(s);try{s.span=TurnShape.span(s,route.steps[i+1],route.len,{at,adiff})}catch{s.span=null}}return s.span}
-function turnIcon(s){const sp=turnSpan(s);return sp?s.svg||(s.svg=TurnShape.svg(sp,{at,adiff})):arrow(s.icon)}
+function turnIcon(s){if(s.circ&&window.CITY)return CITY.icon(s.circ);const sp=turnSpan(s);return sp?s.svg||(s.svg=TurnShape.svg(sp,{at,adiff})):arrow(s.icon)}
 let turnK='';
 function turnOnMap(s,d){const on=s&&S.focus&&s.icon!=='arrive'&&d<Math.max(260,spd*22),k=on?s.at+s.icon:'';if(k===turnK)return;turnK=k;const src=map.getSource('tarrow');if(!on){src?.setData(empty);blade.remove();return}
- const sp=turnSpan(s),A=at(Math.min(s.at-34,sp?sp.a-20:1e9)),B=at(Math.max(s.at+30,sp?sp.z+16:0)),c=[A.q,...route.coords.slice(A.i+1,B.i+1),B.q],h=B.h,tip=move(B.q,h,13),l=move(B.q,h-90,7.5),r=move(B.q,h+90,7.5);
+ const sp=turnSpan(s),A=at(Math.min(s.at-34,sp?sp.a-20:1e9)),B=at(Math.max(s.at+30,sp?sp.z+16:0,s.circ?s.circ.z+24:0)),c=[A.q,...route.coords.slice(A.i+1,B.i+1),B.q],h=B.h,tip=move(B.q,h,13),l=move(B.q,h-90,7.5),r=move(B.q,h+90,7.5);
  src?.setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}},{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[l,tip,r,l]]}}]});
  const e=blade.getElement().firstElementChild;e.textContent='';if(s.name&&s.name!==s.text){e.insertAdjacentHTML('beforeend',turnIcon(s));e.append(s.name);blade.setLngLat(at(s.at).q).addTo(map)}else blade.remove()}
 function guide(){if(LEAVE.sign?.())return;const n=route.steps.findIndex(s=>s.at>2&&s.at>pn-1&&!s.done);const s=route.steps[n];if(!s)return;const d=s.at-pn,nx=route.steps[n+1],cur=curRoad(),av=aheadLane(s,n),far=!av&&S.focus&&d>Math.max(900,spd*45)&&!!cur,imm=d<Math.max(35,spd*5),mode=av?'mid ahead':far?'far':imm?'now':d<Math.max(180,spd*18)?'near':'mid',ls=laneSide(s.lanes),bl=av?null:bestLane(s,nx,d);
@@ -651,7 +651,7 @@ function guide(){if(LEAVE.sign?.())return;const n=route.steps.findIndex(s=>s.at>
  const go=(k,t,...f)=>{const id=s.at+s.icon+k;if(!said.has(id)){said.add(id);talk(t,...f)}},A=faStep(s),D=()=>faDist(d),LV=bl?blVoice(bl):ls?[ls.k==='M'?'laneM':'lane'+ls.k+Math.min(3,ls.n)]:[],LE=bl?'. '+blSay(bl):ls&&S.lang!=='fa'?'. '+laneWord(ls):'',key0=s.at+s.icon;
  const now=Math.max(35,spd*5),near=Math.max(180,spd*18);
  if(av)go('a'+av.at,'In '+sayD(av.at-pn)+', '+LaneLook.whyAhead(av).toLowerCase()+'. '+blSay(av),blVoice(av));
- else if(d<now){go('n',s.icon==='arrive'?'You are arriving'+(sd?sideSay(sd):' at your destination'):s.text+(nx&&nx.at-s.at<130&&nx.icon!=='arrive'?', then '+nx.text[0].toLowerCase()+nx.text.slice(1):''),s.icon==='arrive'?['near',...sideFa(sd)]:[A,...(nx&&nx.at-s.at<130&&nx.icon!=='arrive'?['then',faStep(nx)]:[])]);said.add(key0+'m');said.add(key0+'f')}
+ else if(d<now){go('n',s.icon==='arrive'?'You are arriving'+(sd?sideSay(sd):' at your destination'):s.text+(nx&&(nx.at-s.at<130||s.circ?.big)&&nx.icon!=='arrive'?', then '+nx.text[0].toLowerCase()+nx.text.slice(1):''),s.icon==='arrive'?['near',...sideFa(sd)]:[A,...(nx&&(nx.at-s.at<130||s.circ?.big)&&nx.icon!=='arrive'?['then',faStep(nx)]:[])]);said.add(key0+'m');said.add(key0+'f');/* inside a circle, only say the exit again at the exit */if(nx?.leaves)said.add(nx.at+nx.icon+'m')}
  else if(d<near){go('m',s.icon==='arrive'?'Your destination is in '+sayD(d)+(sd?', on the '+sd:''):'In '+sayD(d)+', '+s.text[0].toLowerCase()+s.text.slice(1)+LE,[D(),A==='arrive'?'near':A,...sideFa(sd),...LV]);said.add(key0+'f')}
  else if(bl&&d<Math.max(830,spd*42)&&d>near*1.4)go('l','In '+sayD(d)+', '+s.text[0].toLowerCase()+s.text.slice(1)+'. '+blSay(bl)+'. '+LaneLook.why(bl),[D(),A,...LV]);
  else if(spd>20&&d<1700&&d>1100)go('f','In '+sayD(d)+', '+s.text[0].toLowerCase()+s.text.slice(1),[D(),A==='arrive'?'near':A]);
@@ -945,6 +945,7 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="cams.js?v=4"></script>
 <script src="center.js?v=1"></script>
 <script src="arrive.js?v=3"></script>
+<script src="city.js?v=1"></script>
 <script>/* a phone can keep an old copy of this page for 10 minutes after an update: if a newer one is out, open it before the driver starts */
 fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const L=s=>[...s.matchAll(/<script src="([a-z]+\.js\?v=\d+)"/g)].map(m=>m[1]).join(),n=L(t);
  if(n&&n!==L(document.documentElement.outerHTML)&&$('start')?.offsetHeight&&!pos&&sessionStorage.upd!==n){sessionStorage.upd=n;location.reload()}}).catch(()=>{})</script>
