@@ -296,7 +296,9 @@ body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
   <small>Allow location when your phone asks. Set your destination before you drive.</small>
 </div></div>
 
+<script src="native.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.13.0/dist/maplibre-gl.js"></script>
+<script src="offline.js?v=1"></script>
 <script src="lanes.js?v=2"></script>
 <script src="side.js?v=1"></script>
 <script src="shape.js?v=1"></script>
@@ -366,9 +368,9 @@ const satTiles=()=>({type:'raster',tiles:[S.hd||S.nv?ESRI:'https://server.arcgis
 const empty={type:'FeatureCollection',features:[]};
 const halo={'text-color':'#fff','text-halo-color':'#000c','text-halo-width':1.8};
 const map=new maplibregl.Map({container:'map',center:load('last',[-96,38]),zoom:1.7,pitch:0,maxPitch:75,attributionControl:{compact:true},fadeDuration:100,maxTileCacheSize:80,
- style:{version:8,projection:{type:'globe'},glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+ style:{version:8,projection:{type:'globe'},glyphs:'keep://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
   sources:{...satSources(),
-   osm:{type:'vector',url:'https://tiles.openfreemap.org/planet',attribution:'© OpenStreetMap, OpenFreeMap'},
+   osm:{type:'vector',url:'keep://tiles.openfreemap.org/planet',attribution:'© OpenStreetMap, OpenFreeMap'},
    route:{type:'geojson',data:empty},haz:{type:'geojson',data:empty},acc:{type:'geojson',data:empty},jam:{type:'geojson',data:empty},tarrow:{type:'geojson',data:empty}},
   layers:[{id:'space',type:'background',paint:{'background-color':'#05060a'}},
    ...drawnLayers(),...satLayers(),
@@ -597,7 +599,7 @@ function arriveHome(){me.setLngLat(pos).addTo(map);paintPhoto();follow=false;map
 let watch,lock;
 async function keepOn(){try{lock=await navigator.wakeLock?.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&watch!=null)keepOn()});
-function startGps(){if(!navigator.geolocation)return toast('This browser has no GPS access');
+function startGps(){if(window.NATIVE){watch=1;NATIVE.start();return keepOn()}if(!navigator.geolocation)return toast('This browser has no GPS access');
  watch=navigator.geolocation.watchPosition(gps,e=>{$('road').textContent=e.code===1?'Location blocked':'Searching for GPS';if(e.code===1)toast('Location is blocked. Allow it for this site in your browser settings, then reload.')},{enableHighAccuracy:true,maximumAge:0,timeout:20000});keepOn()}
 
 /* ---------- driving along the route ---------- */
@@ -609,7 +611,7 @@ function track(){let s=snap(pos,idx-6,idx+250,prog);if(s.d>60)s=snap(pos);offD=s
  /* clearly on another street: GPS and the turn sensor both point well away from the route, so don't wait for a third reading */
  const other=!sim&&spd>3&&acc<20&&s.d>Math.max(14,acc*1.4)&&[hdg,gpsH()].every(h=>Math.abs(adiff(h,at(s.p+3).h))>50&&Math.abs(adiff(h,at(s.p-3).h))>50||s.d>20&&Math.abs(adiff(h,at(s.p+3).h))>50);
  if(LEAVE.track?.(wrong||other)){}else if(wrong||other){if(++off>=(other?2:3))reroute('Rerouting')}else{off=0;idx=s.i;prog=s.p}
- if(sim)pn=prog;if(route.len-pn<20||(route.len-pn<55&&spd<1.5))return arrived();
+ if(sim)pn=prog;else if(document.hidden)pn=showP=leadP(); /* the screen loop sleeps in the background, the directions must not */if(route.len-pn<20||(route.len-pn<55&&spd<1.5))return arrived();
  if(route.live&&!sim&&Date.now()-lastCalc>240000)reroute();
  guide()}
 async function reroute(msg,hush){if(busy||!dest||sim)return;busy=true;lastCalc=Date.now();if(msg){off=0;toast(msg)}

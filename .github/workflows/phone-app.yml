@@ -1,0 +1,51 @@
+name: Phone app
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['app/**', '*.js', 'index.html', '.github/workflows/phone-app.yml']
+  push:
+    branches: [main]
+    paths: ['app/**', '*.js', 'index.html', '.github/workflows/phone-app.yml']
+permissions:
+  contents: read
+concurrency:
+  group: phone-app-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      # the same test signature every time, so a newer build installs over an older one
+      - uses: actions/cache@v4
+        with: { path: ~/.android/debug.keystore, key: test-signature-1 }
+      - run: npm ci && node scripts/setup.mjs android
+        working-directory: app
+      - run: ./gradlew assembleDebug --no-daemon
+        working-directory: app/android
+      - run: mv app/android/app/build/outputs/apk/debug/app-debug.apk SalarsGPS.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android-app, path: SalarsGPS.apk, if-no-files-found: error }
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci && node scripts/setup.mjs ios
+        working-directory: app
+      - name: Build without a signature
+        working-directory: app/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -60
+          mkdir Payload && cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry "$GITHUB_WORKSPACE/SalarsGPS.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: iphone-app-unsigned, path: SalarsGPS.ipa, if-no-files-found: error }
