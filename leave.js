@@ -7,7 +7,6 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #turn.leave{background:var(--route)}#turn.leave>div{border-color:var(--on);color:var(--on);grid-template-columns:92px 1fr;padding:12px 14px}#turn.leave #arrow svg{width:92px;height:92px;stroke:var(--on)!important}
 #turn.leave #tact{font-size:33px;margin:0;color:var(--on)!important}#turn.leave #tname{font-size:21px;margin-top:6px}#turn.leave #tdist{font-size:26px;margin-top:4px}#turn.leave #tdist:empty,#turn.leave #tname:empty,#turn.leave #tbar{display:none}
 #turn.leave.plain>div{grid-template-columns:1fr}#turn.leave.plain #arrow{display:none}
-.me.lost .car,.me.lost .ring{display:none!important}.me.lost::after{content:"";display:block;width:26px;height:26px;border-radius:50%;background:#fff;border:6px solid var(--route);box-shadow:0 0 0 3px #17130a}
 </style>`);
 
 /* ---------- which way the parked car faces ---------- */
@@ -75,13 +74,16 @@ async function leaveRoute(a,b,h,start){
 
 let active=null,quiet=0,quietP=null,leftAt=0;
 function leaveBegin(talkIt){active=null;const L=route?.leave;if(!L||sim)return null;if(spd>2.5||L.P&&dist(pos,L.P.p)>30)return null;
- active=L;L.at=pos.slice();turnK='leave';arrowOn(true);mapArrow();if(!talkIt)return null;const n=firstRoad(route),w=WORD[L.k],t=faTime(route.dur),far=fmtT(route.dur).replace('min','minutes').replace('hr','hours')+' to your destination.';
+ active=L;L.at=pos.slice();L.gap=dist(L.P?.p||pos,route.coords[0]);turnK='leave';arrowOn(true);mapArrow();if(!talkIt)return null;const n=firstRoad(route),w=WORD[L.k],t=faTime(route.dur),far=fmtT(route.dur).replace('min','minutes').replace('hr','hours')+' to your destination.';
  talk((w?w[3]:L.k==='toward'?'Head toward '+(n.name||'the road'):'Follow the line on the map')+'. '+far,w?[w[2],t]:['go',t]);return true}
+/* the car stands on the street the route starts on: then it is shown there with the line ahead of it, just like while driving */
+const onStreet=L=>/^(line|straight)$/.test(L.k)&&!L.out&&L.gap<=Math.max(14,Math.min(25,acc*1.2));
 const arrowOn=on=>['tcase','tline','thead'].forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',on?'visible':'none'));
 function leaveEnd(){active=null;arrowOn(!S.nv);leftAt=Date.now();turnK='leave';$('arrow').dataset.k='';map.getSource('tarrow')?.setData(empty)}
-/* white arrow on the photo, from the car along the way out */
-function mapArrow(){const L=active,src=map.getSource('tarrow');if(!src)return;blade.remove();if(L.k==='toward')return src.setData(empty);
- let c=[...(L.P?[L.P.p]:[]),...(L.out||[])],m=0;if(!L.out){const B=at(L.P?26:40);c.push(...route.coords.slice(0,B.i+1),B.q)}
+/* white arrow on the photo, from the car along the way out. The glowing line shows the way along the street by itself: then the arrow only leads from the car to where the line begins */
+let ownLine=null;
+function mapArrow(){const L=active,src=map.getSource('tarrow');if(!src)return;blade.remove();ownLine=!!window.RIDE?.live();if(L.k==='toward'||ownLine&&L.gap<=14)return src.setData(empty);
+ let c=[L.P?L.P.p:ownLine?L.at:null,...(L.out||[])].filter(Boolean),m=0;if(ownLine)c.push(route.coords[0]);else if(!L.out){const B=at(L.P?26:40);c.push(...route.coords.slice(0,B.i+1),B.q)}
  for(let i=1;i<c.length;i++){const d=dist(c[i-1],c[i]);if(m+d>30){const f=(30-m)/d;c=[...c.slice(0,i),[c[i-1][0]+(c[i][0]-c[i-1][0])*f,c[i-1][1]+(c[i][1]-c[i-1][1])*f]];break}m+=d}
  c=c.filter((q,i)=>!i||dist(q,c[i-1])>.5);if(c.length<2)return src.setData(empty);const e=c.at(-1),h=brg(c.at(-2),e),l=move(e,h-90,6),r=move(e,h+90,6);
  src.setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}},{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[l,move(e,h,11),r,l]]}}]})}
@@ -105,8 +107,9 @@ function leaveSign(){const off=!active&&quiet&&offD>20&&!sim&&!mapped();if(!acti
  else{$('tdist').textContent='';if(w)ic=arrow({straight:'straight',right:'right',left:'left',around:'uturn'}[L.k])}
  T.hidden=false;T.className='leave'+(L.k==='line'?' plain':'');
  if($('arrow').dataset.k!==key){$('arrow').dataset.k=key;$('arrow').innerHTML=ic;
-  $('tact').textContent=w?w[fa?1:0]:L.k==='toward'?(fa?'بروید به طرف':'Head toward'):fa?'خط روی نقشه را دنبال کنید':'Follow the line on the map';
-  $('tname').textContent=L.k==='toward'?n||(fa?'خیابان':'the road'):n}
+  $('tact').textContent=w?w[fa?1:0]:L.k==='toward'?(fa?'بروید به طرف':'Head toward'):fa?'خط را دنبال کنید':'Follow the line';
+  /* which way the car faces isn't known: say what to do if it is the other way. Not on a one-way street */
+  $('tname').textContent=L.k==='toward'?n||(fa?'خیابان':'the road'):L.k==='line'&&L.gap<=25&&!roadAt(route.coords[0],startH(route),12)?.one?(fa?'اگر رو به طرف دیگر هستید، اول دور بزنید':'Facing the other way? Turn around'):n}
  $('lanes').hidden=$('then').hidden=$('here').hidden=true;$('top').classList.remove('turning');if(off&&turnK){turnOnMap(null)}
  focusMap();$('eta').textContent=clock(tLeft());$('left').textContent=fmtT(tLeft())+', '+fmtD(route.len-pn)+(route.live?', live traffic':'');return true}
 
@@ -115,7 +118,7 @@ Object.assign(LEAVE,{route:leaveRoute,begin:leaveBegin,track:leaveTrack,sign:lea
  active:()=>!!active,
  stop(){if(active)arrowOn(!S.nv);active=null;quiet=0;quietP=null;leftAt=0},
  fix(p,s,h){carFix(p,s,h);if(active){const d=dist(p,active.P?.p||active.at);if(d>12&&s>2.5||d>60)leaveEnd()}},
- /* what the map shows while waiting to leave: the car as it really stands, or a plain dot when its direction isn't known */
- view(){const v=driving&&active?(active.P?{p:active.P.p,h:active.P.h}:{p:pos,h:0,flat:true}):null;me.getElement().classList.toggle('lost',!!v?.flat);return v}});
+ /* what the map shows while waiting to leave: the car as it really stands. When its direction isn't known it is drawn facing along the route, never as a bare dot: people look for their car */
+ view(){if(!driving||!active)return null;const L=active;if(ownLine!==!!window.RIDE?.live())mapArrow();if(onStreet(L))return null;return L.P?{p:L.P.p,h:L.P.h}:{p:pos,h:brg(pos,route.coords[0])}}});
 /* the driver came back to the car after typing the address somewhere else */
 setInterval(()=>{if(driving&&active?.k==='line'&&!busy&&carSpot()&&Date.now()-lastCalc>3000)reroute('',true)},1000);
