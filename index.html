@@ -621,7 +621,8 @@ function steer(dt,on){const ref=on?roadH(showP):hdg;if(sim||!sensing()){steerY=n
 function prepTurns(){for(const s of route.steps){s.ang=s.icon==='arrive'?0:adiff(at(s.at-22).h,at(s.at+22).h);s.done=false;s.go=null}adj=0;roadK='';roadIs=null}
 /* too fast for the turn just ahead: this car is going straight on, whatever the route says. It is drawn straight on until GPS shows which it was,
    or the picture would swing into the turn and back */
-function passing(p){if(sim)return null;for(const s of route.steps){if(s.at<p-90)continue;const a=s.at-16;if(a>p)break;if(a<2||Math.abs(s.ang)<48)continue;if(s.go==null){if(prog>s.at+4){s.go=false;continue}const v=vNow();s.go=!s.done&&v*v*Math.abs(s.ang)*R/44>3.4}if(s.go&&prog>s.at+8)s.go=false;if(s.go){const g=glide(a);return{q:move(g.q,g.h,p-a),h:g.h}}}return null}
+const tooFast=(s,p)=>{const v=vNow(),u=v*v+2*Math.max(-3,Math.min(0,accL))*Math.max(0,s.at-p);return u*Math.abs(s.ang)*R/44>3.4};
+let pass=null,slip=[0,0];function passing(p){if(sim)return null;for(const s of route.steps){if(s.at<p-90)continue;const a=s.at-16;if(a>p)break;if(a<2||Math.abs(s.ang)<48)continue;if(s.go==null){if(prog>s.at+4){s.go=false;continue}s.go=!s.done&&tooFast(s,p)}/* it did slow down, or GPS has seen it around the corner */if(s.go&&(prog>s.at+8||p<s.at+12&&!tooFast(s,p)))s.go=false;if(s.go){const g=glide(a);return{q:move(g.q,g.h,p-a),h:g.h}}}return null}
 /* best estimate of the car's position along the route right now */
 function leadP(){const now=performance.now();let p=prog+nowMove()[2]+adj;
  if(!sim&&sensing())for(const s of route.steps){if(s.at<prog-30)continue;if(s.at>p+60)break;if(s.done||s.go||Math.abs(s.ang)<48||Math.abs(s.at-p)>60)continue;const f=(yAt(now)-yAt(now-4500))*Math.sign(s.ang)/Math.abs(s.ang);
@@ -794,7 +795,7 @@ let bladeX=0,bladeY=0,bladeTop=0,bladeAt=0;function bladeIn(){const e=blade.getE
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000);last=t;if(RPL)return RPL.tick(dt);if(t-lastScope>(performance.now()-flash<200?30:66)&&!$('dash').hidden){lastScope=t;scope(t)}if(!pos||!show)return;if(t-lastAim>150){lastAim=t;aimAt()}
  let target;const L=LEAVE.view?.();
  if(L){target=L.p;steerY=null;showH=(showH+adiff(showH,L.h)*Math.min(1,dt*4)+360)%360;show=L.p.slice()}
- else if(driving&&route&&off===0&&onRoad()){advance(dt);const ns=nextStep();if(ns!==lastNext||t-lastGuide>180){lastNext=ns;lastGuide=t;guide()}const z=passing(showP),q=z||glide(showP);target=q.q;showH=steer(dt,!z);show=target.slice();if(t-lastLine>(route.coords.length-idx<1500?250:900)){lastLine=t;drawRoute()}}
+ else if(driving&&route&&off===0&&onRoad()){advance(dt);const ns=nextStep();if(ns!==lastNext||t-lastGuide>180){lastNext=ns;lastGuide=t;guide()}const z=passing(showP),q=z||glide(showP);target=q.q;/* back from straight on to the route: it slides over, it never jumps */if(!z&&pass&&dist(pass,q.q)<60)slip=[pass[0]-q.q[0],pass[1]-q.q[1]];pass=z?z.q:null;if(slip[0]||slip[1]){const k=z?0:Math.exp(-dt*3);slip=slip.map(x=>Math.abs(x*k)<1e-7?0:x*k);target=[target[0]+slip[0],target[1]+slip[1]]}showH=steer(dt,!z);show=target.slice();if(t-lastLine>(route.coords.length-idx<1500?250:900)){lastLine=t;drawRoute()}}
  else{if(route){pn=prog;if(driving&&t-lastLine>250){lastLine=t;showP=prog;drawRoute()}}showH=steer(dt,false);const v=vNow();target=move(snapP||pos,hdg,Math.min(nowMove()[2],Math.max(spd,v)*2));show=move(show,showH,v*dt);const k=Math.min(1,dt*5);show[0]+=(target[0]-show[0])*k;show[1]+=(target[1]-show[1])*k}
  if(parkAt&&!driving){show=parkAt.p.slice();showH=parkAt.h}
  if(S.glow&&route&&t-lastGlow>120&&map.getLayer('rglow')){lastGlow=t;map.setPaintProperty('rglow','line-opacity',.55+.22*Math.sin(t/420))}

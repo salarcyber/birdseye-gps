@@ -95,5 +95,5 @@ const flip=(id,k,t,d,f)=>{const e=row(t,d,`<input type="checkbox" id="${id}">`);
 flip('s_glow3','glow3','Rainy night look','Glowing signs, street lights and road in the 3D world. Off goes back to the plain night');
 flip('s_shine','shine','Shiny road','The road mirrors the lights even when it is dry. Rain only falls here when it is really raining',()=>GLOW.shine());
 const c=row('Camera','','<select id="s_cam"><option value="1">Low, right behind the car</option><option value="">High, see more of the road</option></select>');c.value=S.low?'1':'';c.onchange=()=>{S.low=!!c.value;after()};
-const q=row('Picture quality','Automatic lowers it only when your phone falls behind','<select id="s_gfx"><option value="auto">Automatic</option><option value="high">High</option><option value="mid">Medium</option><option value="low">Low</option></select>');q.value=S.gfx||'auto';q.onchange=()=>{S.gfx=q.value;STREET.gfx();after()};
+const q=row('Picture quality','Automatic lowers it only when your phone falls behind','<select id="s_gfx" style="min-width:142px"><option value="auto">Automatic</option><option value="high">High</option><option value="mid">Medium</option><option value="low">Low</option></select>');q.value=S.gfx||'auto';q.onchange=()=>{S.gfx=q.value;STREET.gfx();after()};
 paintTheme();paintCar()}
