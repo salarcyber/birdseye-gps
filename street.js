@@ -17,7 +17,7 @@ function wall(k,l){const[base,edge,win,shine]=l[k],[w,h]=SIZE[k],c=document.crea
  for(let i=0;i<4;i++)for(let j=0;j<4;j++){if(k==='h'&&(i+j)%2)continue;const X=i*64+(64-w)/2,Y=j*64+(64-h)/2+3,g=x.createLinearGradient(X,Y,X+w,Y+h),on=rnd()<l.lit;g.addColorStop(0,on?'#ffdf9a':shine);g.addColorStop(.5,on?'#f2b95e':win);g.addColorStop(1,on?'#e0a24a':win);x.fillStyle='#0004';x.fillRect(X-3,Y-3,w+6,h+6);x.fillStyle=g;x.fillRect(X,Y,w,h);x.fillStyle=edge;x.fillRect(X+w/2-1.5,Y,3,h)}
  return x.getImageData(0,0,256,256)}
 const PICK=['%',['round',['*',H,3]],4],TALL=['>=',H,9];
-let still='',worn='',built=false,on=false,alt=38,back=40,city=0,cityAt=null,slow=0,fps=0,tick=0,seat=0,seatAt=0,lowRes=false;const hold=()=>{for(const l of[...NAMES,'b3d'])map.getLayer(l)&&map.getLayoutProperty(l,'visibility')!=='none'&&map.setLayoutProperty(l,'visibility','none')};
+let still='',worn='',built=false,on=false,alt=38,back=40,city=0,cityAt=null,slow=0,fps=0,tick=0,seat=0,seatAt=0;const hold=()=>{for(const l of[...NAMES,'b3d'])map.getLayer(l)&&map.getLayoutProperty(l,'visibility')!=='none'&&map.setLayoutProperty(l,'visibility','none')};
 /* cars are drawn from above. Lying on the road they would be a thin line from down here, so they stand up a little */
 const stand=()=>{const n=carNow();me.setPitchAlignment(on||n==='arrow'?'viewport':'map')},oldPaint=paintCar;paintCar=()=>{oldPaint();stand()};
 const oldFocus=focusMap,oldApply=applyMap;focusMap=()=>{oldFocus();if(on)hold()};applyMap=()=>{oldApply();if(on)hold();$('b3d').classList.toggle('on',driving?S.street:S.b3d)};
@@ -39,15 +39,22 @@ function dressUp(){const k=S.nv?'nv':typeof DAY_LIGHT==='function'&&!DAY_LIGHT()
 const sky=()=>{const c=LOOK[worn].sky;map.setSky({'sky-color':c[0],'horizon-color':c[1],'fog-color':c[2],'sky-horizon-blend':.7,'horizon-fog-blend':.4,'fog-ground-blend':.75,'atmosphere-blend':0})};
 /* flat street names pile up into a smear this low. The street you are on and the next one have their own signs */
 const NAMES=['streets','num','poi','places'];
+let veil=false,veilAt=0;const bareGround=v=>{if(v===veil)return;veil=v;for(const l of['sat','satx'])map.getLayer(l)&&map.setLayoutProperty(l,'visibility',v?'none':'visible')};
 let real=false;const plainWalls=()=>{for(const l of['stWall','stRoof'])map.getLayer(l)&&map.setLayoutProperty(l,'visibility',on&&!real?'visible':'none')};
-function turnOn(v){if(on===v)return;on=v;if(v)build();real=false;plainWalls();
+/* keeps the picture moving: when the phone falls behind, the map is drawn a little coarser, then with less in it. If that doesn't help
+   (a phone saving its battery shows 30 pictures a second whatever we do), the sharp picture comes back */
+const SHARP=[2,1.6,1.3],ratio=()=>Math.min(devicePixelRatio,SHARP[level]);let level=Math.min(2,load('sharp',0)),was=0,capped=false,wait=60;
+function keep(dt){if(wait>0){wait--;fps=0;return}fps=mixN(fps||dt,dt,.03);if(++slow<100)return;const f=fps;if(was){const helped=f<was*.92;if(!helped&&was<.045){capped=true;level--;save('sharp',level);map.setPixelRatio(ratio());wait=60}was=0;slow=0;return}
+ if(f<=(capped?.045:.024)){slow=60;return}slow=0;const r=ratio();while(level<2&&ratio()===r)level++;if(ratio()!==r){was=f;save('sharp',level);map.setPixelRatio(ratio());wait=30}else if(f>.045){window.REAL?.slower();wait=60}}
+function turnOn(v){if(on===v)return;on=v;if(v)build();real=false;bareGround(false);plainWalls();night();
  if(v)hold();else{labK='';oldFocus();map.setLayoutProperty('b3d','visibility',S.b3d?'visible':'none')}
- map.setVerticalFieldOfView(v?FOV:OLD);map.setMaxPitch(v?85:75);document.body.classList.toggle('street',v);stand();map.setPixelRatio(v?Math.min(devicePixelRatio,lowRes?1.5:2):devicePixelRatio);if(v){sky();alt=38;tick=performance.now()}else{map.setSky({'sky-color':'#05060a','horizon-color':'#05060a','fog-color':'#05060a','sky-horizon-blend':0,'horizon-fog-blend':0,'fog-ground-blend':1,'atmosphere-blend':0});camZ=Math.min(18,camZ)}}
+ map.setVerticalFieldOfView(v?FOV:OLD);map.setMaxPitch(v?85:75);document.body.classList.toggle('street',v);stand();wait=60;slow=was=0;map.setPixelRatio(v?ratio():devicePixelRatio);if(v){sky();alt=38;tick=performance.now()}else{map.setSky({'sky-color':'#05060a','horizon-color':'#05060a','fog-color':'#05060a','sky-horizon-blend':0,'horizon-fog-blend':0,'fog-ground-blend':1,'atmosphere-blend':0});camZ=Math.min(18,camZ)}}
 /* are there tall buildings around? Looked at again every 150 m */
-function around(){if(cityAt&&dist(cityAt,show)<150)return;const f=map.querySourceFeatures('osm',{sourceLayer:'building',filter:['>=',['coalesce',['get','render_height'],0],12]});if(!f.length&&!map.areTilesLoaded())return;cityAt=show.slice();let n=0;for(const x of f.slice(0,600)){let g=x.geometry.coordinates;while(Array.isArray(g[0]))g=g[0];if(dist(g,show)<260&&++n>=5)break}city=n>=5?1:0}
+function around(){if(cityAt&&dist(cityAt,show)<150)return;const r=window.REAL?.tall(show);if(r!=null){cityAt=show.slice();city=r?1:0;return}const f=map.querySourceFeatures('osm',{sourceLayer:'building',filter:['>=',['coalesce',['get','render_height'],0],12]});if(!f.length&&!map.areTilesLoaded())return;cityAt=show.slice();let n=0;for(const x of f.slice(0,600)){let g=x.geometry.coordinates;while(Array.isArray(g[0]))g=g[0];if(dist(g,show)<260&&++n>=5)break}city=n>=5?1:0}
 /* the camera, once a frame while driving. true: done here */
 function cam(dt,leaving){const s=driving?nextStep():null,arr=s?.icon==='arrive'&&s.at-pn<170,want=S.street&&innerHeight>=520&&!S.flat&&driving&&!leaving&&!arr;turnOn(want);if(!want)return false;
- const t=performance.now();dt=Math.min(.6,(t-tick)/1000);tick=t;around();{const r=!!window.REAL?.tick(showH);if(r!==real){real=r;plainWalls()}}const d=s?s.at-pn:1e9,turn=d<Math.max(75,spd*5)||route.steps.some(x=>x.at>2&&pn-x.at>=0&&pn-x.at<35),fast=spd>22,A=turn?28:fast?44:city?14:28;
+ const t=performance.now();dt=Math.min(.6,(t-tick)/1000);tick=t;around();{const r=!!window.REAL?.tick(showH);if(r!==real){real=r;plainWalls();night()}}const d=s?s.at-pn:1e9,turn=d<Math.max(75,spd*5)||route.steps.some(x=>x.at>2&&pn-x.at>=0&&pn-x.at<35),fast=spd>22,A=turn?28:fast?44:city?14:28;
+ if(t-veilAt>300){veilAt=t;bareGround(real&&follow&&REAL.covered(show,veil))}
  alt=mixN(alt,A,dt*1.1);
  /* zoom stays the same, because the windows on the walls change size with it: only height and distance move */
  const px=innerHeight/2/Math.tan(FOV/2*R0),mp=78271.5*Math.cos(show[1]*R0),Z=Math.max(17.6,Math.min(19.45,Math.log2(mp*px/92)+S.zoom*.6)),z=Math.abs(Z-Math.round(Z))<.06?Math.round(Z)+.06:Z,D=px*mp/2**z,c=Math.min(.62,Math.max(.12,alt*Math.min(1,D/80)/D)),p=Math.acos(c);
@@ -56,10 +63,9 @@ function cam(dt,leaving){const s=driving?nextStep():null,arr=s?.icon==='arrive'&
  back=D*c/Math.tan(Math.max(.05,Math.PI/2-p+Math.atan(seat/px)));
  camZ=z;/* standing still: nothing to draw again, which saves battery */
  const key=[show[0]*1e6|0,show[1]*1e6|0,showH*20|0,z*200|0,p*4e3|0,back*5|0].join();if(key!==still||!on){still=key;map.jumpTo({center:move(show,showH,D*Math.sin(p)-back),zoom:z,pitch:p/R0,bearing:showH,padding:{top:0,bottom:0,left:0,right:0}})}
- /* an older phone that can't keep up draws the map a little coarser */
- fps=mixN(fps||dt,dt,.03);if(fps<=.045)slow=0;else if(++slow>150){slow=0;fps=0;if(!lowRes){lowRes=true;map.setPixelRatio(Math.min(devicePixelRatio,1.5))}else window.REAL?.slower()}
+ keep(dt);
  return true}
-setInterval(()=>{if(ready&&built)dressUp();if(on&&!driving)turnOn(false);/* a phone that threw the drawing away in the background brings back all but this */if(built&&map.style&&map.getLayer('stWall')&&!map.getLayer('stRay'))map.addLayer(XRAY,map.getStyle().layers.find(l=>l.source==='haz'||/^(houseG|copGlow)$/.test(l.id))?.id);$('b3d').classList.toggle('on',driving?S.street:S.b3d)},1000);
+setInterval(()=>{if(ready&&built)dressUp();if(on&&!driving)turnOn(false);if(veil&&!follow)bareGround(false);/* a phone that threw the drawing away in the background brings back all but this */if(built&&map.style&&map.getLayer('stWall')&&!map.getLayer('stRay'))map.addLayer(XRAY,map.getStyle().layers.find(l=>l.source==='haz'||/^(houseG|copGlow)$/.test(l.id))?.id);$('b3d').classList.toggle('on',driving?S.street:S.b3d)},1000);
 document.head.insertAdjacentHTML('beforeend','<style>.street .me.big .car{transform:scale(1.25,.8)}</style>');
 const flat3d=$('b3d').onclick;
 $('b3d').onclick=()=>{if(!driving)return flat3d();S.street=!S.street;save('set',S);applyMap();toast(S.street?'Street view on':'Street view off')};
