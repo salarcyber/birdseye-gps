@@ -1,0 +1,8 @@
+{
+  "appId": "com.salarcyber.gps",
+  "appName": "Salar's GPS",
+  "webDir": "www",
+  "backgroundColor": "#1b1916",
+  "ios": { "contentInset": "never" },
+  "android": { "useLegacyBridge": true }
+}
