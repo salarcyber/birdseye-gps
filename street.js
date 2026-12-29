@@ -47,12 +47,14 @@ let veil=false,veilAt=0;const bareGround=v=>{if(v===veil)return;veil=v;for(const
 let real=false;const plainWalls=()=>{for(const l of['stWall','stRoof'])map.getLayer(l)&&map.setLayoutProperty(l,'visibility',on&&!real?'visible':'none')};
 /* keeps the picture moving: when the phone falls behind, the map is drawn a little coarser, then with less in it. If that doesn't help
    (a phone saving its battery shows 30 pictures a second whatever we do), the sharp picture comes back */
-const SHARP=[2,1.6,1.3],ratio=()=>Math.min(devicePixelRatio,SHARP[level]);let level=Math.min(2,load('sharp',0)),was=0,capped=false,wait=60;
-function keep(dt){if(wait>0){wait--;fps=0;return}fps=mixN(fps||dt,dt,.03);if(++slow<100)return;const f=fps;if(was){const helped=f<was*.92;if(!helped&&was<.045){capped=true;level--;save('sharp',level);map.setPixelRatio(ratio());wait=60}was=0;slow=0;return}
- if(f<=(capped?.045:.024)){slow=60;return}slow=0;const r=ratio();while(level<2&&ratio()===r)level++;if(ratio()!==r){was=f;save('sharp',level);map.setPixelRatio(ratio());wait=30}else if(f>.045){window.REAL?.slower();wait=60}}
+/* each step: how sharp, and how much light and mirror (glow.js). Settings can fix the step */
+const STEPS=[[2,0],[2,1],[1.6,1],[1.6,2],[1.3,2]],FIXED={high:0,mid:2,low:4},ratio=()=>Math.min(devicePixelRatio,STEPS[level][0]),same=()=>ratio()+'|'+(window.GLOW?.on?STEPS[level][1]:0),put=()=>{map.setPixelRatio(ratio());if(window.GLOW)GLOW.q=STEPS[level][1]};
+let level=FIXED[S.gfx]??Math.min(4,load('step',0)),was=0,capped=false,wait=60;const gfx=()=>{level=FIXED[S.gfx]??0;capped=false;was=slow=0;wait=60;if(!(S.gfx in FIXED))save('step',0);if(on)put()};
+function keep(dt){if(S.gfx in FIXED)return;if(wait>0){wait--;fps=0;return}fps=mixN(fps||dt,dt,.03);if(++slow<100)return;const f=fps;if(was){const helped=f<was*.92;if(!helped&&was<.045){capped=true;level--;save('step',level);put();wait=60}was=0;slow=0;return}
+ if(f<=(capped?.045:.024)){slow=60;return}slow=0;const r=same();while(level<4&&same()===r)level++;if(same()!==r){was=f;save('step',level);put();wait=30}else if(f>.045){window.REAL?.slower();wait=60}}
 function turnOn(v){if(on===v)return;on=v;if(v)world=shows=false;if(v)build();real=false;bareGround(false);plainWalls();night();
  if(v)hold();else{labK='';oldFocus();map.setLayoutProperty('b3d','visibility',S.b3d?'visible':'none');stage()}
- map.setVerticalFieldOfView(v?FOV:OLD);map.setMaxPitch(v?85:75);document.body.classList.toggle('street',v);stand();wait=60;slow=was=0;map.setPixelRatio(v?ratio():devicePixelRatio);if(v){sky();alt=38;tick=performance.now()}else{map.setSky({'sky-color':'#05060a','horizon-color':'#05060a','fog-color':'#05060a','sky-horizon-blend':0,'horizon-fog-blend':0,'fog-ground-blend':1,'atmosphere-blend':0});camZ=Math.min(18,camZ)}}
+ map.setVerticalFieldOfView(v?FOV:OLD);map.setMaxPitch(v?85:75);document.body.classList.toggle('street',v);stand();wait=60;slow=was=0;if(v)put();else map.setPixelRatio(devicePixelRatio);if(v){sky();alt=38;tick=performance.now()}else{map.setSky({'sky-color':'#05060a','horizon-color':'#05060a','fog-color':'#05060a','sky-horizon-blend':0,'horizon-fog-blend':0,'fog-ground-blend':1,'atmosphere-blend':0});camZ=Math.min(18,camZ)}}
 /* are there tall buildings around? Looked at again every 150 m */
 function around(){if(cityAt&&dist(cityAt,show)<150)return;const r=window.REAL?.tall(show);if(r!=null){cityAt=show.slice();city=r?1:0;return}const f=map.querySourceFeatures('osm',{sourceLayer:'building',filter:['>=',['coalesce',['get','render_height'],0],12]});if(!f.length&&!map.areTilesLoaded())return;cityAt=show.slice();let n=0;for(const x of f.slice(0,600)){let g=x.geometry.coordinates;while(Array.isArray(g[0]))g=g[0];if(dist(g,show)<260&&++n>=5)break}city=n>=5?1:0}
 /* the camera, once a frame while driving. true: done here */
@@ -74,4 +76,4 @@ document.head.insertAdjacentHTML('beforeend','<style>.street .me.big .car{transf
 const flat3d=$('b3d').onclick;
 $('b3d').onclick=()=>{if(!driving)return flat3d();mapLook(S.look==='world'?'map':'world')};
 if(ready)applyMap();
-return{cam,look(){worn='';if(built)dressUp();if(!S.street)turnOn(false);stage()},get on(){return on},get world(){return world},get veiled(){return veil}}})();
+return{cam,gfx,get step(){return level},look(){worn='';if(built)dressUp();if(!S.street)turnOn(false);stage()},get on(){return on},get world(){return world},get veiled(){return veil}}})();

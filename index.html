@@ -319,7 +319,7 @@ const $=i=>document.getElementById(i), MI=1609.344, MPH=2.236936;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('be_'+k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem('be_'+k,JSON.stringify(v))}catch{}};
 /* the look for someone opening the app for the first time. Anyone with saved settings keeps their own */
-const FIRST=load('set',null)?{}:{theme:'bold',car:'sport'};
+const FIRST=load('set',null)?{}:{theme:'ember',car:'gt'};
 const S=Object.assign({voice:true,beep:true,tolls:false,over:5,labels:true,hd:true,night:true,b3d:false,flat:false,mute:false,zoom:0,lang:'en',vlang:'en',metric:false,fav:'rec',loud:false,glow:true,gold:false,who:'',mecar:true,focus:true,easy:false,flow:false,replay:true},FIRST,load('set',{}));
 /* once: back to the simple driving view for anyone who had it off. The switch in Settings still works */
 /* three maps that never mix: world (drawn 3D night world), sat (photos), map (simple drawn map) */
@@ -618,10 +618,13 @@ function steer(dt,on){const ref=on?roadH(showP):hdg;if(sim||!sensing()){steerY=n
  if(spd<.3&&vNow()<.3&&(Date.now()-movedAt>60000||!on&&LEAVE.sure?.())){steerY=null;return(showH+adiff(showH,ref)*Math.min(1,dt*4)+360)%360}
  const now=performance.now(),y=yAt(now);let h=showH+(steerY==null||vNow()<.3?0:y-steerY);steerY=y;const straight=on&&Math.abs(adiff(at(showP-22).h,at(showP+22).h))<8&&Math.abs(y-yAt(now-400))<3,g=spd>1.5?gpsH():h,o=adiff(h,g);
  if(straight&&Math.abs(adiff(h,ref))<25)h+=adiff(h,ref)*Math.min(1,dt*2);else h+=o*Math.min(1,dt*(Math.abs(o)>35?3:.7));return(h+720)%360}
-function prepTurns(){for(const s of route.steps){s.ang=s.icon==='arrive'?0:adiff(at(s.at-22).h,at(s.at+22).h);s.done=false}adj=0;roadK='';roadIs=null}
+function prepTurns(){for(const s of route.steps){s.ang=s.icon==='arrive'?0:adiff(at(s.at-22).h,at(s.at+22).h);s.done=false;s.go=null}adj=0;roadK='';roadIs=null}
+/* too fast for the turn just ahead: this car is going straight on, whatever the route says. It is drawn straight on until GPS shows which it was,
+   or the picture would swing into the turn and back */
+function passing(p){if(sim)return null;for(const s of route.steps){if(s.at<p-90)continue;const a=s.at-16;if(a>p)break;if(a<2||Math.abs(s.ang)<48)continue;if(s.go==null){if(prog>s.at+4){s.go=false;continue}const v=vNow();s.go=!s.done&&v*v*Math.abs(s.ang)*R/44>3.4}if(s.go&&prog>s.at+8)s.go=false;if(s.go){const g=glide(a);return{q:move(g.q,g.h,p-a),h:g.h}}}return null}
 /* best estimate of the car's position along the route right now */
 function leadP(){const now=performance.now();let p=prog+nowMove()[2]+adj;
- if(!sim&&sensing())for(const s of route.steps){if(s.at<prog-30)continue;if(s.at>p+60)break;if(s.done||Math.abs(s.ang)<48||Math.abs(s.at-p)>60)continue;const f=(yAt(now)-yAt(now-4500))*Math.sign(s.ang)/Math.abs(s.ang);
+ if(!sim&&sensing())for(const s of route.steps){if(s.at<prog-30)continue;if(s.at>p+60)break;if(s.done||s.go||Math.abs(s.ang)<48||Math.abs(s.at-p)>60)continue;const f=(yAt(now)-yAt(now-4500))*Math.sign(s.ang)/Math.abs(s.ang);
   if(f>.5){s.done=true;if(p<s.at+1.5){adj+=s.at+1.5-p;p=s.at+1.5}}else if(f>.25&&p<s.at-6&&p>s.at-25){adj+=s.at-6-p;p=s.at-6}else if(p>s.at-1.5&&prog<s.at+16)p=s.at-1.5;break}
  return Math.max(0,Math.min(route.len,p))}
 /* catching up with a new reading starts and ends softly, or the car would lurch with each one */
@@ -791,7 +794,7 @@ let bladeX=0,bladeY=0,bladeTop=0,bladeAt=0;function bladeIn(){const e=blade.getE
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000);last=t;if(RPL)return RPL.tick(dt);if(t-lastScope>(performance.now()-flash<200?30:66)&&!$('dash').hidden){lastScope=t;scope(t)}if(!pos||!show)return;if(t-lastAim>150){lastAim=t;aimAt()}
  let target;const L=LEAVE.view?.();
  if(L){target=L.p;steerY=null;showH=(showH+adiff(showH,L.h)*Math.min(1,dt*4)+360)%360;show=L.p.slice()}
- else if(driving&&route&&off===0&&onRoad()){advance(dt);const ns=nextStep();if(ns!==lastNext||t-lastGuide>180){lastNext=ns;lastGuide=t;guide()}const q=glide(showP);target=q.q;showH=steer(dt,true);show=target.slice();if(t-lastLine>(route.coords.length-idx<1500?250:900)){lastLine=t;drawRoute()}}
+ else if(driving&&route&&off===0&&onRoad()){advance(dt);const ns=nextStep();if(ns!==lastNext||t-lastGuide>180){lastNext=ns;lastGuide=t;guide()}const z=passing(showP),q=z||glide(showP);target=q.q;showH=steer(dt,!z);show=target.slice();if(t-lastLine>(route.coords.length-idx<1500?250:900)){lastLine=t;drawRoute()}}
  else{if(route){pn=prog;if(driving&&t-lastLine>250){lastLine=t;showP=prog;drawRoute()}}showH=steer(dt,false);const v=vNow();target=move(snapP||pos,hdg,Math.min(nowMove()[2],Math.max(spd,v)*2));show=move(show,showH,v*dt);const k=Math.min(1,dt*5);show[0]+=(target[0]-show[0])*k;show[1]+=(target[1]-show[1])*k}
  if(parkAt&&!driving){show=parkAt.p.slice();showH=parkAt.h}
  if(S.glow&&route&&t-lastGlow>120&&map.getLayer('rglow')){lastGlow=t;map.setPaintProperty('rglow','line-opacity',.55+.22*Math.sin(t/420))}
@@ -836,7 +839,7 @@ const FA={"Drive replay":"بازپخش رانندگی","After a drive, watch it 
 "Theme and colors":"پوسته و رنگ‌ها","Or make your own. Pick a theme, then change any color.":"یا پوستهٔ خودتان را بسازید. یکی را انتخاب کنید و هر رنگی را عوض کنید.","Glow and buttons":"درخشش و دکمه‌ها","Route line":"خط مسیر","Direction signs":"تابلوهای راهنما","Bars and menus":"نوارها و منوها","Words and numbers":"نوشته‌ها و عددها","Undo my colors":"برگرداندن رنگ‌ها","Hot pink":"صورتی","Ocean":"اقیانوس","Purple":"بنفش","Racing red":"قرمز مسابقه","Lime":"لیمویی","Sunset":"غروب","Ice":"یخ","Black and white":"سیاه و سفید","Easy to read":"خوانا","Bright day":"روز روشن",
 "One thing at a time":"هر بار فقط یک کار","Only the next move, very big. The map comes back at each turn, or when you tap":"فقط حرکت بعدی، خیلی بزرگ. نقشه سر هر پیچ یا با لمس صفحه برمی‌گردد",
 "Night vision":"دید در شب",
-"My car on the map":"ماشین من روی نقشه","Arrow":"پیکان","Sports car":"ماشین اسپرت","SUV":"شاسی‌بلند","Pickup truck":"وانت","Race car":"ماشین مسابقه","Taxi":"تاکسی","Delivery car":"ماشین پیک","Motorcycle":"موتورسیکلت","Semi truck":"تریلی","Tank":"تانک","Fighter jet":"جنگنده","Airplane":"هواپیما","Helicopter":"هلیکوپتر","Drone":"پهپاد","Rocket":"موشک","UFO":"بشقاب‌پرنده","Magic carpet":"قالیچهٔ پرنده","Shark":"کوسه","Ghost":"روح","Hacker cursor":"نشانگر هکر",
+"My car on the map":"ماشین من روی نقشه","Arrow":"پیکان","Sports car":"ماشین اسپرت","Muscle car":"ماشین عضلانی","SUV":"شاسی‌بلند","Pickup truck":"وانت","Race car":"ماشین مسابقه","Taxi":"تاکسی","Delivery car":"ماشین پیک","Motorcycle":"موتورسیکلت","Semi truck":"تریلی","Tank":"تانک","Fighter jet":"جنگنده","Airplane":"هواپیما","Helicopter":"هلیکوپتر","Drone":"پهپاد","Rocket":"موشک","UFO":"بشقاب‌پرنده","Magic carpet":"قالیچهٔ پرنده","Shark":"کوسه","Ghost":"روح","Hacker cursor":"نشانگر هکر",
 "Simple driving view":"نمای سادهٔ رانندگی","Hides extra labels and buttons. Tap the map to show the buttons":"نوشته‌ها و دکمه‌های اضافی پنهان می‌شوند. برای دیدن دکمه‌ها روی نقشه بزنید","Traffic colors on every road":"رنگ ترافیک روی همهٔ خیابان‌ها","Off still shows jams on your route in red":"اگر خاموش باشد، ترافیک سنگین مسیر شما همچنان قرمز است","My photo":"عکس من","Your photo becomes the car on the map. It stays on this phone and is never uploaded.":"عکس شما به‌جای ماشین روی نقشه می‌آید. فقط در همین گوشی می‌ماند و جایی فرستاده نمی‌شود.","Choose photo":"انتخاب عکس","Remove photo":"حذف عکس","Name in the greeting":"نام در خوش‌آمدگویی","Gold":"طلایی","Add your photo":"عکستان را اضافه کنید","Drag to move, slide to zoom":"عکس را جابه‌جا کنید و اندازه‌اش را تنظیم کنید","Use photo":"تأیید","Cancel":"انصراف","That photo didn’t open. Try another one.":"این عکس باز نشد. عکس دیگری انتخاب کنید.","Not enough space to save the photo.":"جای کافی برای ذخیرهٔ عکس نیست.","No toll roads.":"بدون جادهٔ عوارضی.","Every route found uses a toll road. Tap “Tolls OK” to allow it for this trip.":"همهٔ مسیرها از جادهٔ عوارضی می‌گذرند. برای این سفر می‌توانید «با عوارض» را بزنید.","Couldn’t find a toll-free route right now. Try again in a moment, or tap “Tolls OK” for this trip.":"الان مسیر بدون عوارض پیدا نشد. کمی بعد دوباره امتحان کنید، یا برای این سفر «با عوارض» را بزنید.","Salar’s GPS":"جی‌پی‌اس سالار","Satellite navigation with the fastest route and a warning before risky spots.":"مسیریاب ماهواره‌ای با سریع‌ترین مسیر و هشدار قبل از نقاط حساس.","Allow location when your phone asks. Set your destination before you drive.":"وقتی گوشی اجازهٔ موقعیت مکانی خواست، قبول کنید. مقصد را قبل از حرکت وارد کنید.","Start":"شروع","Loading map":"در حال بارگذاری نقشه","Where to?":"کجا می‌روید؟",
 "Then":"سپس","See it":"دیدن محل","Preview":"پیش‌نمایش","Tolls OK":"با عوارض","No tolls":"بدون عوارض","End":"پایان","Undo":"لغو","Cop here":"پلیس اینجاست","mph":"مایل در ساعت","Finding GPS":"در حال پیدا کردن موقعیت","Weak GPS":"جی‌پی‌اس ضعیف","Preview drive":"پیش‌نمایش مسیر","Location blocked":"موقعیت مکانی بسته است","Searching for GPS":"در جستجوی جی‌پی‌اس","here":"همین‌جا","Destination":"مقصد",
 "Gas":"پمپ بنزین","Food":"رستوران","Coffee":"قهوه","Groceries":"سوپرمارکت","Pharmacy":"داروخانه","Hospital":"بیمارستان","Persian food":"غذای ایرانی","Airport":"فرودگاه","Dropped pin":"نقطهٔ انتخاب‌شده",
@@ -986,7 +989,7 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="share.js?v=5"></script>
 <script src="police.js?v=2"></script>
 <script src="cops.js?v=1"></script>
-<script src="weather.js?v=2"></script>
+<script src="weather.js?v=3"></script>
 <script src="crashes.js?v=1"></script>
 <script src="spot.js?v=1"></script>
 <script src="cams.js?v=4"></script>
@@ -994,10 +997,10 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="arrive.js?v=5"></script>
 <script src="exits.js?v=2"></script>
 <script src="city.js?v=2"></script>
-<script src="street.js?v=6"></script>
-<script src="lane-plan.js?v=1"></script><script src="ride.js?v=2"></script>
-<script>if(CARS.sport)CARS.gt=CARS.sport</script><script src="glow.js?v=1"></script><script src="real.js?v=6"></script>
-<script src="cars.js?v=1"></script>
+<script src="street.js?v=7"></script>
+<script src="lane-plan.js?v=1"></script><script src="ride.js?v=3"></script>
+<script>CARS.gt=['Muscle car',CARS.sport[1]]</script><script src="glow.js?v=1"></script><script src="real.js?v=6"></script>
+<script src="cars.js?v=2"></script>
 <script src="places.js?v=1"></script>
 <script src="stops.js?v=1"></script>
 <script src="hey.js?v=1"></script>
