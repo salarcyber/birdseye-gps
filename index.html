@@ -308,7 +308,8 @@ body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
 <script src="native.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.13.0/dist/maplibre-gl.js"></script>
 <script src="offline.js?v=2"></script>
-<script src="lanes.js?v=2"></script>
+<script src="lanes.js?v=3"></script>
+<script src="lane-lay.js?v=1"></script>
 <script src="side.js?v=1"></script>
 <script src="shape.js?v=1"></script>
 <script src="plain.js?v=4"></script>
@@ -602,7 +603,7 @@ const vNow=()=>nowMove()[1];
 /* the way the car points right now. The turn sensor moves it at once; the road ahead (when driving straight) and GPS direction keep it from drifting */
 /* the path the car is drawn on: the route with its corners rounded, as a car really turns. Place and direction come from the same curve, so the car never slides or snaps around a corner */
 const GW=7;function glideQ(p){let x=0,y=0,n=0;for(let i=-4;i<=4;i++){const w=5-Math.abs(i),q=at(p+i*GW/4).q;x+=q[0]*w;y+=q[1]*w;n+=w}return[x/n,y/n]}
-function glide(p){const L=route.len;if(p<GW+1||p>L-GW-1)return at(p);const a=glideQ(p-1.2),b=glideQ(p+1.2);return{q:glideQ(p),h:dist(a,b)>.3?brg(a,b):at(p).h}}
+function glide(p){const L=route.len;if(p<GW+1||p>L-GW-1)return at(p);const a=glideQ(p-1.2),b=glideQ(p+1.2);const h=dist(a,b)>.3?brg(a,b):at(p).h,o=window.RIDE?.side(p)||0;return{q:o?move(glideQ(p),h+90,o):glideQ(p),h}}
 /* the camera swings after the car, softly, so the car is seen steering into the turn */
 let camH=null,camV=0;function follower(dt){if(camH==null||Math.abs(adiff(camH,showH))>100){camH=showH;camV=0;return}const n=Math.max(1,Math.ceil(dt/.016)),s=dt/n;for(let i=0;i<n;i++){camV+=(adiff(camH,showH)*55-camV*14)*s;camH=(camH+camV*s+360)%360}}
 let steerY=null;
@@ -669,9 +670,9 @@ const blVoice=b=>{const n=b.best.length,a=b.best[0];return n>3?[]:a===0?['laneL'
 function turnSpan(s){if(typeof TurnShape==='undefined')return null;if(s.span===undefined){const i=route.steps.indexOf(s);try{s.span=TurnShape.span(s,route.steps[i+1],route.len,{at,adiff})}catch{s.span=null}}return s.span}
 function turnIcon(s){if(s.circ&&window.CITY)return CITY.icon(s.circ);const sp=turnSpan(s);return sp?s.svg||(s.svg=TurnShape.svg(sp,{at,adiff})):arrow(s.icon)}
 let turnK='';
-function turnOnMap(s,d){const on=s&&S.focus&&s.icon!=='arrive'&&d<Math.max(260,spd*22),k=on?s.at+s.icon:'';if(k===turnK)return;turnK=k;const src=map.getSource('tarrow');if(!on){src?.setData(empty);blade.remove();return}
+function turnOnMap(s,d){const on=s&&S.focus&&s.icon!=='arrive'&&d<Math.max(260,spd*22),k=on?s.at+s.icon:'';if(k===turnK)return;turnK=k;const src=map.getSource('tarrow');if(window.RIDE)RIDE.turn=null;if(!on){src?.setData(empty);blade.remove();return}
  const sp=turnSpan(s),A=at(Math.min(s.at-34,sp?sp.a-20:1e9)),B=at(Math.max(s.at+30,sp?sp.z+16:0,s.circ?s.circ.z+24:0)),c=[A.q,...route.coords.slice(A.i+1,B.i+1),B.q],h=B.h,tip=move(B.q,h,13),l=move(B.q,h-90,7.5),r=move(B.q,h+90,7.5);
- src?.setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:bend(c)}},{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[l,tip,r,l]]}}]});
+ if(window.RIDE?.live()){RIDE.turn={r:route,a:Math.min(s.at-34,sp?sp.a-20:1e9),z:Math.min(route.len,Math.max(s.at+30,sp?sp.z+16:0,s.circ?s.circ.z+24:0)+13)};src?.setData(empty)}else src?.setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:bend(c)}},{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[l,tip,r,l]]}}]});
  const e=blade.getElement().firstElementChild;e.textContent='';if(s.name&&s.name!==s.text){e.insertAdjacentHTML('beforeend',turnIcon(s));if(s.board&&EXITS.mini(s))e.insertAdjacentHTML('beforeend',EXITS.mini(s));else e.append(s.name);blade.setLngLat(at(s.at).q).addTo(map)}else blade.remove()}
 /* "At this light, turn left onto …" */
 const cueSay=(n,close,t)=>{const c=window.ROADSIDE?.say(n,close);return c?c[0].toUpperCase()+c.slice(1)+t[0].toLowerCase()+t.slice(1):t};
@@ -699,7 +700,7 @@ let bent=null;function bendRoute(a){if(!driving)return thinLine(route.coords);if
 const thinLine=c=>{const n=Math.min(c.length-1,400),o=[c[0]];for(let i=1;i<n;i++)if(dist(o.at(-1),c[i])>3)o.push(c[i]);return[...o,...c.slice(Math.max(1,n))]};
 /* bends drawn round, the way the road runs, instead of corner by corner. Never more than about a meter beside the real line */
 function bend(c,n=700){const o=[c[0]];for(let i=1;i<c.length-1;i++){const a=c[i-1],b=c[i],e=c[i+1];if(i>n){o.push(b);continue}const l1=dist(a,b),l2=dist(b,e);if(l1<.5||l2<.5){o.push(b);continue}const w=Math.abs(adiff(brg(a,b),brg(b,e)))*R;if(w<.04||w>2.4){o.push(b);continue}const t=Math.min(l1*.48,l2*.48,Math.max(w>.6?6.5:0,2.4/Math.sin(w/2))),p=[b[0]+(a[0]-b[0])*t/l1,b[1]+(a[1]-b[1])*t/l1],q=[b[0]+(e[0]-b[0])*t/l2,b[1]+(e[1]-b[1])*t/l2],m=Math.min(8,2+Math.ceil(w*8));for(let k=0;k<=m;k++){const u=k/m,v=1-u;o.push([p[0]*v*v+2*b[0]*u*v+q[0]*u*u,p[1]*v*v+2*b[1]*u*v+q[1]*u*u])}}o.push(c.at(-1));return o}
-function drawRoute(){const src=map.getSource('route');if(!src)return;map.getSource('jam')?.setData({type:'FeatureCollection',features:(route?.jams||[]).filter(j=>j[1]>(driving?showP:0)+5).map(j=>{const A=at(Math.max(j[0],driving?showP:0)),B=at(j[1]);return{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[A.q,...route.coords.slice(A.i+1,B.i+1),B.q]}}})});if(!route||!driving){turnOnMap(null)}if(!route)return src.setData(empty);const a=at(showP),c=bendRoute(a);src.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c.length>1?c:[c[0],c[0]]}})}
+function drawRoute(){const src=map.getSource('route');if(!src)return;/* close to the car the line is drawn by ride.js */const from=driving&&route?Math.min(route.len,showP+(window.RIDE?.live()?RIDE.NEAR:0)):0;map.getSource('jam')?.setData({type:'FeatureCollection',features:(route?.jams||[]).filter(j=>j[1]>from+5).map(j=>{const A=at(Math.max(j[0],from)),B=at(j[1]);return{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[A.q,...route.coords.slice(A.i+1,B.i+1),B.q]}}})});if(!route||!driving){turnOnMap(null)}if(!route)return src.setData(empty);const a=at(driving?from:showP),c=bendRoute(a);src.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c.length>1?c:[c[0],c[0]]}})}
 function begin(isSim){driving=true;parkAt=null;pn=0;prepTurns();follow=true;idx=0;prog=showP=0;off=0;said.clear();lastCalc=Date.now();$('arrow').dataset.k='';map.getCanvas().blur();chrome();
  if(isSim){sim={p:0,t:performance.now(),back:pos};}else if(!LEAVE.begin?.(true))talk((route.steps[0]?.text||'Starting route')+'. '+fmtT(route.dur).replace('min','minutes').replace('hr','hours')+' to your destination.',['go',faTime(route.dur)]);if(!isSim)window.trailBegin?.();if(pos&&!isSim)track();else guide();drawRoute()}
 /* left or right of the road, from the building's own position (side.js). Address searches without one look the house number up on the map */
@@ -990,11 +991,12 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="spot.js?v=1"></script>
 <script src="cams.js?v=4"></script>
 <script src="center.js?v=1"></script>
-<script src="arrive.js?v=4"></script>
+<script src="arrive.js?v=5"></script>
 <script src="exits.js?v=2"></script>
 <script src="city.js?v=2"></script>
-<script src="street.js?v=5"></script>
-<script src="real.js?v=4"></script>
+<script src="street.js?v=6"></script>
+<script src="ride.js?v=1"></script>
+<script src="real.js?v=5"></script>
 <script src="cars.js?v=1"></script>
 <script src="places.js?v=1"></script>
 <script src="stops.js?v=1"></script>
