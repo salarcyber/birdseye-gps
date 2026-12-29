@@ -1,0 +1,60 @@
+"use strict";
+/* Street view: while driving, the camera comes down behind the car and the buildings stand up beside the road, on the satellite map
+   and on the normal map. Shapes and heights come from the open map; walls and windows are drawn here, so they are not photos of the
+   real fronts. The cube button turns it off. Looking straight down (the tilt button) turns it off too, and so does a phone held sideways: there is too little room between the sign and the bottom bar. */
+window.STREET=(()=>{
+if(S.street===undefined)S.street=true;
+const FOV=50,OLD=map.getVerticalFieldOfView(),H=['coalesce',['get','render_height'],6],HI=['max',5,H],R0=Math.PI/180,mixN=(a,b,k)=>a+(b-a)*Math.min(1,k);
+/* ---------- walls ---------- */
+const LOOK={
+ day:{w:['#d6c8ae','#c2b290','#2c3f50','#8fb0c8'],r:['#9c5b46','#d8c8b4','#27323c','#7d97ab'],g:['#7f98a8','#b9cad4','#2f5570','#a9cbe0'],c:['#c4c1ba','#a8a49b','#24313c','#86a2b5'],h:['#d9d5ca','#c3beb0','#36434e','#8ea6b6'],roof:['#b9b1a1','#8a7f76','#93a0a8','#a5a39e','#8d8278'],lit:0,sky:['#5da2e0','#e6eff6','#dfe9f1']},
+ night:{w:['#3b3833','#2d2a26','#141a22','#26313d'],r:['#3a2622','#2b211d','#12171d','#232d37'],g:['#22303b','#33434f','#101a24','#2b4152'],c:['#34353a','#282a2e','#12171d','#27323d'],h:['#33343a','#27282d','#14191f','#29323b'],roof:['#2a2824','#241f1c','#232a30','#26272a','#25221f'],lit:.42,sky:['#070b16','#1c2740','#141b2a']},
+ nv:{w:['#0f3a20','#0b2c18','#03140a','#1c5c34'],r:['#0c3119','#0a2614','#03140a','#1a5530'],g:['#0e3b2a','#14523a','#04180f','#1f6a4a'],c:['#113f24','#0c2f1a','#03140a','#1c5c34'],h:['#0e361d','#0b2915','#03140a','#1a5530'],roof:['#0b2a17','#092312','#0b2d20','#0c2c19','#0a2614'],lit:.12,sky:['#010603','#0a2a16','#06180d']}};
+const SIZE={w:[30,40],r:[26,40],g:[56,50],c:[50,36],h:[20,30]},KEY=['w','r','g','c'];
+function wall(k,l){const[base,edge,win,shine]=l[k],[w,h]=SIZE[k],c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');let n=7;const rnd=()=>(n=n*16807%2147483647)/2147483647;
+ x.fillStyle=base;x.fillRect(0,0,256,256);for(let i=0;i<700;i++){x.fillStyle=i%2?'#ffffff12':'#00000014';x.fillRect(rnd()*256,rnd()*256,6,3)}
+ for(let j=0;j<4;j++){x.fillStyle=edge;x.fillRect(0,j*64,256,k==='h'?2:5)}
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++){if(k==='h'&&(i+j)%2)continue;const X=i*64+(64-w)/2,Y=j*64+(64-h)/2+3,g=x.createLinearGradient(X,Y,X+w,Y+h),on=rnd()<l.lit;g.addColorStop(0,on?'#ffdf9a':shine);g.addColorStop(.5,on?'#f2b95e':win);g.addColorStop(1,on?'#e0a24a':win);x.fillStyle='#0004';x.fillRect(X-3,Y-3,w+6,h+6);x.fillStyle=g;x.fillRect(X,Y,w,h);x.fillStyle=edge;x.fillRect(X+w/2-1.5,Y,3,h)}
+ return x.getImageData(0,0,256,256)}
+const PICK=['%',['round',['*',H,3]],4],TALL=['>=',H,9];
+let worn='',built=false,on=false,alt=38,back=40,city=0,cityAt=null,op=1,slow=0,fps=0,tick=0,seat=0,seatAt=0,lowRes=false;const hold=()=>{for(const l of[...NAMES,'b3d'])map.getLayer(l)&&map.getLayoutProperty(l,'visibility')!=='none'&&map.setLayoutProperty(l,'visibility','none')};
+/* cars are drawn from above. Lying on the road they would be a thin line from down here, so they stand up a little */
+const stand=()=>{const n=carNow();me.setPitchAlignment(on||n==='arrow'?'viewport':'map')},oldPaint=paintCar;paintCar=()=>{oldPaint();stand()};
+const oldFocus=focusMap,oldApply=applyMap;focusMap=()=>{oldFocus();if(on)hold()};applyMap=()=>{oldApply();if(on)hold();$('b3d').classList.toggle('on',driving?S.street:S.b3d)};
+function build(){if(built)return;built=true;const before=map.getStyle().layers.find(l=>l.source==='haz'||/^(houseG|copGlow)$/.test(l.id))?.id,b={type:'fill-extrusion',source:'osm','source-layer':'building',minzoom:14,filter:['!=',['get','hide_3d'],true],layout:{visibility:'none'}};
+ dressUp();const lay=(id,paint)=>map.addLayer({...b,id,paint},before);
+ lay('stWall',{'fill-extrusion-pattern':['case',TALL,['match',PICK,0,'st-w',1,'st-r',2,'st-g','st-c'],'st-h'],'fill-extrusion-height':HI,'fill-extrusion-base':['coalesce',['get','render_min_height'],0]});
+ lay('stRoof',{'fill-extrusion-color':'#999','fill-extrusion-height':['+',HI,.7],'fill-extrusion-base':HI});worn='';dressUp()}
+/* colors follow day, night and night vision */
+function dressUp(){const k=S.nv?'nv':typeof DAY_LIGHT==='function'&&!DAY_LIGHT()?'night':'day';if(k===worn)return;const l=LOOK[k];worn=k;
+ for(const w of['w','r','g','c','h']){const i=wall(w,l);map.hasImage('st-'+w)?map.updateImage('st-'+w,i):map.addImage('st-'+w,i,{pixelRatio:4})}
+ if(map.getLayer('stRoof'))map.setPaintProperty('stRoof','fill-extrusion-color',['case',TALL,['match',PICK,0,l.roof[0],1,l.roof[1],2,l.roof[2],l.roof[3]],l.roof[4]]);
+ if(on)sky()}
+const sky=()=>{const c=LOOK[worn].sky;map.setSky({'sky-color':c[0],'horizon-color':c[1],'fog-color':c[2],'sky-horizon-blend':.7,'horizon-fog-blend':.4,'fog-ground-blend':.75,'atmosphere-blend':0})};
+/* flat street names pile up into a smear this low. The street you are on and the next one have their own signs */
+const NAMES=['streets','num','poi','places'];
+function turnOn(v){if(on===v)return;on=v;if(v)build();for(const l of['stWall','stRoof'])map.setLayoutProperty(l,'visibility',v?'visible':'none');
+ if(v)hold();else{labK='';oldFocus();map.setLayoutProperty('b3d','visibility',S.b3d?'visible':'none')}
+ map.setVerticalFieldOfView(v?FOV:OLD);map.setMaxPitch(v?85:75);document.body.classList.toggle('street',v);stand();map.setPixelRatio(v?Math.min(devicePixelRatio,lowRes?1.5:2):devicePixelRatio);if(v){sky();alt=38;tick=performance.now()}else{map.setSky({'sky-color':'#05060a','horizon-color':'#05060a','fog-color':'#05060a','sky-horizon-blend':0,'horizon-fog-blend':0,'fog-ground-blend':1,'atmosphere-blend':0});camZ=Math.min(18,camZ)}}
+/* are there tall buildings around? Looked at again every 150 m */
+function around(){if(cityAt&&dist(cityAt,show)<150)return;const f=map.querySourceFeatures('osm',{sourceLayer:'building',filter:['>=',['coalesce',['get','render_height'],0],12]});if(!f.length&&!map.areTilesLoaded())return;cityAt=show.slice();let n=0;for(const x of f.slice(0,600)){let g=x.geometry.coordinates;while(Array.isArray(g[0]))g=g[0];if(dist(g,show)<260&&++n>=5)break}city=n>=5?1:0}
+/* the camera, once a frame while driving. true: done here */
+function cam(dt,leaving){const s=driving?nextStep():null,arr=s?.icon==='arrive'&&s.at-pn<170,want=S.street&&innerHeight>=520&&!S.flat&&driving&&!leaving&&!arr;turnOn(want);if(!want)return false;
+ const t=performance.now();dt=Math.min(.6,(t-tick)/1000);tick=t;around();const d=s?s.at-pn:1e9,turn=d<Math.max(75,spd*5)||route.steps.some(x=>x.at>2&&pn-x.at>=0&&pn-x.at<35),fast=spd>22,A=turn?28:fast?44:city?14:28;
+ alt=mixN(alt,A,dt*1.1);
+ /* zoom stays the same, because the windows on the walls change size with it: only height and distance move */
+ const px=innerHeight/2/Math.tan(FOV/2*R0),mp=78271.5*Math.cos(show[1]*R0),Z=Math.max(17.6,Math.min(19.45,Math.log2(mp*px/92)+S.zoom*.6)),z=Math.abs(Z-Math.round(Z))<.06?Math.round(Z)+.06:Z,D=px*mp/2**z,c=Math.min(.62,Math.max(.12,alt*Math.min(1,D/80)/D)),p=Math.acos(c);
+ /* how far behind: so that the car sits just above the bottom bar */
+ if(t-seatAt>500){seatAt=t;const w=innerHeight-($('dash').offsetHeight||150)-95-innerHeight/2;seat=seat?mixN(seat,w,.5):w}
+ back=D*c/Math.tan(Math.max(.05,Math.PI/2-p+Math.atan(seat/px)));
+ const o=turn||window.CITY?.tunnelAt(pn)?.55:1;if(Math.abs(o-op)>.01){op=o;map.setPaintProperty('stWall','fill-extrusion-opacity',o);map.setPaintProperty('stRoof','fill-extrusion-opacity',o)}
+ camZ=z;map.jumpTo({center:move(show,showH,D*Math.sin(p)-back),zoom:z,pitch:p/R0,bearing:showH,padding:{top:0,bottom:0,left:0,right:0}});
+ /* an older phone that can't keep up draws the map a little coarser */
+ fps=mixN(fps||dt,dt,.03);if(!lowRes&&fps>.05&&++slow>240){lowRes=true;map.setPixelRatio(Math.min(devicePixelRatio,1.5))}else if(fps<=.05)slow=0;
+ return true}
+setInterval(()=>{if(ready&&built)dressUp();if(on&&!driving)turnOn(false);$('b3d').classList.toggle('on',driving?S.street:S.b3d)},1000);
+document.head.insertAdjacentHTML('beforeend','<style>.street .me.big .car{transform:scale(1.25,.8)}</style>');
+const flat3d=$('b3d').onclick;
+$('b3d').onclick=()=>{if(!driving)return flat3d();S.street=!S.street;save('set',S);applyMap();toast(S.street?'Street view on':'Street view off')};
+if(ready)applyMap();
+return{cam,get on(){return on}}})();
