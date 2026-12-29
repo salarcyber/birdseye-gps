@@ -50,7 +50,7 @@ $('ngo').onclick=go;$('nskip').onclick=()=>{later.shift();count++;next()};$('nen
 {const base=begin;begin=x=>{base(x);wait=false;keep();paint()}}
 {const base=arrived;arrived=()=>{const cur=dest,was=!!sim;arriving=true;try{base()}finally{arriving=false}
  if(was){if(later.length)put([cur,...later]);return}
- if(later.length){count++;next()}else{count=0;keep();paint()}}}
+ if(later.length){count++;next();window.HOUSE?.frame()}else{count=0;keep();paint()}}}
 /* End in the middle of a trip keeps the rest, so nothing has to be typed again. Closing the route screen forgets it */
 {const base=stop;stop=k=>{const cur=dest,was=driving,pre=!!sim;base(k);if(arriving)return;if(was&&cur&&later.length){if(pre)return void put([cur,...later]);later.unshift(cur);return next()}clear()}}
 {const base=chrome;chrome=()=>{base();$('nextup').hidden=!wait||driving||!!dest;if(!$('nextup').hidden)$('gauges').hidden=true}}
