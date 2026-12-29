@@ -1,7 +1,7 @@
 /* Lets the web app open without signal. With signal, the newest version always wins: saved files are only used when the network fails. */
 const BOX='app1',LIB=/^https:\/\/(cdn\.jsdelivr\.net\/npm\/maplibre-gl@|fonts\.(googleapis|gstatic)\.com\/)/,HERE=new URL('./',location).href;
 /* the page itself is saved once, without what follows the ?, so a tester's code is never kept here */
-const page=HERE+'index.html',mine=u=>u.startsWith(HERE)&&/(\/|\.html|\.js|\.mp3)(\?|$)/.test(u)&&!/\/(voices|models|relay|app)\/|\/sw\.js/.test(u);
+const page=HERE+'index.html',mine=u=>u.startsWith(HERE)&&/(\/|\.html|\.js|\.mp3|\.json)(\?|$)/.test(u)&&!/\/(voices|models|relay|app)\/|\/sw\.js/.test(u);
 const key=u=>/\/(index\.html)?(\?|$)/.test(u.slice(HERE.length-1))?page:u;
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('message',e=>{if(!Array.isArray(e.data?.keep))return;e.waitUntil((async()=>{const c=await caches.open(BOX),L=[...new Set(e.data.keep.filter(u=>mine(u)||LIB.test(u)))];
