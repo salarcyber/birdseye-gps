@@ -781,7 +781,7 @@ function scope(t){const c=cx,Z=276,o=138;c.clearRect(0,0,Z,Z);c.save();c.beginPa
 /* ---------- frame loop: glides between GPS fixes ---------- */
 const ringEl=me.getElement().querySelector('.ring');let faceOn=false,lastAim=0,lastGlow=0,lastGuide=0,baseZ=18.5,lastAcc=0,touching=false,lastTouch=0,last=0,camZ=17,lastLine=0,lastScope=0,lastNext=null,lastMph=0;
 /* the arrow stands upright on the screen, so turn it to where the road really runs in this tilted view. Lying flat it was squashed and seemed to point backwards */
-function carTurn(){if(faceOn||me.getPitchAlignment()!=='viewport')return showH;const a=map.project(show),b=map.project(move(show,showH,6));return Math.atan2(b.x-a.x,a.y-b.y)/R+map.getBearing()}
+function carTurn(){if(faceOn||window.CAR3D?.on||me.getPitchAlignment()!=='viewport')return showH;const a=map.project(show),b=map.project(move(show,showH,6));return Math.atan2(b.x-a.x,a.y-b.y)/R+map.getBearing()}
 /* keep the street sign on the map inside the screen: slide the plate, not the post */
 /* under the big sign at the top it slides down its post. If there is still no room it hides, because the big sign says the same */
 let bladeX=0,bladeY=0,bladeTop=0,bladeAt=0;function bladeIn(){const e=blade.getElement();if(!e.isConnected)return;const b=e.firstElementChild,t=performance.now();if(t-bladeAt>400){bladeAt=t;bladeTop=$('turn').hidden?0:$('turn').getBoundingClientRect().bottom+6}
@@ -978,7 +978,7 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="find.js?v=2"></script>
 <script src="roadside.js?v=1"></script>
 <script src="leave.js?v=1"></script>
-<script src="replay.js?v=1"></script>
+<script src="replay.js?v=2"></script>
 <script src="share.js?v=5"></script>
 <script src="police.js?v=2"></script>
 <script src="cops.js?v=1"></script>
@@ -992,6 +992,7 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="city.js?v=2"></script>
 <script src="street.js?v=4"></script>
 <script src="real.js?v=3"></script>
+<script src="cars.js?v=1"></script>
 <script src="places.js?v=1"></script>
 <script src="stops.js?v=1"></script>
 <script src="hey.js?v=1"></script>
