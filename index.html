@@ -399,7 +399,7 @@ const map=new maplibregl.Map({container:'map',center:load('last',[-96,38]),zoom:
    {id:'rjam',type:'line',source:'jam',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#e3172a','line-width':['interpolate',['linear'],['zoom'],8,3,15,10,19,20]}},
    {id:'tcase',type:'line',source:'tarrow',filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'butt','line-join':'round'},paint:{'line-color':'#17130a','line-width':['interpolate',['linear'],['zoom'],15,14,19,38]}},
    {id:'tline',type:'line',source:'tarrow',filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'butt','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],15,9,19,27]}},
-   {id:'thead',type:'fill',source:'tarrow',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#fff','fill-outline-color':'#17130a'}},
+   {id:'thead',type:'fill',source:'tarrow',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#fff','fill-outline-color':'#17130a','fill-opacity':.99/* not quite solid, so that it is drawn after the 3D ground */}},
    {id:'b3d',type:'fill-extrusion',source:'osm','source-layer':'building',minzoom:15,layout:{visibility:'none'},paint:{'fill-extrusion-color':'#f4efe6','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.55}},
    {id:'hazHeat',type:'circle',source:'haz',minzoom:10,filter:['==',['get','k'],'stop'],paint:{'circle-color':'#ff4326','circle-opacity':.45,'circle-stroke-color':'#fff','circle-stroke-width':1.5,'circle-radius':['interpolate',['linear'],['zoom'],10,['min',8,['+',2,['sqrt',['get','n']]]],17,['min',46,['+',12,['*',3,['sqrt',['get','n']]]]]]}},
    {id:'hazDot',type:'circle',source:'haz',minzoom:9,filter:['match',['get','k'],['stop','hide','log','cop'],false,true],paint:{'circle-color':['match',['get','k'],'cam','#ffc21a','#fff'],'circle-stroke-color':'#17130a','circle-stroke-width':3,'circle-radius':['interpolate',['linear'],['zoom'],9,4,17,13]}},
@@ -607,7 +607,7 @@ const vNow=()=>nowMove()[1];
 /* the way the car points right now. The turn sensor moves it at once; the road ahead (when driving straight) and GPS direction keep it from drifting */
 /* the path the car is drawn on: the route with its corners rounded, as a car really turns. Place and direction come from the same curve, so the car never slides or snaps around a corner */
 const GW=7;function glideQ(p){let x=0,y=0,n=0;for(let i=-4;i<=4;i++){const w=5-Math.abs(i),q=at(p+i*GW/4).q;x+=q[0]*w;y+=q[1]*w;n+=w}return[x/n,y/n]}
-function glide(p){const L=route.len;if(p<GW+1||p>L-GW-1)return at(p);const r=window.RIDE?.place(p);if(r)return r;const a=glideQ(p-1.2),b=glideQ(p+1.2);return{q:glideQ(p),h:dist(a,b)>.3?brg(a,b):at(p).h}}
+function glide(p){const L=route.len,r=window.RIDE?.place(p);if(r)return r;if(p<GW+1||p>L-GW-1)return at(p);const a=glideQ(p-1.2),b=glideQ(p+1.2);return{q:glideQ(p),h:dist(a,b)>.3?brg(a,b):at(p).h}}
 /* the camera swings after the car, softly, so the car is seen steering into the turn */
 let camH=null,camV=0;function follower(dt){if(camH==null||Math.abs(adiff(camH,showH))>100){camH=showH;camV=0;return}const n=Math.max(1,Math.ceil(dt/.016)),s=dt/n;for(let i=0;i<n;i++){camV+=(adiff(camH,showH)*55-camV*14)*s;camH=(camH+camV*s+360)%360}}
 let steerY=null;
@@ -816,7 +816,7 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/100
  if(S.glow&&route&&t-lastGlow>120&&map.getLayer('rglow')){lastGlow=t;map.setPaintProperty('rglow','line-opacity',.55+.22*Math.sin(t/420))}
  if(t-lastAcc>400){lastAcc=t;const r=Math.min(acc,150);map.getSource('acc')?.setData(sim||acc<14?empty:{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[Array.from({length:49},(_,i)=>move(show,i*7.5,r))]}})}
  if(t-lastMph>100){lastMph=t;mphShow()}if(L||!driving){camH=null}follower(dt);me.setLngLat(show);if(faceOn){const q=Math.sin(map.getPitch()*R);face.setLngLat(show).setOffset([0,-10*q]);ringEl.style.transform=`scale(${1+.95*q})`}
- if(driving&&!follow&&!touching&&window.STREET?.on)overview();if(follow&&(!touching||window.STREET?.on)&&!$('top').hidden){let z=spd>27?16.4:spd>16?17:spd>7?17.6:17.8,pt=S.flat?0:58;if(L){z=18.8;pt=S.flat||L.flat?0:35}else if(driving){const s=nextStep();if(s&&s.at-pn<Math.max(150,spd*11)){const d=Math.max(20,s.at-pn);z=Math.max(16.8,Math.min(s.icon==='arrive'?19.2:17.8,Math.log2(78271.5*Math.cos(show[1]*R)*(S.flat?230:S.nv?215:300)/d)));pt=S.flat?0:s.icon==='arrive'&&window.STREET?.world?57:44}if(s?.icon==='arrive'&&window.HOUSE)z=HOUSE.zoom(z)}
+ if(driving&&!follow&&!touching&&window.STREET?.on)overview();if(follow&&(!touching||window.STREET?.on)&&!$('top').hidden){let z=spd>27?16.4:spd>16?17:spd>7?17.6:17.8,pt=S.flat?0:58;if(L){z=18.8;pt=S.flat?0:35}else if(driving){const s=nextStep();if(s&&s.at-pn<Math.max(150,spd*11)){const d=Math.max(20,s.at-pn);z=Math.max(16.8,Math.min(s.icon==='arrive'?19.2:17.8,Math.log2(78271.5*Math.cos(show[1]*R)*(S.flat?230:S.nv?215:300)/d)));pt=S.flat?0:s.icon==='arrive'&&window.STREET?.world?57:44}if(s?.icon==='arrive'&&window.HOUSE)z=HOUSE.zoom(z)}
   /* the 3D world opens close enough to see it well */baseZ=z;z=Math.max(12,Math.min(20.5,z+(S.look==='world'&&S.street?Math.max(NEAR,S.zoom):S.zoom)));
   camZ+=(z-camZ)*Math.min(1,dt*1.3);const H=innerHeight;if(!window.STREET?.cam(dt,L)){const c=map.getCenter(),P={top:H*(L?.24:.36),bottom:H*(L?.32:.12),left:0,right:0},o=map.getPadding(),p0=map.getPitch();/* standing still: nothing to draw again, which saves battery */if(Math.abs(c.lng-show[0])+Math.abs(c.lat-show[1])>2e-7||Math.abs(map.getZoom()-camZ)>.001||Math.abs(p0-pt)>.05||Math.abs(adiff(map.getBearing(),camH))>.03||Math.abs(o.top-P.top)+Math.abs(o.bottom-P.bottom)>.5)map.jumpTo({center:show,zoom:camZ,pitch:pt+(p0-pt)*(1-Math.min(1,dt*2)),bearing:camH,padding:P})}}me.setRotation(carTurn());bladeIn()}
 requestAnimationFrame(frame);
@@ -1016,7 +1016,7 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="features.js?v=15"></script>
 <script src="find.js?v=3"></script>
 <script src="roadside.js?v=1"></script>
-<script src="leave.js?v=1"></script>
+<script src="leave.js?v=2"></script>
 <script src="replay.js?v=2"></script>
 <script src="share.js?v=5"></script>
 <script src="police.js?v=2"></script>
@@ -1030,10 +1030,10 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="exits.js?v=2"></script>
 <script src="city.js?v=2"></script>
 <script src="street.js?v=8"></script>
-<script src="lane-plan.js?v=2"></script><script src="ride.js?v=4"></script>
+<script src="lane-plan.js?v=2"></script><script src="ride.js?v=5"></script>
 <script>CARS.gt=['Muscle car',CARS.sport[1]]</script><script src="glow.js?v=2"></script>
 <script src="bar.js?v=2"></script><script src="real.js?v=7"></script>
-<script src="cars.js?v=2"></script>
+<script src="cars.js?v=3"></script>
 <script src="places.js?v=1"></script>
 <script src="stops.js?v=2"></script>
 <script src="hey.js?v=1"></script>

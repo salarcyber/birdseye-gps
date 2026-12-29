@@ -4,7 +4,7 @@
    No WebGL, no connection or a model that is missing: the flat drawing stays. */
 window.CAR3D=(()=>{
 const V=2,Q=devicePixelRatio||1,cv=document.createElement('canvas'),host=me.getElement(),D=Math.PI/180;cv.className='c3';host.append(cv);
-document.head.insertAdjacentHTML('beforeend','<style>.me .c3{display:none;position:absolute;left:50%;top:50%;pointer-events:none}.me.d3 .c3{display:block}.me.d3 .car{visibility:hidden}.me.d3.lost .c3{display:none}#cars svg.th{border-radius:0}#cars .th{display:block;width:64px;height:64px;background-image:url(cars/thumbs.webp?v='+V+');background-size:1344px 64px}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>.me .c3{display:none;position:absolute;left:50%;top:50%;pointer-events:none}.me.d3 .c3{display:block}.me.d3 .car{visibility:hidden}#cars svg.th{border-radius:0}#cars .th{display:block;width:64px;height:64px;background-image:url(cars/thumbs.webp?v='+V+');background-size:1344px 64px}</style>');
 const VS=`attribute vec3 p;attribute vec2 t;attribute vec3 n;attribute float o;attribute vec3 c;attribute float g;uniform mat4 m;uniform mat3 b;uniform vec3 up;uniform float k;varying vec3 P,N,C,M;varying vec2 T;varying float O,G,F;
 void main(){M=p/k;vec3 q=b*(p/k)+up;P=q;N=b*n;C=c;O=o;G=g;F=t.x>.99?1.:0.;T=t*(65535./60000.);gl_Position=m*vec4(q,1.);}`;
 const FS=`precision highp float;varying vec3 P,N,C,M;varying vec2 T;varying float O,G,F;uniform sampler2D s;uniform vec2 art;uniform mat3 b;uniform vec3 e,tint;uniform vec4 l;uniform float s0,sig,wet;

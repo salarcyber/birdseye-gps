@@ -46,9 +46,9 @@ function plan(p){const k0=Math.max(0,Math.floor((p-80)/STEP)),end=Math.ceil(rout
 /* a point of the path, between the samples along a round curve */
 function pos(v,p){const u=p/STEP-v.k0,i=Math.floor(u),t=u-i;if(i<0||i>=v.P.length-1)return null;const b=v.P[i],c=v.P[i+1],a=v.P[i-1]||b,d=v.P[i+2]||c,f=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t);return[v.O[0]+f(0)/111195/v.c,v.O[1]+f(1)/111195]}
 const mid=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
-function spot(p){let q=pos(V,p);if(!q)return null;if(OLD){const o=pos(OLD,p),t=Math.min(1,(performance.now()-mixAt)/1600);if(o&&t<1)q=mid(o,q,soft(t));else if(t>=1)OLD=null}return amt<1?mid(glideQ(p),q,soft(amt)):q}
+function spot(p){let q=pos(V,p);if(!q)return null;if(OLD){const o=pos(OLD,p),t=Math.min(1,(performance.now()-mixAt)/1600);if(o&&t<1)q=mid(o,q,soft(t));else if(t>=1)OLD=null}return amt<1?mid(p<8||p>route.len-8?at(p).q:glideQ(p),q,soft(amt)):q}
 /* place and direction of the car at this point of the route. null: no lanes here, the plain route is used */
-function place(p){if(!amt||S.look!=='world'||V?.r!==route)return null;const q=spot(p),a=spot(p-1.2),b=spot(p+1.2);if(!q||!a||!b)return null;if(Math.abs(p-showP)<1)lastQ=q;return{q,h:dist(a,b)>.3?brg(a,b):at(p).h}}
+function place(p){if(!amt||S.look!=='world'||V?.r!==route)return null;/* also for the first and last few meters: they used to be drawn in the middle of the road, with a step to the lane */p=Math.max(0,Math.min(route.len-.01,p));const q=spot(p),a=spot(Math.max(0,p-1.2)),b=spot(Math.min(route.len-.01,p+1.2));if(!q||!a||!b)return null;if(Math.abs(p-showP)<1)lastQ=q;return{q,h:dist(a,b)>.3?brg(a,b):at(p).h}}
 /* it moves over gently once the lanes are known */
 function ease(){const t=performance.now(),dt=Math.min(.1,(t-amtAt)/1000);amtAt=t;const go=S.look==='world'&&driving&&route&&(ROADS.length>0||ROUGH.length>0)&&typeof LanePlan!=='undefined';if(!go){amt=0;V=OLD=null;lastQ=null;return}
  if(V?.r!==route){const had=!!V;if(fill(had?260:90,pn)>210){plan(pn);if(!had)amt=0}else if(!had)amt=0}if(V?.r===route&&amt<1)amt=Math.min(1,amt+dt/1.6)}
