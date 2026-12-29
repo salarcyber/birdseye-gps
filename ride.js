@@ -1,22 +1,56 @@
 "use strict";
 /* The route line close to the car, drawn in one piece: the line, its dark edge, its glow, and the white turn with its arrow head.
    The map library cuts its lines into tiles and rebuilds them while driving, which left gaps and torn ends. It still draws the line further out.
-   In the 3D world the line and the car keep to the right side of the road, where the lanes of the driver are. */
+   In the 3D world the line and the car are in the lane to be in. */
 window.RIDE=(()=>{
 const MC=maplibregl.MercatorCoordinate,R0=Math.PI/180,FAR=900,NEAR=850;
-/* ---------- which part of the road is ours ---------- */
-let sideR=null,sideV='',X=[],amt=0,amtAt=0;const STEP=5,G={segNear,adiff,brg};
+/* ---------- where the car and the line go: the lane from lane-plan.js, as one smooth path ---------- */
+let V=null,OLD=null,mixAt=0,amt=0,amtAt=0,X=new Map,XV='',XR=null,V0='',lastQ=null;const STEP=5,G={segNear,adiff,brg},soft=u=>u*u*(3-2*u);
+/* no lanes on the map: the middle of our side, by kind of road */
 const WIDE={motorway:0,trunk:2.8,primary:3.3,secondary:2.5,tertiary:2.3,residential:2,unclassified:2,living_street:1.6};
-function raw(k){if(X[k]!=null)return X[k];const d=k*STEP;if(d<0||d>route.len)return null;const a=at(d),u=LaneLook.under(a.q,a.h,ROADS,G,null);if(!u)return null;const y=LaneLay.lay(u.r.t),t=u.r.t;let v;if(y)v=y.lone?0:LaneLay.middle(y,u.f);else v=/^(yes|1|-1|true)$/.test(t.oneway||'')||t.junction==='roundabout'||/_link$/.test(t.highway)?0:WIDE[t.highway]||0;return X[k]=Math.max(0,Math.min(9,v))}
-let memo=new Map;
-/* where a road splits around a median the mapped line itself swings over to the right. The offset gives way by just as much, so the car goes straight on */
-function held(k){const v=raw(k);if(v==null||v>.5)return v;let best=v;for(const w of[-1,1])for(let i=1;i<=16;i++){const u=raw(k+w*i);if(u==null)break;if(u<1.5)continue;const a=at(Math.max(0,Math.min(route.len,(k+w*(i+1))*STEP))),p=at(k*STEP);if(Math.abs(adiff(a.h,p.h))>35)break;const x=(p.q[0]-a.q[0])*111195*Math.cos(a.q[1]*R0),y=(p.q[1]-a.q[1])*111195,h=a.h*R0;best=Math.max(best,Math.min(u,u-(x*Math.cos(h)-y*Math.sin(h)))*Math.min(1,(17-i)/8));break}return best}
-function smooth(k){let m=memo.get(k);if(m!=null)return m;let s=0,n=0,W=5;for(let i=-5;i<=5;i++)if((held(k+i)||0)>(raw(k+i)||0)+.3)W=1;for(let i=-W;i<=W;i++){const v=held(k+i);if(v!=null){const w=W+1-Math.abs(i);s+=v*w;n+=w}}if(!n){for(let i=4;i<14&&!n;i++)for(const q of[k-i,k+i]){const v=raw(q);if(v!=null){s+=v;n++}}}m=n?s/n:0;memo.set(k,m);return m}
-/* meters to the right of the mapped line at this point of the route */
-function side(p){if(S.look!=='world'||!route||!ROADS.length||typeof LaneLay==='undefined')return 0;if(sideR!==route){sideR=route;X=[];memo=new Map;sideV=''}const v=roadC+'|'+ROADS.length;if(v!==sideV){sideV=v;memo=new Map}
- if(!amt)return 0;const k=Math.floor(p/STEP),u=p/STEP-k;return(smooth(k)*(1-u)+smooth(k+1)*u)*amt*amt*(3-2*amt)}
+function sample(k){let v=X.get(k);if(v)return v;const a=at(k*STEP),u=LaneLook.under(a.q,a.h,ROADS,G,X.get(k-1)?.u),t=u?.r.t;v={u:u?.r,r:null,h:t?.highway||'',mid:null,key:''};
+ if(t){const y=LaneLay.lay(t);v.r=LanePlan.row(t,u.f);v.mid=y&&!y.lone?LaneLay.middle(y,u.f):y||/^(yes|1|-1|true)$/.test(t.oneway||'')||t.junction==='roundabout'||/_link$/.test(t.highway)?0:WIDE[t.highway]||0;v.mid=Math.max(0,Math.min(9,v.mid))}
+ v.key=v.r?[v.r.n,v.r.L,v.r.R,v.r.x(0).toFixed(1),v.r.m||'',v.h].join():'u'+v.mid;X.set(k,v);return v}
+const version=()=>roadC+'|'+ROADS.length;
+/* a few samples at a time, so that no picture has to wait for them. true: known far enough ahead */
+function fill(n,p){const v=version();if(XR!==route||XV!==v){X=new Map;XR=route;XV=v}const k0=Math.max(0,Math.floor((p-80)/STEP)),k1=Math.min(Math.ceil(route.len/STEP),k0+500);for(let k=k0;k<=k1;k++){if(X.has(k))continue;if(n--<=0)return k-k0;sample(k)}for(const k of X.keys()){if(k>=k0-20)break;X.delete(k)}return 1e9}
+const turns=p=>route.steps.filter(s=>s.at>p&&s.at<p+2600),best=s=>{const i=route.steps.indexOf(s);try{return bestLane(s,route.steps[i+1],Math.max(0,s.at-pn))}catch{return null}};
+const signs=()=>turns(pn).filter(s=>s.at<pn+1500).map(s=>best(s)?.best).join('/');
+const pair=(q,o,c)=>[(q[0]-o[0])*111195*c,(q[1]-o[1])*111195];
+function plan(p){const k0=Math.max(0,Math.floor((p-80)/STEP)),end=Math.ceil(route.len/STEP);let k1=k0;while(k1<end&&X.has(k1+1))k1++;if(k1-k0<4)return;
+ const T=turns(k0*STEP),XS=[];for(let k=k0;k<=k1;k++)XS.push(X.get(k));const S=LanePlan.group(XS,k0,T.map(s=>s.at));
+ /* go on in the lane the line is in now */
+ let first=null;const r0=S[0]?.r;if(r0){const i=V?.r===route?k0-V.k0:-1;if(i>=0&&V.N[i]===r0.n)first=V.lane[i];else if(lastQ){const a=at(p),c=Math.cos(a.q[1]*R0),[x,y]=pair(lastQ,a.q,c),d=x*Math.cos(a.h*R0)-y*Math.sin(a.h*R0);if(Math.hypot(x,y)<14)first=[...Array(r0.n).keys()].reduce((b,j)=>Math.abs(r0.x(j)-d)<Math.abs(r0.x(b)-d)?j:b,0)}}
+ /* how far the mapped line itself moves sideways after (w=1) or before (w=-1) a point. A curve that was there already doesn't count */
+ const swing=(i,w,m)=>{const g=j=>at((k0+j)*STEP),a=g(i-w),b=g(i-w*8),K0=adiff(b.h,a.h)/35,K=Math.abs(K0)<.06?0:Math.max(-.4,Math.min(.4,K0)),c=Math.cos(a.q[1]*R0),o=[];for(let j=0;j<=m;j++){const p=g(i+w*j);if(Math.abs(adiff(a.h,p.h))>40)break;const[x,y]=pair(p.q,a.q,c),s=(j+1)*STEP;o.push(x*Math.cos(a.h*R0)-y*Math.sin(a.h*R0)-K*R0*s*s/2)}return o};
+ const L=LanePlan.plan(S,T,best,first,z=>{const i=Math.round(z/STEP)-k0,f=swing(i,1,8).at(-1)||0,b=swing(i,-1,8).at(-1)||0;return Math.abs(f)>=Math.abs(b)?f:-b}),n=k1-k0+1,O=at(k0*STEP).q,c=Math.cos(O[1]*R0),A=[],lane=[],N=[],Q=[];let e=0;
+ for(let i=0;i<n;i++){const d=(k0+i)*STEP;while(e<L.length-1&&d>=L[e].z)e++;const s=L[e],a=at(d),on=s&&d>=s.a-STEP&&d<=s.z+STEP&&s.lane!=null,o=on?s.r.x(s.lane):X.get(k0+i).mid;lane.push(on?s.lane:null);N.push(on?s.r.n:0);Q.push({q:a.q,h:a.h,o})}
+ /* a few meters the map knows nothing about: from the last known place to the next */
+ for(let i=0;i<n;i++)if(Q[i].o==null){let j=i;while(j<n&&Q[j].o==null)j++;const u=i?Q[i-1].o:j<n?Q[j].o:0,v=j<n?Q[j].o:0;for(let m=i;m<j;m++)Q[m].o=j-i>30?(m-i<8?u*(1-(m-i)/8):j-m<8?v*(1-(j-m)/8):0):u+(v-u)*(m-i+1)/(j-i+1);i=j}
+ /* where a road splits or a ramp begins, the mapped line swings to the side. The place in the road gives way by just as much, so the path goes straight on */
+ for(const s of S){const i=Math.round(s.a/STEP)-k0;if(i<2||i>=n-2)continue;const e=Q[i-1].o-Q[i].o,ramp=/_link/.test(s.h+S[S.indexOf(s)-1]?.h),m=ramp?26:9;if(Math.abs(e)<1.2||Math.abs(adiff(Q[i-1].h,Q[Math.min(n-1,i+2)].h))>40)continue;
+  for(const w of[1,-1]){const D=swing(i,w,Math.min(m,w>0?n-1-i:i-1)),E=e*w,end=Math.max(...D.map(d=>d*Math.sign(E)));const off=ramp&&/_link/.test(w>0?s.h:S[S.indexOf(s)-1]?.h)&&!/_link/.test(w>0?S[S.indexOf(s)-1]?.h:s.h);if(D.length<4)continue;if(end<Math.abs(E)*.5){if(!off)continue;/* a ramp always leaves within a hundred meters or so */D.forEach((d,j)=>D[j]=Math.sign(E)*Math.max(d*Math.sign(E),Math.abs(E)*j/20))}let far=0;D.forEach((d,j)=>{const q=Q[w>0?i+j:i-1-j];if(!q)return;far=Math.max(far,d*Math.sign(E));q.o+=Math.sign(E)*Math.max(0,Math.abs(E)-far)*Math.min(1,(D.length-j)/4)});break}}
+ for(const{q,h,o}of Q){const[x,y]=pair(q,O,c);A.push([x+o*Math.cos(h*R0),y-o*Math.sin(h*R0)])}
+ /* around a corner the two lanes are joined by one round curve */
+ const tight=new Uint8Array(n).fill(9);for(const t of T){const f=Math.floor((t.at-12)/STEP)-k0,g=Math.ceil((t.at+12)/STEP)-k0;if(f<0||g>=n)continue;const h1=Q[f].h*R0,h2=Q[g].h*R0,w=Math.abs(adiff(Q[f].h,Q[g].h));if(w<35||w>150)continue;
+  const[p1,p2]=[A[f],A[g]],a1=Math.sin(h1),b1=Math.cos(h1),a2=Math.sin(h2),b2=Math.cos(h2),D=a1*b2-b1*a2,dx=p2[0]-p1[0],dy=p2[1]-p1[1],u=(dx*b2-dy*a2)/D,v=(dx*b1-dy*a1)/D;/* p1+u*dir1 = p2+v*dir2 */if(!(u>1&&u<45&&v<-1&&v>-45))continue;const m=[p1[0]+u*a1,p1[1]+u*b1];
+  for(let i=f+1;i<g;i++){const s=(i-f)/(g-f),z=1-s;A[i]=[p1[0]*z*z+2*m[0]*s*z+p2[0]*s*s,p1[1]*z*z+2*m[1]*s*z+p2[1]*s*s]}
+  for(let i=Math.max(0,f-8);i<=Math.min(n-1,g+8);i++)tight[i]=Math.min(tight[i],i<f?f-i+1:i>g?i-g+1:1)}
+ const P=A.map((p,i)=>{const b=Math.abs(adiff(Q[Math.max(0,i-5)].h,Q[Math.min(n-1,i+5)].h)),fast=/motorway|trunk/.test(X.get(k0+i).h),W=Math.min(tight[i],i,n-1-i,b>30?2:b>15?3:fast?8:5);let x=0,y=0,s=0;for(let j=-W;j<=W;j++){const w=W+1-Math.abs(j);x+=A[i+j][0]*w;y+=A[i+j][1]*w;s+=w}return[x/s,y/s]});
+ const nv={r:route,k0,k1,P,O,c,lane,N,L};if(V&&V.r===route&&amt){OLD=V;mixAt=performance.now()}else OLD=null;V=nv;V0=XV+signs()}
+/* a point of the path, between the samples along a round curve */
+function pos(v,p){const u=p/STEP-v.k0,i=Math.floor(u),t=u-i;if(i<0||i>=v.P.length-1)return null;const b=v.P[i],c=v.P[i+1],a=v.P[i-1]||b,d=v.P[i+2]||c,f=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t);return[v.O[0]+f(0)/111195/v.c,v.O[1]+f(1)/111195]}
+const mid=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+function spot(p){let q=pos(V,p);if(!q)return null;if(OLD){const o=pos(OLD,p),t=Math.min(1,(performance.now()-mixAt)/1600);if(o&&t<1)q=mid(o,q,soft(t));else if(t>=1)OLD=null}return amt<1?mid(glideQ(p),q,soft(amt)):q}
+/* place and direction of the car at this point of the route. null: no lanes here, the plain route is used */
+function place(p){if(!amt||S.look!=='world'||V?.r!==route)return null;const q=spot(p),a=spot(p-1.2),b=spot(p+1.2);if(!q||!a||!b)return null;if(Math.abs(p-showP)<1)lastQ=q;return{q,h:dist(a,b)>.3?brg(a,b):at(p).h}}
 /* it moves over gently once the lanes are known */
-function ease(){const t=performance.now(),dt=Math.min(.1,(t-amtAt)/1000);amtAt=t;const go=S.look==='world'&&driving&&route&&ROADS.length>0;if(!go){amt=0;return}if(amt<1)amt=Math.min(1,amt+dt/1.6)}
+function ease(){const t=performance.now(),dt=Math.min(.1,(t-amtAt)/1000);amtAt=t;const go=S.look==='world'&&driving&&route&&ROADS.length>0&&typeof LanePlan!=='undefined';if(!go){amt=0;V=OLD=null;lastQ=null;return}
+ if(V?.r!==route){const had=!!V;if(fill(had?260:90,pn)>210){plan(pn);if(!had)amt=0}else if(!had)amt=0}if(V?.r===route&&amt<1)amt=Math.min(1,amt+dt/1.6)}
+/* more roads were loaded, the sign knows more, or the end of the plan comes closer */
+function renew(){if(V?.r!==route)return;const far=fill(60,pn);if(far<1e9&&(far+Math.floor(Math.max(0,pn-80)/STEP))*STEP<Math.min(route.len,pn+1800))return;if(V0!==XV+signs()||V.k1*STEP<Math.min(route.len-STEP,pn+1900))plan(pn)}
+/* for tests: the lane at a point, counted from the left */
+const laneAt=p=>{if(V?.r!==route)return null;const i=Math.round(p/STEP)-V.k0;return V.lane[i]==null?null:{lane:V.lane[i],n:V.N[i]}};
 /* ---------- the line ---------- */
 let P=null,B=null,n=0,O=null,k=1,d0=0,key='',bad=false,turn=null,seen=0;
 const col=(()=>{const M=new Map,x=document.createElement('canvas').getContext('2d',{willReadFrequently:true});return s=>{let v=M.get(s);if(!v){x.clearRect(0,0,1,1);x.fillStyle='#000';x.fillStyle=s;x.fillRect(0,0,1,1);v=[...x.getImageData(0,0,1,1).data].slice(0,3).map(z=>z/255);M.set(s,v)}return v}})();
@@ -37,12 +71,12 @@ function build(gl){const s0=Math.max(0,showP-12);d0=s0;const end=Math.min(route.
 const layer={id:'ride',type:'custom',renderingMode:'2d',
  onAdd(m,gl){B=null;key='';if(!(gl instanceof WebGL2RenderingContext)){bad=true;return}const sh=(t,s)=>{const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);return h},p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){console.warn('Own route line off: '+gl.getProgramInfoLog(p)+gl.getShaderInfoLog(gl.getAttachedShaders(p)[1]));bad=true;return}P={p};for(const u of['m','w','c','c2','z','from','to','h','kind','jn','j','head'])P[u]=gl.getUniformLocation(p,u)},
  onRemove(){P=null;B=null},
- render(gl,x){if(!live()||!P)return;ease();const K=route.len+'|'+Math.floor(showP/40)+'|'+sideV+'|'+amt+'|'+S.look+(sideR===route);if(K!==key||showP<d0){build(gl);key=route.len+'|'+Math.floor(showP/40)+'|'+sideV+'|'+amt+'|'+S.look+(sideR===route)}
+ render(gl,x){if(!live()||!P)return;ease();const K=route.len+'|'+Math.floor(showP/40)+'|'+V0+'|'+(V?V.k0:0)+'|'+amt+'|'+(OLD?performance.now():0)+'|'+S.look;if(K!==key||showP<d0){build(gl);key=route.len+'|'+Math.floor(showP/40)+'|'+V0+'|'+(V?V.k0:0)+'|'+amt+'|'+(OLD?performance.now():0)+'|'+S.look}
   const M=x.defaultProjectionData.mainMatrix,m=new Float32Array(16);for(let i=0;i<4;i++){m[i]=M[i]*k;m[4+i]=M[4+i]*k;m[8+i]=M[8+i];m[12+i]=M[i]*O.x+M[4+i]*O.y+M[12+i]}
   gl.bindVertexArray?.(null);gl.useProgram(P.p);gl.uniformMatrix4fv(P.m,false,m);gl.bindBuffer(gl.ARRAY_BUFFER,B);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,24,16);
   gl.disable(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST);gl.disable(gl.STENCIL_TEST);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   /* as wide as the map library draws it further out. On the street it stays narrower than a lane, so the painted lanes can be seen */
-  const zm=map.getZoom(),mp=78271.5*Math.cos(show[1]*R0)/2**zm,px=(a,b)=>(a+(b-a)*Math.max(0,Math.min(1,(zm-15)/4)))*mp/2,st=window.STREET?.on,h=st?1.3:px(10,20),e=st?.32:Math.max(px(14,26)-px(10,20),mp*1.5),to=Math.min(route.len-d0,FAR);
+  const zm=map.getZoom(),mp=78271.5*Math.cos(show[1]*R0)/2**zm,px=(a,b)=>(a+(b-a)*Math.max(0,Math.min(1,(zm-15)/4)))*mp/2,st=window.STREET?.on,h=st?1.08:px(10,20),e=st?.26:Math.max(px(14,26)-px(10,20),mp*1.5),to=Math.min(route.len-d0,FAR);
   const J=[];for(const q of route.jams||[]){if(q[1]>showP&&q[0]<d0+FAR&&J.length<12)J.push(q[0]-d0,q[1]-d0)}const jn=J.length/2;while(J.length<12)J.push(0);
   gl.uniform1f(P.from,showP-d0);gl.uniform1f(P.to,to);gl.uniform2fv(P.j,J);gl.uniform4f(P.z,0,0,0,0);gl.uniform3f(P.head,0,1,0);
   const go=(kind,hw,c,jam=0)=>{gl.uniform1f(P.kind,kind);gl.uniform1f(P.h,hw);gl.uniform3fv(P.c,c);gl.uniform1f(P.jn,jam);gl.drawArrays(gl.TRIANGLE_STRIP,0,n)},w=v=>gl.uniform1f(P.w,v);
@@ -52,6 +86,6 @@ const layer={id:'ride',type:'custom',renderingMode:'2d',
   gl.disableVertexAttribArray(1);seen=performance.now()}};
 function live(){return!bad&&driving&&!!route&&route.len>30&&map.getZoom()>14.2&&!!map.getLayer('ride')}
 /* the library's own line starts where this one ends */
-let was=false;function check(){ease();if(!ready||bad)return;if(!map.getLayer('ride')&&map.getLayer('thead'))map.addLayer(layer,'b3d');const l=live();if(l!==was){was=l;turnK='';drawRoute()}}
+let was=false;function check(){ease();if(!ready||bad)return;if(!map.getLayer('ride')&&map.getLayer('thead'))map.addLayer(layer,'b3d');const l=live();if(l)renew();if(l!==was){was=l;turnK='';drawRoute()}}
 setInterval(()=>{check()},500);
-return{side,live,ease,NEAR,get turn(){return turn},set turn(v){turn=v},get info(){return{live:live(),seen,amt,n,bad}}}})();
+return{place,laneAt,live,ease,NEAR,get turn(){return turn},set turn(v){turn=v},get info(){return{live:live(),seen,amt,n,bad}}}})();

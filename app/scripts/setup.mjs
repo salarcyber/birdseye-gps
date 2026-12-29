@@ -33,6 +33,18 @@ if (what === 'ios') {
   await writeFile(join(res, 'values/ic_launcher_background.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#1B1916</color>\n</resources>\n');
   await cp(join(app, 'icon/ic_drive.xml'), join(res, 'drawable/ic_drive.xml'));
   await writeFile(join(res, 'values/driving.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="capacitor_background_geolocation_notification_channel_name">Driving directions</string>\n    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_drive</string>\n</resources>\n');
+  /* The toolkit loads an emoji font from Google Play Services when it starts. While that link is open, Android closes the app
+     whenever Play Services restarts to update itself, also in the middle of a drive. The page has its own emoji, so leave it out. */
+  const f = join(app, 'android/app/src/main/AndroidManifest.xml'); let s = await readFile(f, 'utf8');
+  if (!s.includes('EmojiCompatInitializer')) {
+    if (!s.includes('xmlns:tools')) s = s.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ');
+    s = s.replace(/<\/application>/, `    <provider android:name="androidx.startup.InitializationProvider" android:authorities="\${applicationId}.androidx-startup" android:exported="false" tools:node="merge">
+            <meta-data android:name="androidx.emoji2.text.EmojiCompatInitializer" tools:node="remove" />
+        </provider>
+    </application>`);
+    if (!s.includes('EmojiCompatInitializer')) throw new Error('the Android manifest looks different now');
+    await writeFile(f, s);
+  }
 }
 /* a plain dark opening screen instead of the toolkit's logo */
 async function dark(d) { for (const e of await readdir(d, { withFileTypes: true })) if (e.isDirectory()) await dark(join(d, e.name)); else if (/^splash.*\.png$/.test(e.name)) await cp(join(app, 'icon/dark.png'), join(d, e.name)); }

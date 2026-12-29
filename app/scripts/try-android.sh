@@ -9,7 +9,10 @@ for n in 1 2 3 4 5; do
 adb shell am force-stop $P; adb logcat -b all -c || adb logcat -c
 adb shell am start -W -n $P/.MainActivity
 adb emu geo fix -77.42 39.04
-sleep 40
+sleep 30
+# Google Play Services restarts itself to update, on real phones too: the app has to stay open when it does
+echo "Play Services restarted: $(adb shell su 0 pkill -9 -f '[c]om.google.android.gms.persistent' && echo yes || echo no)"
+sleep 10
 adb logcat -b main,system,crash,events -d > log.txt
 grep -E "Capacitor|chromium" log.txt | grep -Ei "console|error|uncaught" | cut -c1-400 | head -20 > said.txt || true
 echo "::notice title=App said ($n)::$(paste -sd'|' said.txt)"
