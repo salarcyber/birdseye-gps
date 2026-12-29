@@ -131,7 +131,8 @@ function record() {
     const r = RPL, c = map.getCanvas(), k = Math.max(W / c.width, H / c.height), px = c.width / c.clientWidth * k, ox = (W - c.width * k) / 2, oy = (H - c.height * k) / 2; if (!r?.p) return;
     x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.drawImage(c, ox, oy, c.width * k, c.height * k);
     const q = map.project(me.getLngLat()), s = (n === 'photo' ? 66 : n === 'arrow' ? 58 : 82) * px;
-    if (img.complete && img.naturalWidth) { x.save(); x.translate(ox + q.x * px, oy + q.y * px);
+    const c3 = n === 'photo' ? null : window.CAR3D?.snap(), z3 = c3 && c3.clientWidth * px; if (c3) x.drawImage(c3, ox + q.x * px - z3 / 2, oy + q.y * px - z3 / 2, z3, z3);
+    else if (img.complete && img.naturalWidth) { x.save(); x.translate(ox + q.x * px, oy + q.y * px);
       if (n === 'photo') { x.beginPath(); x.arc(0, 0, s / 2, 0, 7); x.lineWidth = 8; x.strokeStyle = COL.a; x.stroke(); x.clip(); } else { x.scale(1, Math.cos(map.getPitch() * R)); x.rotate((me.getRotation() - map.getBearing()) * R); }
       x.drawImage(img, -s / 2, -s / 2, s, s); x.restore(); }
     const g = x.createLinearGradient(0, H - 330, 0, H); g.addColorStop(0, '#0000'); g.addColorStop(.6, '#000c'); g.addColorStop(1, '#000e'); x.fillStyle = g; x.fillRect(0, H - 330, W, 330);

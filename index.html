@@ -75,7 +75,7 @@ svg{display:block}
 #side{position:fixed;z-index:4;right:10px;bottom:calc(var(--dash,150px) + 46px);display:grid;gap:8px}
 #side .ic{width:50px;height:50px;background:var(--road);border-radius:14px}
 #side .on{background:var(--ink);color:var(--road)}
-#side #swap{overflow:hidden;border:2.5px solid #fff;box-shadow:0 2px 8px #0009}#swap svg{width:100%;height:100%}#swap .s,#swap.tosat .m{display:none}#swap.tosat .s{display:block}
+#side #swap{overflow:hidden;border:2.5px solid #fff;box-shadow:0 2px 8px #0009}#swap i,#looks i{display:block;background:url(looks.webp?v=1) 0 0/300% 100%}#swap i{width:100%;height:100%}#swap[data-k=sat] i,#looks [data-k=sat] i{background-position:50% 0}#swap[data-k=map] i,#looks [data-k=map] i{background-position:100% 0}#looks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}#looks button{background:var(--road2);border:2px solid #0000;border-radius:12px;padding:6px 6px 8px;font-size:15px;display:grid;gap:6px;color:inherit}#looks i{aspect-ratio:1;border-radius:8px}#looks .on{border-color:rgb(var(--n));background:var(--line)}
 #recenter{background:var(--route)!important;color:var(--on)}
 
 #dash{position:fixed;z-index:6;left:0;right:0;bottom:0;background:var(--road);padding:10px max(12px,env(safe-area-inset-right,0px)) calc(10px + var(--b)) max(12px,env(safe-area-inset-left,0px));border-radius:20px 20px 0 0}
@@ -222,7 +222,7 @@ body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
   <button class="ic" id="tilt" aria-label="Look straight down"><svg viewBox="0 0 24 24"><path d="M3 15l9 5 9-5-9-5zM12 3v6M9.500 6.500 12 9l2.500-2.500"/></svg></button>
   <button class="ic" id="b3d" aria-label="3D buildings"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9"/></svg></button>
   <button class="ic" id="snd" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button>
-  <button class="ic" id="swap" aria-label="Show the normal map"><svg class="m" viewBox="0 0 50 50"><path fill="#e9e6dd" d="M0 0h50v50H0z"/><path fill="#a9d08e" d="M0 0h20v16L0 24z"/><path fill="#6fb3e6" d="M50 28v22H30q2-14 20-22z"/><g fill="none"><path d="M-2 40 52 10M18-2 32 52" stroke="#8d8676" stroke-width="11"/><path d="M-2 40 52 10M18-2 32 52" stroke="#fff" stroke-width="7.500"/></g></svg><svg class="s" viewBox="0 0 50 50"><path fill="#3f5a34" d="M0 0h50v50H0z"/><path fill="#2c4426" d="M0 0h20v16L0 24zM36 50q2-16 14-20v20z"/><path fill="#6d7a48" d="M28 0h22v8L30 18z"/><path fill="#b9aa92" d="M4 28l9-5 4 8-9 5zM32 24l10-5 4 9-10 5z"/><path fill="#8a4a35" d="M8 6l8-3 3 7-8 3zM8 44l9-4 3 8H9z"/><path d="M-2 40 52 10M18-2 32 52" fill="none" stroke="#8b8d8c" stroke-width="7"/></svg></button>
+  <button class="ic" id="swap" aria-label="Change the map"><i></i></button>
 </div>
 
 <div id="dash" hidden>
@@ -284,7 +284,7 @@ body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
   <label class="sw"><span>Sharpest satellite<small>Uses more mobile data</small></span><input type="checkbox" id="s_hd"></label>
   <p style="margin:12px 0 0">Want sharper photos? A free Mapbox token switches the map to Mapbox aerial imagery. Choose “Start without a credit card” when you sign up. <a href="https://account.mapbox.com/auth/signup/" target="_blank" rel="noopener">Get a token</a></p>
   <div style="display:flex;gap:8px;margin:8px 0"><input id="mbx" placeholder="Mapbox token (optional)" aria-label="Mapbox token" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="msave">Save</button></div><small id="mmsg"></small>
-  <label class="sw"><span>Realistic trees and buildings<small>Off uses less battery</small></span><input type="checkbox" id="s_real"></label>
+  <div class="looks" id="looks" role="group" aria-label="Map style"><button data-k="world" type="button"><i></i>3D world</button><button data-k="sat" type="button"><i></i>Satellite</button><button data-k="map" type="button"><i></i>Map</button></div>
   <label class="sw"><span>Match the time of day<small>Bright by day, dark at night. Off keeps the night look all the time</small></span><input type="checkbox" id="s_dyn"></label>
   <label class="sw"><span>Neon glow</span><input type="checkbox" id="s_glow"></label>
   <label class="sw"><span>Dim the map at night</span><input type="checkbox" id="s_night"></label>
@@ -307,11 +307,11 @@ body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
 
 <script src="native.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.13.0/dist/maplibre-gl.js"></script>
-<script src="offline.js?v=1"></script>
+<script src="offline.js?v=2"></script>
 <script src="lanes.js?v=2"></script>
 <script src="side.js?v=1"></script>
 <script src="shape.js?v=1"></script>
-<script src="plain.js?v=3"></script>
+<script src="plain.js?v=4"></script>
 <script>
 "use strict";
 const $=i=>document.getElementById(i), MI=1609.344, MPH=2.236936;
@@ -321,7 +321,8 @@ const save=(k,v)=>{try{localStorage.setItem('be_'+k,JSON.stringify(v))}catch{}};
 const FIRST=load('set',null)?{}:{theme:'bold',car:'sport'};
 const S=Object.assign({voice:true,beep:true,tolls:false,over:5,labels:true,hd:true,night:true,b3d:false,flat:false,mute:false,zoom:0,lang:'en',vlang:'en',metric:false,fav:'rec',loud:false,glow:true,gold:false,who:'',mecar:true,focus:true,easy:false,flow:false,replay:true},FIRST,load('set',{}));
 /* once: back to the simple driving view for anyone who had it off. The switch in Settings still works */
-if(S.real===undefined)S.real=true;if(S.dyn===undefined)S.dyn=false;
+/* three maps that never mix: world (drawn 3D night world), sat (photos), map (simple drawn map) */
+const setLook=v=>{S.look=v;S.plain=v!=='sat';S.street=v==='world';S.real=true};setLook(['world','sat','map'].includes(S.look)?S.look:'world');if(S.dyn===undefined)S.dyn=false;
 if(!S.clear){S.clear=true;S.focus=true;save('set',S)}
 {const q=new URLSearchParams(location.search).get('lang');if(q==='fa'||q==='en'){S.lang=S.vlang=q;if(q==='fa'){S.loud=true;if(!S.dad){S.dad=1;S.gold=true;S.who='بابا جان';if(S.whos)S.whos.fa='بابا جان'}}save('set',S)}if(!S.t2){S.t2=1;S.tolls=true;save('set',S)}}
 S.vlang=S.lang;if(!S.sep){S.sep=1;const fa=/[\u0600-\u06ff]/.test(S.who);S.whos={en:fa?'':S.who,fa:fa?S.who:''};if(load('photo','')){save(fa||S.dad?'photo_fa':'photo_en',load('photo',''));save('photo','')}save('set',S)}
@@ -386,7 +387,7 @@ const halo={'text-color':'#fff','text-halo-color':'#000c','text-halo-width':1.8}
 const map=new maplibregl.Map({container:'map',center:load('last',[-96,38]),zoom:1.7,pitch:0,maxPitch:75,attributionControl:{compact:true},fadeDuration:100,maxTileCacheSize:80,
  style:{version:8,projection:{type:'globe'},glyphs:'keep://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
   sources:{...satSources(),
-   osm:{type:'vector',url:'keep://tiles.openfreemap.org/planet',attribution:'© OpenStreetMap, OpenFreeMap'},
+   osm:{type:'vector',url:'keep://tiles.openfreemap.org/planet',attribution:'© OpenStreetMap, OpenFreeMap, Overture Maps Foundation'},
    route:{type:'geojson',data:empty},haz:{type:'geojson',data:empty},acc:{type:'geojson',data:empty},jam:{type:'geojson',data:empty},tarrow:{type:'geojson',data:empty}},
   layers:[{id:'space',type:'background',paint:{'background-color':'#05060a'}},
    ...drawnLayers(),...satLayers(),
@@ -781,7 +782,7 @@ function scope(t){const c=cx,Z=276,o=138;c.clearRect(0,0,Z,Z);c.save();c.beginPa
 /* ---------- frame loop: glides between GPS fixes ---------- */
 const ringEl=me.getElement().querySelector('.ring');let faceOn=false,lastAim=0,lastGlow=0,lastGuide=0,baseZ=18.5,lastAcc=0,touching=false,lastTouch=0,last=0,camZ=17,lastLine=0,lastScope=0,lastNext=null,lastMph=0;
 /* the arrow stands upright on the screen, so turn it to where the road really runs in this tilted view. Lying flat it was squashed and seemed to point backwards */
-function carTurn(){if(faceOn||me.getPitchAlignment()!=='viewport')return showH;const a=map.project(show),b=map.project(move(show,showH,6));return Math.atan2(b.x-a.x,a.y-b.y)/R+map.getBearing()}
+function carTurn(){if(faceOn||window.CAR3D?.on||me.getPitchAlignment()!=='viewport')return showH;const a=map.project(show),b=map.project(move(show,showH,6));return Math.atan2(b.x-a.x,a.y-b.y)/R+map.getBearing()}
 /* keep the street sign on the map inside the screen: slide the plate, not the post */
 /* under the big sign at the top it slides down its post. If there is still no room it hides, because the big sign says the same */
 let bladeX=0,bladeY=0,bladeTop=0,bladeAt=0;function bladeIn(){const e=blade.getElement();if(!e.isConnected)return;const b=e.firstElementChild,t=performance.now();if(t-bladeAt>400){bladeAt=t;bladeTop=$('turn').hidden?0:$('turn').getBoundingClientRect().bottom+6}
@@ -795,9 +796,9 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/100
  if(S.glow&&route&&t-lastGlow>120&&map.getLayer('rglow')){lastGlow=t;map.setPaintProperty('rglow','line-opacity',.55+.22*Math.sin(t/420))}
  if(t-lastAcc>400){lastAcc=t;const r=Math.min(acc,150);map.getSource('acc')?.setData(sim||acc<14?empty:{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[Array.from({length:49},(_,i)=>move(show,i*7.5,r))]}})}
  if(t-lastMph>100){lastMph=t;mphShow()}if(L||!driving){camH=null}follower(dt);me.setLngLat(show);if(faceOn){const q=Math.sin(map.getPitch()*R);face.setLngLat(show).setOffset([0,-10*q]);ringEl.style.transform=`scale(${1+.95*q})`}
- if(follow&&!touching&&!$('top').hidden){let z=spd>27?16.4:spd>16?17:spd>7?17.6:17.8,pt=S.flat?0:58;if(L){z=18.8;pt=S.flat||L.flat?0:35}else if(driving){const s=nextStep();if(s&&s.at-pn<Math.max(150,spd*11)){const d=Math.max(20,s.at-pn);z=Math.max(16.8,Math.min(s.icon==='arrive'?19.2:17.8,Math.log2(78271.5*Math.cos(show[1]*R)*(S.flat?230:S.nv?215:300)/d)));pt=S.flat?0:44}if(s?.icon==='arrive'&&window.HOUSE)z=HOUSE.zoom(z)}
+ if(follow&&!touching&&!$('top').hidden){let z=spd>27?16.4:spd>16?17:spd>7?17.6:17.8,pt=S.flat?0:58;if(L){z=18.8;pt=S.flat||L.flat?0:35}else if(driving){const s=nextStep();if(s&&s.at-pn<Math.max(150,spd*11)){const d=Math.max(20,s.at-pn);z=Math.max(16.8,Math.min(s.icon==='arrive'?19.2:17.8,Math.log2(78271.5*Math.cos(show[1]*R)*(S.flat?230:S.nv?215:300)/d)));pt=S.flat?0:s.icon==='arrive'&&window.STREET?.world?57:44}if(s?.icon==='arrive'&&window.HOUSE)z=HOUSE.zoom(z)}
   baseZ=z;z=Math.max(12,Math.min(20.5,z+S.zoom));
-  camZ+=(z-camZ)*Math.min(1,dt*1.3);const H=innerHeight;if(!window.STREET?.cam(dt,L))map.jumpTo({center:show,zoom:camZ,pitch:pt+(map.getPitch()-pt)*(1-Math.min(1,dt*2)),bearing:camH,padding:{top:H*(L?.24:.36),bottom:H*(L?.32:.12),left:0,right:0}})}me.setRotation(carTurn());bladeIn()}
+  camZ+=(z-camZ)*Math.min(1,dt*1.3);const H=innerHeight;if(!window.STREET?.cam(dt,L)){const c=map.getCenter(),P={top:H*(L?.24:.36),bottom:H*(L?.32:.12),left:0,right:0},o=map.getPadding(),p0=map.getPitch();/* standing still: nothing to draw again, which saves battery */if(Math.abs(c.lng-show[0])+Math.abs(c.lat-show[1])>2e-7||Math.abs(map.getZoom()-camZ)>.001||Math.abs(p0-pt)>.05||Math.abs(adiff(map.getBearing(),camH))>.03||Math.abs(o.top-P.top)+Math.abs(o.bottom-P.bottom)>.5)map.jumpTo({center:show,zoom:camZ,pitch:pt+(p0-pt)*(1-Math.min(1,dt*2)),bearing:camH,padding:P})}}me.setRotation(carTurn());bladeIn()}
 requestAnimationFrame(frame);
 
 /* ---------- search ---------- */
@@ -842,7 +843,7 @@ const FA={"Drive replay":"بازپخش رانندگی","After a drive, watch it 
 "Still waiting for your GPS location":"هنوز موقعیت شما پیدا نشده است","Nothing found. For an address, include the town and state.":"چیزی پیدا نشد. برای آدرس، نام شهر و ایالت را هم به انگلیسی بنویسید.","Search isn’t responding. Check your connection.":"جستجو جواب نمی‌دهد. اینترنت را بررسی کنید.",
 "Speed camera":"دوربین کنترل سرعت","Median turnaround":"محل احتمالی توقف پلیس","Cop you just marked":"پلیسی که همین الان ثبت کردید","You saw a cop here":"قبلاً اینجا پلیس دیده‌اید",
 "Rerouting":"در حال پیدا کردن مسیر جدید","Switched to a faster route":"مسیر سریع‌تری انتخاب شد","Couldn’t reroute. Trying again shortly.":"مسیر جدید پیدا نشد. دوباره امتحان می‌کنیم.","You’ve arrived":"به مقصد رسیدید","Police still there?":"پلیس هنوز اینجاست؟","Yes":"بله","No":"نه","Warning kept":"هشدار ماند","Warning removed":"هشدار پاک شد","Cop marked":"محل پلیس ثبت شد","Removed":"حذف شد","Marking is off during a preview":"در پیش‌نمایش نمی‌شود پلیس ثبت کرد","Waiting for GPS":"منتظر جی‌پی‌اس",
-"Sound on":"صدا روشن شد","Street view on":"نمای خیابان روشن شد","Street view off":"نمای خیابان خاموش شد","Sound off":"صدا قطع شد","Normal map":"نقشه معمولی","Satellite":"نقشه ماهواره‌ای","3D buildings on":"ساختمان‌های سه‌بعدی روشن شد","3D buildings off":"ساختمان‌های سه‌بعدی خاموش شد","Voice isn’t supported in this browser":"این مرورگر ورودی صوتی ندارد","Say a place, or “cop”":"نام محل را بگویید، یا بگویید «پلیس»","Didn’t catch that":"متوجه نشدم","This browser has no GPS access":"این مرورگر به جی‌پی‌اس دسترسی ندارد",
+"Sound on":"صدا روشن شد","Street view on":"نمای خیابان روشن شد","Street view off":"نمای خیابان خاموش شد","Sound off":"صدا قطع شد","3D world":"دنیای سه‌بعدی","Map style":"نوع نقشه","Satellite":"نقشه ماهواره‌ای","3D buildings on":"ساختمان‌های سه‌بعدی روشن شد","3D buildings off":"ساختمان‌های سه‌بعدی خاموش شد","Voice isn’t supported in this browser":"این مرورگر ورودی صوتی ندارد","Say a place, or “cop”":"نام محل را بگویید، یا بگویید «پلیس»","Didn’t catch that":"متوجه نشدم","This browser has no GPS access":"این مرورگر به جی‌پی‌اس دسترسی ندارد",
 "Location is blocked. Allow it for this site in your browser settings, then reload.":"دسترسی به موقعیت بسته است. در تنظیمات مرورگر اجازه بدهید و صفحه را دوباره باز کنید.","GPS is only approximate. Turn on Precise Location for this browser.":"موقعیت شما دقیق نیست. گزینهٔ Precise Location را برای مرورگر روشن کنید.",
 "Settings":"تنظیمات","Language":"زبان","Screen":"زبان صفحه","GPS voice":"زبان صدای راهنما","Farsi speaker":"گویندهٔ فارسی","Recorded Iranian voice":"صدای ضبط‌شدهٔ ایرانی","Distances in":"واحد مسافت","Miles and feet":"مایل و فوت","Kilometers and meters":"کیلومتر و متر","Talk even in silent mode":"پخش صدا در حالت سکوت","May pause your music":"ممکن است موسیقی را متوقف کند",
 "Live traffic":"ترافیک زنده","Without a key, the fastest route uses normal road speeds. Add a free TomTom key and every route counts current traffic, rechecks while you drive, and switches if something faster opens up.":"بدون کلید، مسیر با سرعت معمول جاده‌ها حساب می‌شود. با کلید رایگان TomTom، ترافیک همین لحظه هم حساب می‌شود و اگر راه سریع‌تری باز شود، مسیر عوض می‌شود.","Get a key":"گرفتن کلید","Save":"ذخیره","Saved only in this browser.":"فقط در همین مرورگر ذخیره می‌شود.","Checking key":"در حال بررسی کلید","Working. Live traffic is on.":"درست است. ترافیک زنده روشن شد.","Key removed.":"کلید حذف شد.",
@@ -950,13 +951,15 @@ $('recenter').onclick=()=>{follow=true;camZ=map.getZoom();chrome()};
 $('tilt').onclick=()=>{S.flat=!S.flat;save('set',S);applyMap();if(!follow)map.easeTo({pitch:S.flat?0:58})};
 $('b3d').onclick=()=>{S.b3d=!S.b3d;save('set',S);applyMap();toast(S.b3d?'3D buildings on':'3D buildings off')};
 /* the one map button that stays up during a drive, so switching is a single tap. It doesn't bring out the other buttons */
-$('swap').onclick=e=>{if(!document.body.classList.contains('tools'))e.stopPropagation();S.plain=!S.plain;save('set',S);dress();toast(S.plain?'Normal map':'Satellite')};
+$('swap').onclick=e=>{if(!document.body.classList.contains('tools'))e.stopPropagation();mapLook(S.look==='world'?'sat':S.look==='sat'?'map':'world')};
+function mapLook(v){setLook(v);save('set',S);applyMap();dress();window.STREET?.look();toast({world:'3D world',sat:'Satellite',map:'Map'}[v])}
+for(const b of $('looks').children)b.onclick=()=>mapLook(b.dataset.k);
 $('snd').onclick=()=>{S.mute=!S.mute;save('set',S);applyMap();if(S.mute)window.speechSynthesis?.cancel();toast(S.mute?'Sound off':'Sound on')};
 $('go').onclick=()=>{audio();begin(false)};$('demo').onclick=()=>{audio();begin(true)};
 $('peek').onclick=()=>map.flyTo({center:dest.p,zoom:18.7,pitch:0,duration:1800,padding:{top:0,bottom:$('dash').offsetHeight,left:0,right:0}});
 $('cx').onclick=()=>stop();$('end').onclick=()=>stop();
 $('gear').onclick=()=>{$('sheet').hidden=false;$('key').value=KEY;$('mbx').value=MBX;drawLog();drawSrc()};$('shut').onclick=()=>$('sheet').hidden=true;
-for(const k of['voice','beep','tolls','labels','hd','night','loud','glow','focus','easy','flow','real','dyn']){const e=$('s_'+k);e.checked=S[k];e.onchange=()=>{S[k]=e.checked;if(k==='easy'&&S.easy)S.focus=$('s_focus').checked=true;if(k==='focus'&&!S.focus)S.easy=$('s_easy').checked=false;save('set',S);if(k==='hd')resat();if(k==='flow')traffic();loud();applyMap();if(k==='tolls'){noToll=S.tolls;if(driving)reroute('Rerouting');else if(dest)calc()}}}
+for(const k of['voice','beep','tolls','labels','hd','night','loud','glow','focus','easy','flow','dyn']){const e=$('s_'+k);e.checked=S[k];e.onchange=()=>{S[k]=e.checked;if(k==='easy'&&S.easy)S.focus=$('s_focus').checked=true;if(k==='focus'&&!S.focus)S.easy=$('s_easy').checked=false;save('set',S);if(k==='hd')resat();if(k==='flow')traffic();loud();applyMap();if(k==='tolls'){noToll=S.tolls;if(driving)reroute('Rerouting');else if(dest)calc()}}}
 $('s_over').value=S.over;$('s_over').onchange=e=>{S.over=+e.target.value;save('set',S)};
 $('ksave').onclick=async()=>{const k=$('key').value.trim(),old=KEY;if(!k){KEY='';save('key','');traffic();$('kmsg').textContent='Key removed.';return}$('kmsg').textContent='Checking key';KEY=k;try{const c=near(pos);await tomtom(c,move(c,90,3000));save('key',k);traffic();$('kmsg').textContent='Working. Live traffic is on.'}catch(e){KEY=old;$('kmsg').textContent='That key didn’t work ('+e.message+'). Check it and try again.'}};
 /* what is wrong with a pasted Mapbox token, before asking Mapbox */
@@ -978,7 +981,7 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="find.js?v=2"></script>
 <script src="roadside.js?v=1"></script>
 <script src="leave.js?v=1"></script>
-<script src="replay.js?v=1"></script>
+<script src="replay.js?v=2"></script>
 <script src="share.js?v=5"></script>
 <script src="police.js?v=2"></script>
 <script src="cops.js?v=1"></script>
@@ -987,11 +990,12 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="spot.js?v=1"></script>
 <script src="cams.js?v=4"></script>
 <script src="center.js?v=1"></script>
-<script src="arrive.js?v=3"></script>
+<script src="arrive.js?v=4"></script>
 <script src="exits.js?v=2"></script>
 <script src="city.js?v=2"></script>
-<script src="street.js?v=4"></script>
-<script src="real.js?v=3"></script>
+<script src="street.js?v=5"></script>
+<script src="real.js?v=4"></script>
+<script src="cars.js?v=1"></script>
 <script src="places.js?v=1"></script>
 <script src="stops.js?v=1"></script>
 <script src="hey.js?v=1"></script>
