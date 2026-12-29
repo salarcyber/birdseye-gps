@@ -95,4 +95,4 @@ function live(){return!bad&&driving&&!!route&&route.len>30&&map.getZoom()>14.2&&
 /* the library's own line starts where this one ends */
 let was=false;function check(){ease();if(!ready||bad)return;if(!map.getLayer('ride')&&map.getLayer('thead'))map.addLayer(layer,'b3d');const l=live();if(l)renew();if(l!==was){was=l;turnK='';drawRoute()}}
 setInterval(()=>{check()},500);
-return{roads,debug:()=>V&&V.L.map(e=>[e.a,e.z,e.lane,e.r?.n]),place,laneAt,live,ease,NEAR,get turn(){return turn},set turn(v){turn=v},get info(){return{live:live(),seen,amt,n,bad}}}})();
+return{roads,debug:()=>V&&{done:amt>=1&&!OLD,L:V.L.map(e=>[e.a,e.z,e.lane,e.r?.n])},place,laneAt,live,ease,NEAR,get turn(){return turn},set turn(v){turn=v},get info(){return{live:live(),seen,amt,n,bad}}}})();
