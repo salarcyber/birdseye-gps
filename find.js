@@ -191,7 +191,7 @@ function listen(){const SR=window.SpeechRecognition||window.webkitSpeechRecognit
   r.onerror=e=>{if(e.error==='aborted'&&s.text)return;if(ear===s)s.text?earDone(s,s.text):earFail(s,e.error)};
   r.onend=()=>{s.ended=true;if(ear===s)s.text?earDone(s,s.text):earFail(s,'silent')};
   s.t.push(setTimeout(()=>earFail(s,'silent'),20000));try{r.start()}catch{earFail(s,'silent')}};
- if(iOS&&runs++&&window.speechSynthesis){const v=fa?phoneFa():null,u=new SpeechSynthesisUtterance(fa&&v?'کجا می‌روید؟':'Where to?');if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';u.volume=S.mute||(fa&&!v)?.02:1;u.onend=u.onerror=start;s.t.push(setTimeout(start,2500));speechSynthesis.speak(u)}else start()}
+ if(iOS&&runs++&&window.speechSynthesis){const v=fa?phoneFa():null,u=new SpeechSynthesisUtterance(fa&&v?'کجا می‌روید؟':'Where to?');if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';/* the character asks it, and the phone's own voice is only a silent start signal then */u.volume=S.mute||(fa&&!v)||!fa&&window.VOICE?.prompt('Where to?')?.02:1;u.onend=u.onerror=start;s.t.push(setTimeout(start,2500));speechSynthesis.speak(u)}else start()}
 $('mic').onclick=listen;$('earAgain').onclick=listen;$('earType').onclick=typeIt;$('earX').onclick=()=>earFree(earOff(),true);
 
 $('q').oninput=e=>{clearTimeout(sT);sT=setTimeout(()=>search(e.target.value),700)};
