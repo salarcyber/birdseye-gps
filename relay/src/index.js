@@ -223,17 +223,21 @@ async function phoneId(req, env) {
   return [...(await sha(net + '|' + env.OWNER_PASSWORD)).slice(0, 8)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+const PHONE_APP = ['capacitor://localhost', 'https://localhost'];
+
 export default {
   async fetch(req, env) {
+    /* the website, and the iPhone and Android app, whose pages live inside the phone */
+    const from = req.headers.get('origin'), known = from === env.APP_ORIGIN || PHONE_APP.includes(from);
     const cors = {
-      'access-control-allow-origin': env.APP_ORIGIN,
+      'access-control-allow-origin': known ? from : env.APP_ORIGIN,
       'access-control-allow-methods': 'GET, POST',
       'access-control-allow-headers': 'authorization, ' + PASS_HEADERS.join(', '),
       'access-control-max-age': '86400',
       vary: 'origin',
     };
     const say = (status, body) => Response.json(body, { status, headers: { ...cors, 'cache-control': 'no-store' } });
-    if (req.headers.get('origin') !== env.APP_ORIGIN) return say(403, { error: 'origin' });
+    if (!known) return say(403, { error: 'origin' });
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     const url = new URL(req.url), vault = env.VAULT.get(env.VAULT.idFromName('main')), code = url.searchParams.get('t') || '';
 
