@@ -72,7 +72,7 @@ svg{display:block}
 #toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(var(--dash,150px) + 26px);background:#fffaf1;color:#17130a;font-weight:700;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;max-width:92vw}
 #toast button{flex:none;background:#17130a;color:#fff;border-radius:8px;min-height:40px;padding:0 14px}
 
-#side{position:fixed;z-index:4;right:10px;bottom:calc(var(--dash,150px) + 34px);display:grid;gap:8px}
+#side{position:fixed;z-index:4;right:10px;bottom:calc(var(--dash,150px) + 46px);display:grid;gap:8px}
 #side .ic{width:50px;height:50px;background:var(--road);border-radius:14px}
 #side .on{background:var(--ink);color:var(--road)}
 #side #swap{overflow:hidden;border:2.5px solid #fff;box-shadow:0 2px 8px #0009}#swap svg{width:100%;height:100%}#swap .s,#swap.tosat .m{display:none}#swap.tosat .s{display:block}
@@ -302,7 +302,7 @@ body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
 <script src="lanes.js?v=2"></script>
 <script src="side.js?v=1"></script>
 <script src="shape.js?v=1"></script>
-<script src="plain.js?v=1"></script>
+<script src="plain.js?v=2"></script>
 <script>
 "use strict";
 const $=i=>document.getElementById(i), MI=1609.344, MPH=2.236936;
@@ -357,13 +357,14 @@ async function crisp(blob,up,nv,sharp=true){const bmp=await createImageBitmap(bl
  x.putImageData(im,0,0);return createImageBitmap(c)}
 maplibregl.addProtocol('sat',async(p,ac)=>{const u='https://'+p.url.slice(6),r=await fetch(u,{signal:ac.signal});if(!r.ok)throw Error('No photo');const b=await r.blob(),m=u.match(/tile\/(\d+)\//),z=m?+m[1]:0;
  const sharp=z>=19&&S.hd;if(!sharp&&!S.nv)return{data:await b.arrayBuffer()};return{data:await crisp(b,sharp?2:1,S.nv,sharp)}});
-const ESRI='sat://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',look={'raster-fade-duration':150,'raster-contrast':.07,'raster-saturation':.08};
+const ESRI='sat://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',look={'raster-fade-duration':150,'raster-contrast':.07,'raster-saturation':.14};
 /* Esri's photos past level 19 can come from a different flight, with other colors, season and quality, so level 19 is enlarged instead and the ground looks the same at every zoom */
 /* Mapbox photos come from its Static Tiles service: the Raster Tiles one (v4/mapbox.satellite) refuses accounts with no card on file. These are 1024 pixel pictures, so each request covers four times the ground */
 const MBSAT='api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/512/';
-const satSources=()=>({sat:satTiles(),...(S.hd&&MBX?{satx:{type:'raster',tiles:[(S.nv?'sat://':'https://')+MBSAT+'{z}/{x}/{y}@2x?access_token='+encodeURIComponent(MBX)],tileSize:384,minzoom:13,maxzoom:19,attribution:'© Mapbox © Maxar © Vexcel'}}:{})});
-const satLayers=()=>[{id:'sat',type:'raster',source:'sat',paint:look},...(S.hd&&MBX?[{id:'satx',type:'raster',source:'satx',paint:look}]:[])];
-function resat(){if(!ready)return;for(const i of['satx','sat']){if(map.getLayer(i))map.removeLayer(i);if(map.getSource(i))map.removeSource(i)}const o=satSources();for(const k in o)map.addSource(k,o[k]);satLayers().forEach(l=>map.addLayer(l,map.getLayer('flow')?'flow':'accF'));night()}
+/* satb: a few wide, softer pictures underneath, so a sharp one that is still loading never leaves a black hole */
+const satSources=()=>({satb:{...satTiles(),tileSize:256,maxzoom:14},sat:satTiles(),...(S.hd&&MBX?{satx:{type:'raster',tiles:[(S.nv?'sat://':'https://')+MBSAT+'{z}/{x}/{y}@2x?access_token='+encodeURIComponent(MBX)],tileSize:384,minzoom:13,maxzoom:19,attribution:'© Mapbox © Maxar © Vexcel'}}:{})});
+const satLayers=()=>[{id:'satb',type:'raster',source:'satb',paint:look},{id:'sat',type:'raster',source:'sat',paint:look},...(S.hd&&MBX?[{id:'satx',type:'raster',source:'satx',paint:look}]:[])];
+function resat(){if(!ready)return;for(const i of['satx','sat','satb']){if(map.getLayer(i))map.removeLayer(i);if(map.getSource(i))map.removeSource(i)}const o=satSources();for(const k in o)map.addSource(k,o[k]);satLayers().forEach(l=>map.addLayer(l,map.getLayer('flow')?'flow':'accF'));night()}
 const satTiles=()=>({type:'raster',tiles:[S.hd||S.nv?ESRI:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:S.hd&&devicePixelRatio>1?128:256,maxzoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'});
 const empty={type:'FeatureCollection',features:[]};
 const halo={'text-color':'#fff','text-halo-color':'#000c','text-halo-width':1.8};
@@ -376,9 +377,9 @@ const map=new maplibregl.Map({container:'map',center:load('last',[-96,38]),zoom:
    ...drawnLayers(),...satLayers(),
    {id:'accF',type:'fill',source:'acc',paint:{'fill-color':NEON(),'fill-opacity':.05}},{id:'accL',type:'line',source:'acc',paint:{'line-color':'#fff','line-opacity':.7,'line-width':1.5}},
    {id:'rglow',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':NEON(),'line-opacity':.6,'line-blur':['interpolate',['linear'],['zoom'],8,8,19,30],'line-width':['interpolate',['linear'],['zoom'],8,16,15,38,19,64]}},
-   {id:'rcase',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-opacity':['interpolate',['linear'],['zoom'],17,1,18.5,.6],'line-width':['interpolate',['linear'],['zoom'],8,5,15,12,19,22]}},
-   {id:'rline',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':COL.r,'line-opacity':['interpolate',['linear'],['zoom'],17,1,18.5,.72],'line-width':['interpolate',['linear'],['zoom'],8,3,15,8,19,16]}},
-   {id:'rjam',type:'line',source:'jam',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#e3172a','line-width':['interpolate',['linear'],['zoom'],8,3,15,8,19,16]}},
+   {id:'rcase',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-opacity':1,'line-width':['interpolate',['linear'],['zoom'],8,5,15,14,19,26]}},
+   {id:'rline',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':COL.r,'line-opacity':['interpolate',['linear'],['zoom'],17,1,18.5,.9],'line-width':['interpolate',['linear'],['zoom'],8,3,15,10,19,20]}},
+   {id:'rjam',type:'line',source:'jam',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#e3172a','line-width':['interpolate',['linear'],['zoom'],8,3,15,10,19,20]}},
    {id:'tcase',type:'line',source:'tarrow',filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'butt','line-join':'round'},paint:{'line-color':'#17130a','line-width':['interpolate',['linear'],['zoom'],15,14,19,38]}},
    {id:'tline',type:'line',source:'tarrow',filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'butt','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],15,9,19,27]}},
    {id:'thead',type:'fill',source:'tarrow',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#fff','fill-outline-color':'#17130a'}},
@@ -394,9 +395,9 @@ const map=new maplibregl.Map({container:'map',center:load('last',[-96,38]),zoom:
 const NAMES=['num','poi','streets','places'];
 map.on('error',e=>{const s=e.sourceId;if(s==='sat')stat('sat',false,'Tiles not loading');else if(s==='osm')stat('names',false,'Not loading')});
 map.on('sourcedata',e=>{if(e.isSourceLoaded&&e.tile){if(e.sourceId==='sat'&&!STAT.sat?.ok)stat('sat',true,'Live');if(e.sourceId==='osm'&&!STAT.names?.ok)stat('names',true,'Live')}});
-function night(){const h=new Date().getHours(),d=S.night&&(h>=19||h<6);['sat','satx'].forEach(l=>map.getLayer(l)&&(map.setPaintProperty(l,'raster-brightness-max',S.nv?1:d?.62:S.focus&&driving?.86:1),map.setPaintProperty(l,'raster-contrast',S.nv?0:.07),map.setPaintProperty(l,'raster-saturation',S.nv?0:S.focus&&driving?-.12:.08)));dress()}
+function night(){const h=new Date().getHours(),d=S.night&&(h>=19||h<6);['satb','sat','satx'].forEach(l=>map.getLayer(l)&&(map.setPaintProperty(l,'raster-brightness-max',S.nv?1:d?.88:1),map.setPaintProperty(l,'raster-contrast',S.nv?0:.07),map.setPaintProperty(l,'raster-saturation',S.nv?0:.14)));dress()}
 const LAB=['coalesce',['get','name:en'],['get','name'],['get','ref']];let labK='';
-function focusMap(){if(!ready)return;const f=S.focus&&driving,end=f&&route&&route.len-pn<250,cur=f?curRoad():'',nx=f?nextStep():null,k=[f,S.labels,cur,nx?.name,end,$('intro').hidden].join('|');if(k===labK)return;labK=k;document.body.classList.toggle('focus',S.focus);document.body.classList.toggle('drive',driving);document.body.classList.toggle('easy',S.easy);
+function focusMap(){if(!ready)return;const f=S.focus&&driving&&follow,end=f&&route&&route.len-pn<250,cur=f?curRoad():'',nx=f?nextStep():null,k=[f,S.labels,cur,nx?.name,end,$('intro').hidden].join('|');if(k===labK)return;labK=k;document.body.classList.toggle('focus',S.focus);document.body.classList.toggle('drive',driving);document.body.classList.toggle('easy',S.easy);
  const v=(l,on)=>map.setLayoutProperty(l,'visibility',on?'visible':'none');v('poi',S.labels&&!f);v('places',S.labels&&!f&&$('intro').hidden);v('num',S.labels&&(!f||end));v('streets',S.labels);
  map.setFilter('streets',f?['all',['!=',LAB,cur],['any',['==',LAB,nx?.name||'-'],['match',['get','class'],['motorway','trunk','primary','secondary','tertiary'],true,false]]]:null);night()}
 const nextStep=()=>route?.steps.find(s=>s.at>2&&s.at>pn-1&&!s.done);
@@ -405,8 +406,13 @@ function roadName(p){const q=at(p),r=roadAt(q.q,q.h,14);if(r?.name)return r.name
 function curRoad(){if(!route)return roadNow;const k=Math.round(pn/4)+'|'+ROADS.length+'|'+roadNow;if(k===roadK)return roadIs;roadK=k;const n=roadName(pn);if(n!==roadIs&&(roadIs==null||roadName(Math.min(route.len,pn+15))===n))roadIs=n;return roadIs}
 function applyMap(){labK='';focusMap();map.setLayoutProperty('b3d','visibility',S.b3d?'visible':'none');map.setLayoutProperty('rglow','visibility',S.glow?'visible':'none');map.setLayoutProperty('hazText','visibility',S.lang==='fa'?'none':'visible');document.body.classList.toggle('glow',S.glow);night();$('b3d').classList.toggle('on',S.b3d);$('tilt').classList.toggle('on',S.flat);$('snd').classList.toggle('on',S.mute);$('snd').querySelector('.w').setAttribute('d',S.mute?'M17 9l5 6M22 9l-5 6':'M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11')}
 let ready=false;
+/* On the iPhone Home Screen the page can change height while the map is starting. The map library ignores its first size report, so the ground was then drawn
+   stretched for the old height while the car and signs were placed for the new one: the car floated off its road. Compare the two and correct it. */
+function fitMap(){const b=map.getContainer(),c=map.getCanvas(),W=b.clientWidth,H=b.clientHeight;if(!W||!H)return false;
+ if(Math.abs(parseFloat(c.style.width)-W)<1&&Math.abs(parseFloat(c.style.height)-H)<1&&Math.abs(map.transform.width-W)<1&&Math.abs(map.transform.height-H)<1)return false;map.resize();return true}
+setInterval(fitMap,500);
 const fold=()=>{const a=document.querySelector('.maplibregl-ctrl-attrib');a?.classList.remove('maplibregl-compact-show');a?.removeAttribute('open')};map.once('load',fold);
-map.once('style.load',()=>{ready=true;applyMap();paintTheme();traffic();const b=$('start');b.disabled=false;b.textContent='Start'});
+map.once('style.load',()=>{ready=true;fitMap();applyMap();paintTheme();traffic();const b=$('start');b.disabled=false;b.textContent='Start'});
 function traffic(){if(!ready)return;if(map.getLayer('flow'))map.removeLayer('flow');if(map.getSource('flow'))map.removeSource('flow');
  if(KEY&&S.flow){map.addSource('flow',{type:'raster',tiles:[(TT==='orbis'?'https://api.tomtom.com/maps/orbis/traffic/flow/raster/tile/{z}/{x}/{y}?apiVersion=2&style=light&key=':'https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=')+encodeURIComponent(KEY)],tileSize:256,maxzoom:18,attribution:'Traffic © TomTom'});map.addLayer({id:'flow',type:'raster',source:'flow',paint:{'raster-opacity':.75}},'accF')}}
 const el=(c,h)=>{const d=document.createElement('div');d.className=c;d.innerHTML=h;return d};
@@ -579,6 +585,8 @@ function nowMove(){const now=performance.now();if(NOWV[0]===now&&NOWV[3]===fixAt
 const vNow=()=>nowMove()[1];
 /* the way the car points right now. The turn sensor moves it at once; the road ahead (when driving straight) and GPS direction keep it from drifting */
 let steerY=null;
+/* GPS is often 50 to 90 feet off between buildings. Until the car is clearly elsewhere, keep it on its road; it used to slide onto the grass at 46 feet. In a lot or on another street the direction gives it away */
+const onRoad=()=>offD<Math.max(14,acc*1.2)||offD<Math.max(28,acc*1.4)&&spd>3&&[-12,0,12].some(d=>Math.abs(adiff(hdg,at(prog+d).h))<35);
 const roadH=p=>{const h=at(p).h;return h+[-9,-6,-3,3,6,9].reduce((a,d)=>a+adiff(h,at(p+d).h),0)/7};
 const gpsH=()=>sensing()?hdg+yAt(performance.now())-yAt(fixAt-LAT*1000):hdg;
 function steer(dt,on){const ref=on?roadH(showP):hdg;if(sim||!sensing()){steerY=null;return(showH+adiff(showH,ref)*Math.min(1,dt*9)+360)%360}
@@ -657,7 +665,9 @@ function guide(){if(LEAVE.sign?.())return;const n=route.steps.findIndex(s=>s.at>
  else if(bl&&d<Math.max(830,spd*42)&&d>near*1.4)go('l','In '+sayD(d)+', '+s.text[0].toLowerCase()+s.text.slice(1)+'. '+blSay(bl)+'. '+LaneLook.why(bl),[D(),A,...LV]);
  else if(spd>20&&d<1700&&d>1100)go('f','In '+sayD(d)+', '+s.text[0].toLowerCase()+s.text.slice(1),[D(),A==='arrive'?'near':A]);
  $('eta').textContent=clock(tLeft());$('left').textContent=fmtT(tLeft())+', '+fmtD(route.len-pn)+(route.live?', live traffic':'')}
-function drawRoute(){const src=map.getSource('route');if(!src)return;map.getSource('jam')?.setData({type:'FeatureCollection',features:(route?.jams||[]).filter(j=>j[1]>(driving?showP:0)+5).map(j=>{const A=at(Math.max(j[0],driving?showP:0)),B=at(j[1]);return{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[A.q,...route.coords.slice(A.i+1,B.i+1),B.q]}}})});if(!route||!driving){turnOnMap(null)}if(!route)return src.setData(empty);const a=at(showP),c=driving?[a.q,...route.coords.slice(a.i+1)]:route.coords;src.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c.length>1?c:[c[0],c[0]]}})}
+/* points under 3 m apart make sharp slivers in the wide, soft glow */
+const thinLine=c=>{const n=Math.min(c.length-1,400),o=[c[0]];for(let i=1;i<n;i++)if(dist(o.at(-1),c[i])>3)o.push(c[i]);return[...o,...c.slice(Math.max(1,n))]};
+function drawRoute(){const src=map.getSource('route');if(!src)return;map.getSource('jam')?.setData({type:'FeatureCollection',features:(route?.jams||[]).filter(j=>j[1]>(driving?showP:0)+5).map(j=>{const A=at(Math.max(j[0],driving?showP:0)),B=at(j[1]);return{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[A.q,...route.coords.slice(A.i+1,B.i+1),B.q]}}})});if(!route||!driving){turnOnMap(null)}if(!route)return src.setData(empty);const a=at(showP),c=thinLine(driving?[a.q,...route.coords.slice(a.i+1)]:route.coords);src.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c.length>1?c:[c[0],c[0]]}})}
 function begin(isSim){driving=true;pn=0;prepTurns();follow=true;idx=0;prog=showP=0;off=0;said.clear();lastCalc=Date.now();$('arrow').dataset.k='';map.getCanvas().blur();chrome();
  if(isSim){sim={p:0,t:performance.now(),back:pos};}else if(!LEAVE.begin?.(true))talk((route.steps[0]?.text||'Starting route')+'. '+fmtT(route.dur).replace('min','minutes').replace('hr','hours')+' to your destination.',['go',faTime(route.dur)]);if(!isSim)window.trailBegin?.();if(pos&&!isSim)track();else guide();drawRoute()}
 /* left or right of the road, from the building's own position (side.js). Address searches without one look the house number up on the map */
@@ -737,17 +747,21 @@ function scope(t){const c=cx,Z=276,o=138;c.clearRect(0,0,Z,Z);c.save();c.beginPa
 
 /* ---------- frame loop: glides between GPS fixes ---------- */
 const ringEl=me.getElement().querySelector('.ring');let faceOn=false,lastAim=0,lastGlow=0,lastGuide=0,baseZ=18.5,lastAcc=0,touching=false,lastTouch=0,last=0,camZ=17,lastLine=0,lastScope=0,lastNext=null,lastMph=0;
+/* the arrow stands upright on the screen, so turn it to where the road really runs in this tilted view. Lying flat it was squashed and seemed to point backwards */
+function carTurn(){if(faceOn||me.getPitchAlignment()!=='viewport')return showH;const a=map.project(show),b=map.project(move(show,showH,6));return Math.atan2(b.x-a.x,a.y-b.y)/R+map.getBearing()}
+/* keep the street sign on the map inside the screen: slide the plate, not the post */
+let bladeX=0;function bladeIn(){const e=blade.getElement();if(!e.isConnected)return;const b=e.firstElementChild,w=b.offsetWidth/2+8,x=map.project(blade.getLngLat()).x,W=innerWidth,lim=Math.max(0,w-22),v=x<-20||x>W+20?0:Math.round(Math.max(-lim,Math.min(lim,x<w?w-x:x>W-w?W-w-x:0)));if(v!==bladeX){bladeX=v;b.style.transform=v?`translateX(${v}px)`:''}}
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000);last=t;if(RPL)return RPL.tick(dt);if(t-lastScope>(performance.now()-flash<200?30:66)&&!$('dash').hidden){lastScope=t;scope(t)}if(!pos||!show)return;if(t-lastAim>150){lastAim=t;aimAt()}
  let target;const L=LEAVE.view?.();
  if(L){target=L.p;steerY=null;showH=(showH+adiff(showH,L.h)*Math.min(1,dt*4)+360)%360;show=L.p.slice()}
- else if(driving&&route&&off===0&&offD<Math.max(14,acc*1.2)){advance(dt);const ns=nextStep();if(ns!==lastNext||t-lastGuide>180){lastNext=ns;lastGuide=t;guide()}const q=at(showP);target=q.q;showH=steer(dt,true);show=target.slice();if(t-lastLine>(route.coords.length-idx<1500?250:900)){lastLine=t;drawRoute()}}
- else{if(route)pn=prog;showH=steer(dt,false);const v=vNow();target=move(snapP||pos,hdg,Math.min(nowMove()[2],Math.max(spd,v)*3));show=move(show,showH,v*dt);const k=Math.min(1,dt*5);show[0]+=(target[0]-show[0])*k;show[1]+=(target[1]-show[1])*k}
+ else if(driving&&route&&off===0&&onRoad()){advance(dt);const ns=nextStep();if(ns!==lastNext||t-lastGuide>180){lastNext=ns;lastGuide=t;guide()}const q=at(showP);target=q.q;showH=steer(dt,true);show=target.slice();if(t-lastLine>(route.coords.length-idx<1500?250:900)){lastLine=t;drawRoute()}}
+ else{if(route){pn=prog;if(driving&&t-lastLine>250){lastLine=t;showP=prog;drawRoute()}}showH=steer(dt,false);const v=vNow();target=move(snapP||pos,hdg,Math.min(nowMove()[2],Math.max(spd,v)*2));show=move(show,showH,v*dt);const k=Math.min(1,dt*5);show[0]+=(target[0]-show[0])*k;show[1]+=(target[1]-show[1])*k}
  if(S.glow&&route&&t-lastGlow>120&&map.getLayer('rglow')){lastGlow=t;map.setPaintProperty('rglow','line-opacity',.55+.22*Math.sin(t/420))}
  if(t-lastAcc>400){lastAcc=t;const r=Math.min(acc,150);map.getSource('acc')?.setData(sim||acc<14?empty:{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[Array.from({length:49},(_,i)=>move(show,i*7.5,r))]}})}
- if(t-lastMph>100){lastMph=t;mphShow()}me.setLngLat(show).setRotation(showH);if(faceOn){const q=Math.sin(map.getPitch()*R);face.setLngLat(show).setOffset([0,-10*q]);ringEl.style.transform=`scale(${1+.95*q})`}
- if(follow&&!touching&&!$('top').hidden){let z=spd>27?16.7:spd>16?17.4:spd>7?18:18.5,pt=S.flat?0:58;if(L){z=18.8;pt=S.flat||L.flat?0:35}else if(driving){const s=nextStep();if(s&&s.at-pn<Math.max(150,spd*11)){const d=Math.max(20,s.at-pn);z=Math.max(16.8,Math.min(19.2,Math.log2(78271.5*Math.cos(show[1]*R)*(S.flat?230:S.nv?215:300)/d)));pt=S.flat?0:44}}
+ if(t-lastMph>100){lastMph=t;mphShow()}me.setLngLat(show).setRotation(carTurn());if(faceOn){const q=Math.sin(map.getPitch()*R);face.setLngLat(show).setOffset([0,-10*q]);ringEl.style.transform=`scale(${1+.95*q})`}
+ if(follow&&!touching&&!$('top').hidden){let z=spd>27?16.4:spd>16?17:spd>7?17.6:18.3,pt=S.flat?0:58;if(L){z=18.8;pt=S.flat||L.flat?0:35}else if(driving){const s=nextStep();if(s&&s.at-pn<Math.max(150,spd*11)){const d=Math.max(20,s.at-pn);z=Math.max(16.8,Math.min(19.2,Math.log2(78271.5*Math.cos(show[1]*R)*(S.flat?230:S.nv?215:300)/d)));pt=S.flat?0:44}}
   baseZ=z;z=Math.max(12,Math.min(20.5,z+S.zoom));
-  camZ+=(z-camZ)*Math.min(1,dt*1.3);const H=innerHeight;map.jumpTo({center:show,zoom:camZ,pitch:pt+(map.getPitch()-pt)*(1-Math.min(1,dt*2)),bearing:showH,padding:{top:H*(L?.24:.36),bottom:H*(L?.32:.12),left:0,right:0}})}}
+  camZ+=(z-camZ)*Math.min(1,dt*1.3);const H=innerHeight;map.jumpTo({center:show,zoom:camZ,pitch:pt+(map.getPitch()-pt)*(1-Math.min(1,dt*2)),bearing:showH,padding:{top:H*(L?.24:.36),bottom:H*(L?.32:.12),left:0,right:0}})}bladeIn()}
 requestAnimationFrame(frame);
 
 /* ---------- search ---------- */
@@ -851,7 +865,7 @@ shark:['Shark','<path d="M31 4q9 9 9 22l12 9-13 1q-2 10-6 15l7 8-9-3-9 3 7-8q-4-
 ghost:['Ghost','<path d="M10 56V28Q10 4 30 4t20 24v28l-7-6-6.500 6-6.500-6-6.500 6-6.500-6z" fill="#f7f8fa" stroke="#17130a" stroke-width="2" stroke-linejoin="round"/><path d="M16 21h28v8q-1 5-6 5-6 0-8-6-2 6-8 6-5 0-6-5z" fill="#111"/><path d="M20 24l4 4M24 24l-4 4M36 24l4 4M40 24l-4 4" stroke="#3dff8b" stroke-width="2" stroke-linecap="round"/><path d="M25 40q5 4 10 0" fill="none" stroke="#111" stroke-width="2.500" stroke-linecap="round"/>'],
 cursor:['Hacker cursor','<path d="M30 3l19 34-13-2 5 17-9 4-6-17-11 8z" fill="#0005" transform="translate(2 2)"/><path d="M30 3l19 34-13-2 5 17-9 4-6-17-11 8z" fill="#0b0f0c" stroke="#3dff8b" stroke-width="3" stroke-linejoin="round"/>']};
 const carNow=()=>PHOTO&&(!S.car||S.car==='photo')?'photo':CARS[S.car]?S.car:'arrow';
-function paintCar(){const n=carNow(),e=me.getElement();faceOn=n==='photo';e.classList.toggle('pic',faceOn);e.classList.toggle('big',!faceOn&&n!=='arrow');e.querySelector('.car').innerHTML=CARS[faceOn?'arrow':n][1];if(faceOn&&show)face.setLngLat(show).addTo(map);else face.remove();
+function paintCar(){const n=carNow(),e=me.getElement();faceOn=n==='photo';me.setPitchAlignment(n==='arrow'?'viewport':'map');e.classList.toggle('pic',faceOn);e.classList.toggle('big',!faceOn&&n!=='arrow');e.querySelector('.car').innerHTML=CARS[faceOn?'arrow':n][1];if(faceOn&&show)face.setLngLat(show).addTo(map);else face.remove();
  const L=$('cars');L.innerHTML='';for(const k of[...(PHOTO?['photo']:[]),...Object.keys(CARS)]){const b=document.createElement('button');b.type='button';b.dataset.c=k;b.classList.toggle('on',k===n);b.setAttribute('aria-pressed',k===n);if(k==='photo'){const i=document.createElement('i');i.style.backgroundImage=`url(${PHOTO})`;b.append(i)}else b.innerHTML=`<svg viewBox="0 0 60 60" aria-hidden="true">${CARS[k][1]}</svg>`;const t=document.createElement('span');t.textContent=k==='photo'?'My photo':CARS[k][0];b.append(t);b.onclick=()=>{S.car=k;save('set',S);paintCar();$('cars').querySelector('.on')?.focus({preventScroll:true})};L.append(b)}if(S.lang==='fa')trAll(L)}
 
 /* ---------- photo, greeting and arrival ---------- */
