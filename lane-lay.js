@@ -21,4 +21,9 @@ function lay(t){const h=t.highway||'',one=/^(yes|1|true)$/.test(t.oneway||'')||/
 function spots(y){const w=y.w,x0=y.one?-y.tf*w/2:-(y.tb+y.mid+y.tf)*w/2+(y.tb+y.mid)*w;return y.one?{x0,l:x0-y.Lf*w,r:x0+(y.tf+y.Rf)*w}:{x0,l:x0-(y.tb+y.mid+y.Rb)*w,r:x0+(y.tf+y.Rf)*w}}
 /* the middle of the lanes that go on, for a car going along the way (f) or against it. Always to the right of that car */
 const middle=(y,f)=>y.lone||y.one?0:f?spots(y).x0+y.tf*y.w/2:-(spots(y).x0-(y.mid+y.tb/2)*y.w);
-return{lay,spots,middle}})();
+/* a road whose lanes nobody has counted yet: as many as the same road has just before or after. If that isn't known either, a one-way half of a big road
+   nearly always has two (checked on 200 km of real roads). r.s holds these tags. Only the drawing and the place of the car use them, the lane advice on the sign never does */
+const BIG=/^(primary|secondary|tertiary)$/;function guess(R){const E=new Map,k=p=>p[0].toFixed(5)+','+p[1].toFixed(5);for(const r of R)if(num(r.t,'lanes'))for(const p of[r.g[0],r.g.at(-1)]){const q=k(p);E.has(q)?E.get(q).push(r):E.set(q,[r])}
+ for(const r of R){r.s=r.t;const t=r.t;if(lay(t)||num(t,'lanes')||t.oneway==='-1'||t.oneway==='reversible')continue;const one=/^(yes|1|true)$/.test(t.oneway||'');let n=0;for(const p of[r.g[0],r.g.at(-1)])for(const o of E.get(k(p))||[]){if(o.t.highway!==t.highway||(o.t.name||'')!==(t.name||'')||/^(yes|1|true)$/.test(o.t.oneway||'')!==one)continue;const y=lay(o.t);if(y)n=n?Math.min(n,one?y.tf:y.tf+y.tb):one?y.tf:y.tf+y.tb}
+  if(!n&&one&&BIG.test(t.highway))n=2;if(n&&(one||n%2===0))r.s={...t,lanes:String(n)}}}
+return{lay,spots,middle,guess}})();

@@ -2,7 +2,7 @@
 /* Builds the realistic street view beside the page, so the map never waits for it: reads the open map, shapes the buildings, roads and
    sidewalks, finds the trees, bushes and grass in the satellite photo, and draws the wall and ground pictures. real.js puts it on screen.
    The ground is cut in squares (map level 17, about 240 m). Everything is in meters from the corner of a square: x east, y south. */
-importScripts('lane-lay.js?v=1','real-kind.js?v=2');
+importScripts('lane-lay.js?v=2','real-kind.js?v=2');
 const CZ=2**17,ROUND=2*Math.PI*6371008.8,PH=1024,GP=512,PHOTO='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/19/';
 let seed=1;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,shade=(h,f)=>{const n=parseInt(h.slice(1),16);return`rgb(${[n>>16,n>>8&255,n&255].map(v=>Math.max(0,Math.min(255,v*f|0))).join()})`};
 const pack=(r,g,b)=>Math.round(Math.max(0,Math.min(255,r)))+Math.round(Math.max(0,Math.min(255,g)))*256+Math.round(Math.max(0,Math.min(255,b)))*65536;
@@ -206,6 +206,6 @@ onmessage=async({data:m})=>{const done=(o,t=[])=>postMessage({id:m.id,...o},t.ma
  if(m.do==='soil'){const[a,b,c]=[soil(0),soil(1),soil(2)],d=new Uint8ClampedArray(a.length);for(let i=0;i<d.length;i+=4){d[i]=a[i+1];d[i+1]=b[i];d[i+2]=c[i];d[i+3]=255}return done({d},[d])}
  if(m.do==='cell'){TILES=m.tiles;const t=await lit(m.x>>3,m.y>>3),i=m.x&7,j=m.y&7,X=i*t.size,Y=j*t.size,own=t.B.filter(b=>b.i===i&&b.j===j).map(b=>({...b,P:b.P.map(p=>[p[0]-X,p[1]-Y]),cx:b.cx-X,cy:b.cy-Y})),ways=t.R.filter(r=>!r.foot).flatMap(r=>r.P.slice(1).map((p,n)=>[[r.P[n][0]-X,r.P[n][1]-Y],[p[0]-X,p[1]-Y]])).filter(([a,b])=>Math.max(a[0],b[0])>-90&&Math.min(a[0],b[0])<t.size+90&&Math.max(a[1],b[1])>-90&&Math.min(a[1],b[1])<t.size+90),h=houses(own,null,ways),r=roads(t,i,j),mine=t.Z.filter(z=>z.x>=X&&z.y>=Y&&z.x<X+t.size&&z.y<Y+t.size).map(z=>({...z,x:z.x-X,y:z.y-Y})),pool=furnish(mine,h.V,h.Q,own),w=lettering(h.Q,m.night)||{};h.V=new Float32Array(h.V);const more=w.X?[w.X,w.tex]:[];return done({V:h.V,F:h.F,...w,pool,...r,weak:t.weak,lanes:t.sig,size:t.size,kinds:own.map(b=>b.k),tall:own.filter(b=>b.h>=12).map(b=>[b.cx,b.cy])},[h.V,h.F,r.R,pool,...more])}
  /* the lanes of the roads around the car. Answers which tiles now look different */
- if(m.do==='lanes'){for(const w of m.ways){WAYS.delete(w.k);WAYS.set(w.k,w)}while(WAYS.size>9000)WAYS.delete(WAYS.keys().next().value);LV++;const D=[];for(const k of m.tiles){const t=await got.get(k);if(!t)continue;const o=t.sig;if(dress(t).sig!==o)D.push(k)}return done({changed:D})}
+ if(m.do==='lanes'){/* lanes worked out from the drawn map give way to the real ones */for(const[k,w]of WAYS)if(w.rough)WAYS.delete(k);for(const w of m.ways){w.rough=m.rough;WAYS.delete(w.k);WAYS.set(w.k,w)}while(WAYS.size>9000)WAYS.delete(WAYS.keys().next().value);LV++;const D=[];for(const k of m.tiles){const t=await got.get(k);if(!t)continue;const o=t.sig;if(dress(t).sig!==o)D.push(k)}return done({changed:D})}
  if(m.do==='photo'){TILES=m.tiles;const[v,N]=await Promise.all([photo(m.x,m.y),round(m.x,m.y)]);if(!v)return done({miss:true});const g=grow(m.x,m.y,N,v,m.line);if(g.none)return done({none:true,T:g.T,trees:0});const p=lawn(N,g.D),h=houses(N.B.filter(b=>b.own),roofs(g.D,N.S));return done({T:g.T,ground:p,F:h.F,weak:N.me.weak},[g.T,p,h.F])}
 }catch(e){done({fail:String(e)})}};

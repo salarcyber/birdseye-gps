@@ -59,7 +59,7 @@ const place=c=>{if(!c.no)return'';const fa=S.lang==='fa',d={N:['north','شمال
 /* ---------- route card ---------- */
 function card(){const W=$('road5');W.textContent='';const L=on()&&route&&!driving?onWay().filter(x=>x.c.rank!==1||x.c.k==='crash').sort((a,b)=>b.c.big-a.c.big||a.q-b.q).slice(0,3).sort((a,b)=>a.q-b.q):[];
  for(const x of L){const b=document.createElement('button'),s=document.createElement('span');b.type='button';b.className=x.c.big?'big':'';s.textContent=x.q<800?words(x.c)+' at the start of this route.':words(x.c)+' about '+fmtD(x.q)+' into this route.';b.append(s);b.onclick=()=>tap(x.c);if(window.CCTV?.by(x.c.p)){const i=document.createElement('b');i.textContent='See it';b.append(i)}W.append(b)}
- W.hidden=!L.length;document.documentElement.style.setProperty('--dash',$('dash').offsetHeight+'px')}
+ W.hidden=!L.length;document.documentElement.style.setProperty('--bar',$('dash').offsetHeight+'px')}
 
 /* ---------- on the map ---------- */
 const CAR='<path d="M15 35l4-11q1-3 4-3h18q3 0 4 3l4 11q3 1 3 4v9q0 2-2 2h-3q-2 0-2-2v-2H19v2q0 2-2 2h-3q-2 0-2-2v-9q0-3 3-4zM20 33h24l-3-8H23z" fill-rule="evenodd"/>';
