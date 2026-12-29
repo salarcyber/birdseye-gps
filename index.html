@@ -62,7 +62,7 @@ svg{display:block}
 #turn.now{background:var(--route)}#turn.now>div{border-color:var(--on);color:var(--on)}#turn.now #arrow svg,#turn.now #then svg{stroke:var(--on)}#turn.now>div{padding:8px 14px}#turn.now #tact{margin:0}#turn.now #tdist{font-size:30px}#turn.now #tname{-webkit-line-clamp:1;margin-top:2px}#turn.now #tbar{display:none}#turn.now #then{grid-column:1/-1}.turning #alert{display:none}#turn.now #lanes p{color:#fffaf1}#turn.now #tbar{opacity:0}#turn.now{animation:nudge .5s ease-out 2}
 @keyframes nudge{50%{transform:scale(1.03)}}
 #here{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(var(--dash,150px) + 12px);max-width:calc(100vw - 24px);background:var(--sign);color:var(--si);border:2px solid var(--si);border-radius:8px;padding:5px 14px 2px;font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px #0009}
-.focus.drive:not(.tools) #side>:not(#recenter){display:none}.focus.drive #road,.focus.drive #gps:not(.bad){display:none}.focus.drive .maplibregl-ctrl-attrib{opacity:.6}
+.focus.drive:not(.tools) #side>:not(#recenter):not(#swap){display:none}.easy.drive:not(.tools) #swap{display:none}.focus.drive #road,.focus.drive #gps:not(.bad){display:none}.focus.drive .maplibregl-ctrl-attrib{opacity:.6}
 .blade{pointer-events:none;display:grid;justify-items:center}.blade b{display:flex;align-items:center;gap:6px;background:var(--sign);color:var(--si);border:2px solid var(--si);border-radius:7px;padding:5px 12px 2px;font:900 19px/1.15 Overpass,Arial,sans-serif;white-space:nowrap;box-shadow:0 3px 10px #000a}.blade svg{width:24px;height:24px;margin-top:-3px}.blade::after{content:"";width:5px;height:38px;background:linear-gradient(90deg,#ddd,#888);border-radius:0 0 3px 3px}
 #then{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
 #then svg{width:24px;height:24px}
@@ -75,6 +75,7 @@ svg{display:block}
 #side{position:fixed;z-index:4;right:10px;bottom:calc(var(--dash,150px) + 34px);display:grid;gap:8px}
 #side .ic{width:50px;height:50px;background:var(--road);border-radius:14px}
 #side .on{background:var(--ink);color:var(--road)}
+#side #swap{overflow:hidden;border:2.5px solid #fff;box-shadow:0 2px 8px #0009}#swap svg{width:100%;height:100%}#swap .s,#swap.tosat .m{display:none}#swap.tosat .s{display:block}
 #recenter{background:var(--route)!important;color:var(--on)}
 
 #dash{position:fixed;z-index:6;left:0;right:0;bottom:0;background:var(--road);padding:10px max(12px,env(safe-area-inset-right,0px)) calc(10px + var(--b)) max(12px,env(safe-area-inset-left,0px));border-radius:20px 20px 0 0}
@@ -213,6 +214,7 @@ body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
   <button class="ic" id="tilt" aria-label="Look straight down"><svg viewBox="0 0 24 24"><path d="M3 15l9 5 9-5-9-5zM12 3v6M9.500 6.500 12 9l2.500-2.500"/></svg></button>
   <button class="ic" id="b3d" aria-label="3D buildings"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9"/></svg></button>
   <button class="ic" id="snd" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button>
+  <button class="ic" id="swap" aria-label="Show the normal map"><svg class="m" viewBox="0 0 50 50"><path fill="#e9e6dd" d="M0 0h50v50H0z"/><path fill="#a9d08e" d="M0 0h20v16L0 24z"/><path fill="#6fb3e6" d="M50 28v22H30q2-14 20-22z"/><g fill="none"><path d="M-2 40 52 10M18-2 32 52" stroke="#8d8676" stroke-width="11"/><path d="M-2 40 52 10M18-2 32 52" stroke="#fff" stroke-width="7.500"/></g></svg><svg class="s" viewBox="0 0 50 50"><path fill="#3f5a34" d="M0 0h50v50H0z"/><path fill="#2c4426" d="M0 0h20v16L0 24zM36 50q2-16 14-20v20z"/><path fill="#6d7a48" d="M28 0h22v8L30 18z"/><path fill="#b9aa92" d="M4 28l9-5 4 8-9 5zM32 24l10-5 4 9-10 5z"/><path fill="#8a4a35" d="M8 6l8-3 3 7-8 3zM8 44l9-4 3 8H9z"/><path d="M-2 40 52 10M18-2 32 52" fill="none" stroke="#8b8d8c" stroke-width="7"/></svg></button>
 </div>
 
 <div id="dash" hidden>
@@ -298,6 +300,7 @@ body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
 <script src="lanes.js?v=2"></script>
 <script src="side.js?v=1"></script>
 <script src="shape.js?v=1"></script>
+<script src="plain.js?v=1"></script>
 <script>
 "use strict";
 const $=i=>document.getElementById(i), MI=1609.344, MPH=2.236936;
@@ -368,7 +371,7 @@ const map=new maplibregl.Map({container:'map',center:load('last',[-96,38]),zoom:
    osm:{type:'vector',url:'https://tiles.openfreemap.org/planet',attribution:'© OpenStreetMap, OpenFreeMap'},
    route:{type:'geojson',data:empty},haz:{type:'geojson',data:empty},acc:{type:'geojson',data:empty},jam:{type:'geojson',data:empty},tarrow:{type:'geojson',data:empty}},
   layers:[{id:'space',type:'background',paint:{'background-color':'#05060a'}},
-   ...satLayers(),
+   ...drawnLayers(),...satLayers(),
    {id:'accF',type:'fill',source:'acc',paint:{'fill-color':NEON(),'fill-opacity':.05}},{id:'accL',type:'line',source:'acc',paint:{'line-color':'#fff','line-opacity':.7,'line-width':1.5}},
    {id:'rglow',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':NEON(),'line-opacity':.6,'line-blur':['interpolate',['linear'],['zoom'],8,8,19,30],'line-width':['interpolate',['linear'],['zoom'],8,16,15,38,19,64]}},
    {id:'rcase',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-opacity':['interpolate',['linear'],['zoom'],17,1,18.5,.6],'line-width':['interpolate',['linear'],['zoom'],8,5,15,12,19,22]}},
@@ -389,7 +392,7 @@ const map=new maplibregl.Map({container:'map',center:load('last',[-96,38]),zoom:
 const NAMES=['num','poi','streets','places'];
 map.on('error',e=>{const s=e.sourceId;if(s==='sat')stat('sat',false,'Tiles not loading');else if(s==='osm')stat('names',false,'Not loading')});
 map.on('sourcedata',e=>{if(e.isSourceLoaded&&e.tile){if(e.sourceId==='sat'&&!STAT.sat?.ok)stat('sat',true,'Live');if(e.sourceId==='osm'&&!STAT.names?.ok)stat('names',true,'Live')}});
-function night(){const h=new Date().getHours(),d=S.night&&(h>=19||h<6);['sat','satx'].forEach(l=>map.getLayer(l)&&(map.setPaintProperty(l,'raster-brightness-max',S.nv?1:d?.62:S.focus&&driving?.86:1),map.setPaintProperty(l,'raster-contrast',S.nv?0:.07),map.setPaintProperty(l,'raster-saturation',S.nv?0:S.focus&&driving?-.12:.08)))}
+function night(){const h=new Date().getHours(),d=S.night&&(h>=19||h<6);['sat','satx'].forEach(l=>map.getLayer(l)&&(map.setPaintProperty(l,'raster-brightness-max',S.nv?1:d?.62:S.focus&&driving?.86:1),map.setPaintProperty(l,'raster-contrast',S.nv?0:.07),map.setPaintProperty(l,'raster-saturation',S.nv?0:S.focus&&driving?-.12:.08)));dress()}
 const LAB=['coalesce',['get','name:en'],['get','name'],['get','ref']];let labK='';
 function focusMap(){if(!ready)return;const f=S.focus&&driving,end=f&&route&&route.len-pn<250,cur=f?curRoad():'',nx=f?nextStep():null,k=[f,S.labels,cur,nx?.name,end,$('intro').hidden].join('|');if(k===labK)return;labK=k;document.body.classList.toggle('focus',S.focus);document.body.classList.toggle('drive',driving);document.body.classList.toggle('easy',S.easy);
  const v=(l,on)=>map.setLayoutProperty(l,'visibility',on?'visible':'none');v('poi',S.labels&&!f);v('places',S.labels&&!f&&$('intro').hidden);v('num',S.labels&&(!f||end));v('streets',S.labels);
@@ -784,7 +787,7 @@ const FA={"Drive replay":"بازپخش رانندگی","After a drive, watch it 
 "Still waiting for your GPS location":"هنوز موقعیت شما پیدا نشده است","Nothing found. For an address, include the town and state.":"چیزی پیدا نشد. برای آدرس، نام شهر و ایالت را هم به انگلیسی بنویسید.","Search isn’t responding. Check your connection.":"جستجو جواب نمی‌دهد. اینترنت را بررسی کنید.",
 "Speed camera":"دوربین کنترل سرعت","Median turnaround":"محل احتمالی توقف پلیس","Cop you just marked":"پلیسی که همین الان ثبت کردید","You saw a cop here":"قبلاً اینجا پلیس دیده‌اید",
 "Rerouting":"در حال پیدا کردن مسیر جدید","Switched to a faster route":"مسیر سریع‌تری انتخاب شد","Couldn’t reroute. Trying again shortly.":"مسیر جدید پیدا نشد. دوباره امتحان می‌کنیم.","You’ve arrived":"به مقصد رسیدید","Police still there?":"پلیس هنوز اینجاست؟","Yes":"بله","No":"نه","Warning kept":"هشدار ماند","Warning removed":"هشدار پاک شد","Cop marked":"محل پلیس ثبت شد","Removed":"حذف شد","Marking is off during a preview":"در پیش‌نمایش نمی‌شود پلیس ثبت کرد","Waiting for GPS":"منتظر جی‌پی‌اس",
-"Sound on":"صدا روشن شد","Sound off":"صدا قطع شد","3D buildings on":"ساختمان‌های سه‌بعدی روشن شد","3D buildings off":"ساختمان‌های سه‌بعدی خاموش شد","Voice isn’t supported in this browser":"این مرورگر ورودی صوتی ندارد","Say a place, or “cop”":"نام محل را بگویید، یا بگویید «پلیس»","Didn’t catch that":"متوجه نشدم","This browser has no GPS access":"این مرورگر به جی‌پی‌اس دسترسی ندارد",
+"Sound on":"صدا روشن شد","Sound off":"صدا قطع شد","Normal map":"نقشه معمولی","Satellite":"نقشه ماهواره‌ای","3D buildings on":"ساختمان‌های سه‌بعدی روشن شد","3D buildings off":"ساختمان‌های سه‌بعدی خاموش شد","Voice isn’t supported in this browser":"این مرورگر ورودی صوتی ندارد","Say a place, or “cop”":"نام محل را بگویید، یا بگویید «پلیس»","Didn’t catch that":"متوجه نشدم","This browser has no GPS access":"این مرورگر به جی‌پی‌اس دسترسی ندارد",
 "Location is blocked. Allow it for this site in your browser settings, then reload.":"دسترسی به موقعیت بسته است. در تنظیمات مرورگر اجازه بدهید و صفحه را دوباره باز کنید.","GPS is only approximate. Turn on Precise Location for this browser.":"موقعیت شما دقیق نیست. گزینهٔ Precise Location را برای مرورگر روشن کنید.",
 "Settings":"تنظیمات","Language":"زبان","Screen":"زبان صفحه","GPS voice":"زبان صدای راهنما","Farsi speaker":"گویندهٔ فارسی","Recorded Iranian voice":"صدای ضبط‌شدهٔ ایرانی","Distances in":"واحد مسافت","Miles and feet":"مایل و فوت","Kilometers and meters":"کیلومتر و متر","Talk even in silent mode":"پخش صدا در حالت سکوت","May pause your music":"ممکن است موسیقی را متوقف کند",
 "Live traffic":"ترافیک زنده","Without a key, the fastest route uses normal road speeds. Add a free TomTom key and every route counts current traffic, rechecks while you drive, and switches if something faster opens up.":"بدون کلید، مسیر با سرعت معمول جاده‌ها حساب می‌شود. با کلید رایگان TomTom، ترافیک همین لحظه هم حساب می‌شود و اگر راه سریع‌تری باز شود، مسیر عوض می‌شود.","Get a key":"گرفتن کلید","Save":"ذخیره","Saved only in this browser.":"فقط در همین مرورگر ذخیره می‌شود.","Checking key":"در حال بررسی کلید","Working. Live traffic is on.":"درست است. ترافیک زنده روشن شد.","Key removed.":"کلید حذف شد.",
@@ -869,7 +872,7 @@ for(const k of'arspt'){const e=$('c_'+k);e.oninput=()=>setTheme(S.theme,{...S.cu
 function paintPicker(){const L=$('themes');L.innerHTML='';for(const k in THEMES){const c=colors(k,k===S.theme?S.cust:{}),b=document.createElement('button');b.type='button';b.dataset.t=k;b.classList.toggle('on',k===S.theme);b.setAttribute('aria-pressed',k===S.theme);b.innerHTML=`<svg viewBox="0 0 62 46" aria-hidden="true"><path fill="${c.p}" d="M0 0h62v46H0z"/><rect x="5" y="5" width="52" height="20" rx="4" fill="${c.s}" stroke="${c.a}" stroke-width="2"/><path d="M14 20v-6h9m-4-4 4 4-4 4" fill="none" stroke="${c.si}" stroke-width="2.500"/><path d="M30 15h20" stroke="${c.si}" stroke-width="4"/><path d="M6 35h24" stroke="${c.r}" stroke-width="6" stroke-linecap="round"/><path d="M40 35h16" stroke="${c.t}" stroke-width="5"/></svg>`;const t=document.createElement('span');t.textContent=THEMES[k][0];b.append(t);b.onclick=()=>{setTheme(k);$('themes').querySelector('.on')?.focus({preventScroll:true})};L.append(b)}if(S.lang==='fa')trAll(L)}
 function paintTheme(){const c=COL=colors(),b=document.body,v=(k,x)=>b.style.setProperty('--'+k,x),plain=c.p==='#1b1916'&&c.t==='#fffaf1',h=rgb(c.a);S.nv=S.theme==='nv';
  b.classList.toggle('nv',S.nv);v('n',h.join(' '));v('route',c.a);v('on',S.theme==='pink'&&!S.cust.a?'#fff':c.on);v('sign',c.s);v('si',c.si);v('road',c.p);v('ink',c.t);v('road2',plain?'#2b2824':mix(c.p,c.t,.09));v('line',plain?'#48433c':mix(c.p,c.t,.24));v('dim',plain?'#c3bbae':mix(c.t,c.p,.26));v('warn',h[0]>220&&h[1]>140&&h[1]<235&&h[2]<90?'#ff7d1f':'#ffc21a');b.style.colorScheme=lum(c.p)>.18?'light':'dark';
- for(const k of'arspt')if($('c_'+k)!==document.activeElement)$('c_'+k).value=c[k];$('creset').hidden=!Object.keys(S.cust).length;paintPicker();if(!ready)return;const n=NEON();map.setPaintProperty('rcase','line-color',S.nv?n:lum(c.r)>.75?'#17130a':'#fff');['tcase','tline','thead'].forEach(l=>map.setLayoutProperty(l,'visibility',S.nv?'none':'visible'));for(const l of['num','streets','places'])map.setPaintProperty(l,'text-color',S.nv?'#dcffe2':'#fff');map.setPaintProperty('poi','text-color',S.nv?'#dcffe2':'#ffe9b0');map.setPaintProperty('accF','fill-color',n);map.setPaintProperty('rglow','line-color',n);map.setPaintProperty('rline','line-color',c.r)}
+ for(const k of'arspt')if($('c_'+k)!==document.activeElement)$('c_'+k).value=c[k];$('creset').hidden=!Object.keys(S.cust).length;paintPicker();if(!ready)return;const n=NEON();dress();['tcase','tline','thead'].forEach(l=>map.setLayoutProperty(l,'visibility',S.nv?'none':'visible'));map.setPaintProperty('accF','fill-color',n);map.setPaintProperty('rglow','line-color',n);map.setPaintProperty('rline','line-color',c.r)}
 
 /* ---------- interface state ---------- */
 let tT;function toast(m,undo){const T=$('toast');T.hidden=false;T.firstElementChild.textContent=m;const b=T.lastElementChild;b.hidden=!undo;b.onclick=()=>{undo()};clearTimeout(tT);tT=setTimeout(()=>T.hidden=true,undo?6000:3200)}
@@ -895,6 +898,8 @@ map.on('click',()=>{$('list').hidden=true;$('q').blur();if(driving)tools()});
 $('recenter').onclick=()=>{follow=true;camZ=map.getZoom();chrome()};
 $('tilt').onclick=()=>{S.flat=!S.flat;save('set',S);applyMap();if(!follow)map.easeTo({pitch:S.flat?0:58})};
 $('b3d').onclick=()=>{S.b3d=!S.b3d;save('set',S);applyMap();toast(S.b3d?'3D buildings on':'3D buildings off')};
+/* the one map button that stays up during a drive, so switching is a single tap. It doesn't bring out the other buttons */
+$('swap').onclick=e=>{if(!document.body.classList.contains('tools'))e.stopPropagation();S.plain=!S.plain;save('set',S);dress();toast(S.plain?'Normal map':'Satellite')};
 $('snd').onclick=()=>{S.mute=!S.mute;save('set',S);applyMap();if(S.mute)window.speechSynthesis?.cancel();toast(S.mute?'Sound off':'Sound on')};
 $('go').onclick=()=>{audio();begin(false)};$('demo').onclick=()=>{audio();begin(true)};
 $('peek').onclick=()=>map.flyTo({center:dest.p,zoom:18.7,pitch:0,duration:1800,padding:{top:0,bottom:$('dash').offsetHeight,left:0,right:0}});
