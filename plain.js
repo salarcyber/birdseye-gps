@@ -22,11 +22,14 @@ const drawnLayers=()=>{
   v('dBuild','fill','building',{minzoom:14,paint:{}}),
   v('dRail','line','transportation',{minzoom:12,filter:['==',cls,'rail'],paint:{'line-width':['interpolate',['linear'],['zoom'],12,1,19,5],'line-dasharray':[3,2]}}),
   road('dRim',['!',bridge],3),road('dRoad',['!',bridge],0),road('dRim2',bridge,4),road('dRoad2',bridge,0)]};
-const DAY_LIGHT=()=>{const h=new Date().getHours();return!(S.night&&(h>=19||h<6))};
+/* the night look, always, unless "Match the time of day" is on. Then: is it dark outside? From the date and the place, a little after sunset until a little before sunrise */
+const DARK=()=>{if(!S.dyn)return true;const t=new Date(),p=pos||[-77,39],n=(t-new Date(t.getFullYear(),0,0))/864e5,e=-.409*Math.cos((n+10)*2*Math.PI/365.25),B=(n-81)*2*Math.PI/365.25,eq=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B),c=(Math.sin(-.087)-Math.sin(p[1]*Math.PI/180)*Math.sin(e))/(Math.cos(p[1]*Math.PI/180)*Math.cos(e));if(c>=1)return true;if(c<=-1)return false;const half=Math.acos(c)*12/Math.PI,noon=12-p[0]/15-t.getTimezoneOffset()/60-eq/60,h=t.getHours()+t.getMinutes()/60;return Math.abs((h-noon+36)%24-12)>half};
+/* the realistic street view follows the real daylight. Everywhere else it is the "Dim the map at night" switch */
+const DAY_LIGHT=()=>{if(window.STREET?.on&&window.REAL?.on)return!DARK();const h=new Date().getHours();return!(S.night&&(h>=19||h<6))};
 /* shows the chosen map and colors everything that has to be read on top of it */
 function dress(){
  if(!ready)return;const on=!!S.plain,k=S.nv?'nv':DAY_LIGHT()?'day':'night',c=DRAWN[k],P=(l,p,x)=>map.getLayer(l)&&map.setPaintProperty(l,p,x),V=(l,x)=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',x?'visible':'none');
- for(const l of['satb','sat','satx'])V(l,!on);
+ for(const l of['satb','sat','satx'])V(l,!on&&!(l!=='satb'&&window.STREET?.veiled));
  for(const l of['dGrass','dPark','dPlay','dRiver','dWater','dBuild','dRail','dRim','dRoad','dRim2','dRoad2'])V(l,on&&!(l==='dBuild'&&S.b3d));
  P('space','background-color',on?c.land:'#05060a');
  if(on){for(const l of['dGrass','dPark','dPlay'])P(l,'fill-color',c.green);P('dRiver','line-color',c.water);P('dWater','fill-color',c.water);P('dBuild','fill-color',c.build);P('dBuild','fill-outline-color',c.edge);P('dRail','line-color',c.edge);
