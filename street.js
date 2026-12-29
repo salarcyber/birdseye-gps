@@ -76,4 +76,4 @@ document.head.insertAdjacentHTML('beforeend','<style>.street .me.big .car{transf
 const flat3d=$('b3d').onclick;
 $('b3d').onclick=()=>{if(!driving)return flat3d();mapLook(S.look==='world'?'map':'world')};
 if(ready)applyMap();
-return{cam,gfx,get step(){return level},look(){worn='';if(built)dressUp();if(!S.street)turnOn(false);stage()},get on(){return on},get world(){return world},get veiled(){return veil}}})();
+return{cam,gfx,lowest(){level=4;save('step',4);if(on)put();else GLOW.q=2},get step(){return level},look(){worn='';if(built)dressUp();if(!S.street)turnOn(false);stage()},get on(){return on},get world(){return world},get veiled(){return veil}}})();
