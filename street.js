@@ -7,7 +7,7 @@ if(S.street===undefined)S.street=true;
 const FOV=50,OLD=map.getVerticalFieldOfView(),H=['coalesce',['get','render_height'],6],HI=['max',5,H],R0=Math.PI/180,mixN=(a,b,k)=>a+(b-a)*Math.min(1,k);
 /* ---------- walls ---------- */
 const LOOK={
- day:{w:['#d6c8ae','#c2b290','#2c3f50','#8fb0c8'],r:['#9c5b46','#d8c8b4','#27323c','#7d97ab'],g:['#7f98a8','#b9cad4','#2f5570','#a9cbe0'],c:['#c4c1ba','#a8a49b','#24313c','#86a2b5'],h:['#d9d5ca','#c3beb0','#36434e','#8ea6b6'],roof:['#b9b1a1','#8a7f76','#93a0a8','#a5a39e','#8d8278'],lit:0,sky:['#5da2e0','#e6eff6','#dfe9f1']},
+ day:{w:['#e3cda3','#cbb07c','#2c3f50','#8fb0c8'],r:['#b0573d','#e2cdb2','#27323c','#7d97ab'],g:['#6f9db8','#c2d8e4','#2f5570','#a9cbe0'],c:['#d8cdb8','#b9ab90','#24313c','#86a2b5'],h:['#e6d3b1','#fff6e4','#2f4658','#9cc3dc'],roof:['#c9b796','#9a6a55','#8fa6b3','#b5aa96','#a1735a'],lit:0,sky:['#5da2e0','#e6eff6','#dfe9f1']},
  night:{w:['#3b3833','#2d2a26','#141a22','#26313d'],r:['#3a2622','#2b211d','#12171d','#232d37'],g:['#22303b','#33434f','#101a24','#2b4152'],c:['#34353a','#282a2e','#12171d','#27323d'],h:['#33343a','#27282d','#14191f','#29323b'],roof:['#2a2824','#241f1c','#232a30','#26272a','#25221f'],lit:.42,sky:['#070b16','#1c2740','#141b2a']},
  nv:{w:['#0f3a20','#0b2c18','#03140a','#1c5c34'],r:['#0c3119','#0a2614','#03140a','#1a5530'],g:['#0e3b2a','#14523a','#04180f','#1f6a4a'],c:['#113f24','#0c2f1a','#03140a','#1c5c34'],h:['#0e361d','#0b2915','#03140a','#1a5530'],roof:['#0b2a17','#092312','#0b2d20','#0c2c19','#0a2614'],lit:.12,sky:['#010603','#0a2a16','#06180d']}};
 const SIZE={w:[30,40],r:[26,40],g:[56,50],c:[50,36],h:[20,30]},KEY=['w','r','g','c'];
@@ -17,14 +17,20 @@ function wall(k,l){const[base,edge,win,shine]=l[k],[w,h]=SIZE[k],c=document.crea
  for(let i=0;i<4;i++)for(let j=0;j<4;j++){if(k==='h'&&(i+j)%2)continue;const X=i*64+(64-w)/2,Y=j*64+(64-h)/2+3,g=x.createLinearGradient(X,Y,X+w,Y+h),on=rnd()<l.lit;g.addColorStop(0,on?'#ffdf9a':shine);g.addColorStop(.5,on?'#f2b95e':win);g.addColorStop(1,on?'#e0a24a':win);x.fillStyle='#0004';x.fillRect(X-3,Y-3,w+6,h+6);x.fillStyle=g;x.fillRect(X,Y,w,h);x.fillStyle=edge;x.fillRect(X+w/2-1.5,Y,3,h)}
  return x.getImageData(0,0,256,256)}
 const PICK=['%',['round',['*',H,3]],4],TALL=['>=',H,9];
-let worn='',built=false,on=false,alt=38,back=40,city=0,cityAt=null,op=1,slow=0,fps=0,tick=0,seat=0,seatAt=0,lowRes=false;const hold=()=>{for(const l of[...NAMES,'b3d'])map.getLayer(l)&&map.getLayoutProperty(l,'visibility')!=='none'&&map.setLayoutProperty(l,'visibility','none')};
+let worn='',built=false,on=false,alt=38,back=40,city=0,cityAt=null,slow=0,fps=0,tick=0,seat=0,seatAt=0,lowRes=false;const hold=()=>{for(const l of[...NAMES,'b3d'])map.getLayer(l)&&map.getLayoutProperty(l,'visibility')!=='none'&&map.setLayoutProperty(l,'visibility','none')};
 /* cars are drawn from above. Lying on the road they would be a thin line from down here, so they stand up a little */
 const stand=()=>{const n=carNow();me.setPitchAlignment(on||n==='arrow'?'viewport':'map')},oldPaint=paintCar;paintCar=()=>{oldPaint();stand()};
 const oldFocus=focusMap,oldApply=applyMap;focusMap=()=>{oldFocus();if(on)hold()};applyMap=()=>{oldApply();if(on)hold();$('b3d').classList.toggle('on',driving?S.street:S.b3d)};
 function build(){if(built)return;built=true;const before=map.getStyle().layers.find(l=>l.source==='haz'||/^(houseG|copGlow)$/.test(l.id))?.id,b={type:'fill-extrusion',source:'osm','source-layer':'building',minzoom:14,filter:['!=',['get','hide_3d'],true],layout:{visibility:'none'}};
  dressUp();const lay=(id,paint)=>map.addLayer({...b,id,paint},before);
  lay('stWall',{'fill-extrusion-pattern':['case',TALL,['match',PICK,0,'st-w',1,'st-r',2,'st-g','st-c'],'st-h'],'fill-extrusion-height':HI,'fill-extrusion-base':['coalesce',['get','render_min_height'],0]});
- lay('stRoof',{'fill-extrusion-color':'#999','fill-extrusion-height':['+',HI,.7],'fill-extrusion-base':HI});worn='';dressUp()}
+ lay('stRoof',{'fill-extrusion-color':'#999','fill-extrusion-height':['+',HI,.7],'fill-extrusion-base':HI});worn='';dressUp();map.addLayer(XRAY,before)}
+/* buildings are always solid. Where one stands in front of the route, the hidden piece of the line shows through it, softly */
+const XRAY={id:'stRay',type:'custom',renderingMode:'3d',onAdd(m,gl){const sh=(t,c)=>{const h=gl.createShader(t);gl.shaderSource(h,c);gl.compileShader(h);return h},p=this.p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 a;uniform mat4 m;void main(){gl_Position=m*vec4(a,0.,1.);}'));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec4 c;void main(){gl_FragColor=c;}'));gl.linkProgram(p);this.b=gl.createBuffer();this.key=''},
+ render(gl,x){if(!on||!route||!driving)return;const key=route.len+'|'+(pn/8|0);if(key!==this.key){this.key=key;const O=this.o=maplibregl.MercatorCoordinate.fromLngLat(show),k=O.meterInMercatorCoordinateUnits(),end=Math.min(route.len,pn+260),v=[];for(let d=pn;d<end;d+=4){const q=at(d),c=maplibregl.MercatorCoordinate.fromLngLat(q.q),h=q.h*R0,w=2.6;const X=(c.x-O.x)/k,Y=(c.y-O.y)/k;v.push(X-Math.cos(h)*w,Y-Math.sin(h)*w,X+Math.cos(h)*w,Y+Math.sin(h)*w)}this.n=v.length/2;this.k=k;gl.bindBuffer(gl.ARRAY_BUFFER,this.b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);const e=document.createElement('canvas').getContext('2d');e.fillStyle=getComputedStyle(document.body).getPropertyValue('--route').trim()||'#2f7bff';e.fillRect(0,0,1,1);this.c=[...e.getImageData(0,0,1,1).data].map(z=>z/255)}
+  const M=x.defaultProjectionData.mainMatrix,k=this.k,O=this.o,m=new Float32Array(16);for(let i=0;i<4;i++){m[i]=M[i]*k;m[4+i]=M[4+i]*k;m[8+i]=M[8+i];m[12+i]=M[i]*O.x+M[4+i]*O.y+M[12+i]}
+  gl.useProgram(this.p);gl.uniformMatrix4fv(gl.getUniformLocation(this.p,'m'),false,m);const c=this.c,a=.55;gl.uniform4f(gl.getUniformLocation(this.p,'c'),c[0]*a,c[1]*a,c[2]*a,a);gl.bindBuffer(gl.ARRAY_BUFFER,this.b);const l=gl.getAttribLocation(this.p,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+  gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.GREATER);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.TRIANGLE_STRIP,0,this.n);gl.depthFunc(gl.LEQUAL)}};
 /* colors follow day, night and night vision */
 function dressUp(){const k=S.nv?'nv':typeof DAY_LIGHT==='function'&&!DAY_LIGHT()?'night':'day';if(k===worn)return;const l=LOOK[k];worn=k;
  for(const w of['w','r','g','c','h']){const i=wall(w,l);map.hasImage('st-'+w)?map.updateImage('st-'+w,i):map.addImage('st-'+w,i,{pixelRatio:4})}
@@ -47,7 +53,6 @@ function cam(dt,leaving){const s=driving?nextStep():null,arr=s?.icon==='arrive'&
  /* how far behind: so that the car sits just above the bottom bar */
  if(t-seatAt>500){seatAt=t;const w=innerHeight-($('dash').offsetHeight||150)-95-innerHeight/2;seat=seat?mixN(seat,w,.5):w}
  back=D*c/Math.tan(Math.max(.05,Math.PI/2-p+Math.atan(seat/px)));
- const o=turn||window.CITY?.tunnelAt(pn)?.55:1;if(Math.abs(o-op)>.01){op=o;map.setPaintProperty('stWall','fill-extrusion-opacity',o);map.setPaintProperty('stRoof','fill-extrusion-opacity',o)}
  camZ=z;map.jumpTo({center:move(show,showH,D*Math.sin(p)-back),zoom:z,pitch:p/R0,bearing:showH,padding:{top:0,bottom:0,left:0,right:0}});
  /* an older phone that can't keep up draws the map a little coarser */
  fps=mixN(fps||dt,dt,.03);if(!lowRes&&fps>.05&&++slow>240){lowRes=true;map.setPixelRatio(Math.min(devicePixelRatio,1.5))}else if(fps<=.05)slow=0;
