@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const app = join(dirname(fileURLToPath(import.meta.url)), '..'), repo = join(app, '..'), www = join(app, 'www'), lib = join(www, 'lib'), nm = p => join(app, 'node_modules', p);
 await rm(www, { recursive: true, force: true }); await mkdir(lib, { recursive: true });
-for (const f of await readdir(repo)) if (/\.(html|js|mp3|json)$/.test(f) && f !== 'sw.js') await cp(join(repo, f), join(www, f));
+for (const f of await readdir(repo)) if (/\.(html|js|mp3|json|webp)$/.test(f) && f !== 'sw.js') await cp(join(repo, f), join(www, f));
 for (const d of ['voices', 'models']) await cp(join(repo, d), join(www, d), { recursive: true });
 await cp(nm('@capacitor/core/dist/capacitor.js'), join(lib, 'capacitor.js'));
 for (const f of ['maplibre-gl.js', 'maplibre-gl.css']) await cp(nm('maplibre-gl/dist/' + f), join(lib, f));
