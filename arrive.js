@@ -29,10 +29,11 @@ $('turn').insertAdjacentHTML('afterend','<div id="arr" hidden role="status"><div
 
 /* ---------- the picture ---------- */
 let H=null,rest=0;const LOOK=450;
-/* the building itself, not the point on the road in front of it */
-function target(d,r){const end=r.coords.at(-1),pt=d.s||(dist(d.p,end)>8&&dist(d.p,end)<250?d.p:null),n=(d.n||'').trim(),a=(d.a||'').trim(),num=/^\d+[A-Za-z]?\s+\S/;
- const address=num.test(n)?(a&&!n.includes(',')?n+', '+a.replace(n,'').replace(/^[,\s]+/,''):n):num.test(a)?a:'';return{end,pt,address}}
-async function lookup(h){const{end,pt,address}=h;if(!S.house||!URL0||!pass()||Date.now()<rest||!pt&&!address)return;
+/* the building itself, not the point on the road in front of it. Many addresses are only known as a point on the street:
+   that spot is lit instead (guess), never a building that might be the wrong one */
+function target(d,r){const end=r.coords.at(-1),sure=d.s||(dist(d.p,end)>8&&dist(d.p,end)<250?d.p:null),pt=sure||d.p,n=(d.n||'').trim(),a=(d.a||'').trim(),num=/^\d+[A-Za-z]?\s+\S/;
+ const address=num.test(n)?(a&&!n.includes(',')?n+', '+a.replace(n,'').replace(/^[,\s]+/,''):n):num.test(a)?a:'';return{end,pt,guess:!sure,address}}
+async function lookup(h){const{end,address}=h,pt=h.guess?null:h.pt;if(!S.house||!URL0||!pass()||Date.now()<rest||!pt&&!address)return;
  try{const r=await fetch(`${URL0}/house?t=${encodeURIComponent(pass())}`,{method:'POST',body:JSON.stringify({road:end,at:pt,address})});if(r.status===503||r.status===429)rest=Date.now()+600000;if(!r.ok)return;const j=await r.json();if(!j.url||H!==h)return;
   const im=new Image;im.onload=()=>{if(H!==h)return;h.pic=im;h.date=j.date;paint()};im.onerror=()=>{};im.src=j.url}catch{}}
 function picture(){/* the very same picture element is put on screen, so Google is asked once per trip */
@@ -48,11 +49,18 @@ const inside=(p,g)=>{let c=false;for(let i=0,j=g.length-1;i<g.length;j=i++)if((g
 /* the drawn outline of the building at this point, or of the closest one within 15 m */
 function outline(p){let best=null,bd=15;try{for(const f of map.querySourceFeatures('osm',{sourceLayer:'building'})){const G=f.geometry,A=G.type==='Polygon'?[G.coordinates]:G.type==='MultiPolygon'?G.coordinates:[];
   for(const q of A){const g=q[0];if(Math.abs(g[0][0]-p[0])>.003||Math.abs(g[0][1]-p[1])>.003)continue;if(inside(p,g))return q;for(let i=0;i<g.length-1;i++){const d=segNear(p,g[i],g[i+1]).d;if(d<bd){bd=d;best=q}}}}}catch{}return best}
+/* the address is only a point on the street: the map's own house numbers show which building it is. Two houses with that number close by: no guess */
+function byNumber(d){const n=(/^(\d+[A-Za-z]?)\s+\S/.exec((d.n||'').trim())||/^(\d+[A-Za-z]?)\s+\S/.exec((d.a||'').trim())||[])[1];if(!n)return null;const L=[];
+ try{for(const f of map.querySourceFeatures('osm',{sourceLayer:'housenumber'})){if(String(f.properties.housenumber).toLowerCase()!==n.toLowerCase())continue;for(const p of f.geometry.type==='Point'?[f.geometry.coordinates]:f.geometry.coordinates)if(dist(p,d.p)<150)L.push(p)}}catch{}
+ return L.length&&L.every(p=>dist(p,L[0])<20)?L[0]:null}
+/* a slow, soft pulse so the eye finds it */
+let beat=0;const calm=matchMedia('(prefers-reduced-motion:reduce)');
+setInterval(()=>{if(H?.pt&&!calm.matches&&map.getLayer('houseG'))map.setPaintProperty('houseG','line-opacity',(beat^=1)?.35:1)},900);
 function light(h){if(!ready)return;if(!map.getSource('house')){map.addSource('house',{type:'geojson',data:empty});const b=map.getLayer('hazHeat')?'hazHeat':undefined;
-  map.addLayer({id:'houseF',type:'fill',source:'house',paint:{'fill-opacity':.38}},b);map.addLayer({id:'houseW',type:'line',source:'house',layout:{'line-join':'round'},paint:{'line-color':'#fff','line-width':8}},b);map.addLayer({id:'houseL',type:'line',source:'house',layout:{'line-join':'round'},paint:{'line-width':4}},b)}
+  map.addLayer({id:'houseG',type:'line',source:'house',layout:{'line-join':'round'},paint:{'line-width':38,'line-blur':16,'line-opacity':1,'line-opacity-transition':{duration:800,delay:0}}},b);map.addLayer({id:'houseF',type:'fill',source:'house',paint:{'fill-opacity':.5}},b);map.addLayer({id:'houseW',type:'line',source:'house',layout:{'line-join':'round'},paint:{'line-color':'#fff','line-width':8}},b);map.addLayer({id:'houseL',type:'line',source:'house',layout:{'line-join':'round'},paint:{'line-width':4}},b)}
  if(!h?.pt){spot.remove();return void map.getSource('house').setData(empty)}
- map.setPaintProperty('houseF','fill-color',COL.r);map.setPaintProperty('houseL','line-color',COL.r);
- const o=outline(h.pt);h.found=!!o;map.getSource('house').setData({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:o||[Array.from({length:37},(_,i)=>move(h.pt,i*10,12))]}});
+ for(const i of['houseF','houseG'])map.setPaintProperty(i,i==='houseF'?'fill-color':'line-color',COL.r);map.setPaintProperty('houseL','line-color',COL.r);
+ const o=h.guess?null:outline(h.pt);h.found=!!o||h.guess;map.getSource('house').setData({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:o||[Array.from({length:37},(_,i)=>move(h.pt,i*10,12))]}});
  spot.getElement().firstElementChild.textContent=(h.name.match(/^\d+[A-Za-z]?(?=\s)/)||[h.dest.n||h.name])[0];spot.setLngLat(h.pt).addTo(map);pin.remove()}
 /* close enough to read, wide enough that the building beside the road stays on the screen */
 function zoom(z){if(!H?.pt||H.here)return z;const a=adiff(showH,brg(show,H.pt))*R,d=dist(show,H.pt),k=78271.5*Math.cos(show[1]*R),x=Math.abs(d*Math.sin(a)),y=-d*Math.cos(a);
@@ -78,9 +86,10 @@ function tick(){
  if(!H||H.dest!==dest||H.route!==route){const old=H?.dest===dest?H:null;H={dest,route,...target(dest,route),name:streetOf(dest)||dest.n||'',sd:null,here:false,left,pic:old?.pic,date:old?.date,near:route.coords.at(-1)};if(!H.pic)lookup(H);light(H)}
  H.left=Math.max(0,left);H.sd=arriveSide();
  /* the house number was found on the map after the first look */
- if(!H.pt&&dest.s){H.pt=dest.s;light(H);if(!H.pic&&!H.address)lookup(H)}
+ if(H.guess&&!dest.s&&Date.now()-(H.seek||0)>900){H.seek=Date.now();const p=byNumber(dest);if(p)dest.s=p}
+ if(H.guess&&dest.s){H.pt=dest.s;H.guess=false;light(H);if(!H.pic&&!H.address)lookup(H)}
  /* the outline may load a little later than the car gets here */
- if(H.pt&&!H.found&&Date.now()-(H.tried||0)>1500){H.tried=Date.now();light(H)}
+ if(!H.found&&Date.now()-(H.tried||0)>1500){H.tried=Date.now();light(H)}
  paint()}
 setInterval(tick,300);
 /* arriving: the card on the map instead of a full screen */
