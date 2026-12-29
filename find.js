@@ -124,6 +124,8 @@ const same=(a,b)=>glue(a.n)===glue(b.n)&&dist(a.p,b.p)<150;
 
 /* One search for everything. Kinds of places and chains come nearest first; addresses and one-off names keep the best match first. */
 async function search(q,goNow,cat){const n=++sN,voice=heard;q=q.trim();if(q.length<3&&!/^(er|tv)$/i.test(q))return showList(q?[]:RECENT,'',!q);
+ /* "take me home", "work", or a saved favorite (places.js) */
+ const own=window.PLACES?.named(plain(q).q);if(own==='?')return;if(own)return found([own],voice);
  const P=plain(unFa(q));let t=P.q,where=null,k=kindOf(t);
  const m=!k||k.rest?t.match(/^(.+?)\s+(?:in|near|around|by|close to|next to|at)\s+(.{3,})$/i):null;if(m){const a=kindOf(m[1]);if(a){k=a;t=m[1];where=m[2]}}
  const wait=setTimeout(()=>n===sN&&hint(pos?'Looking near you':'Finding where you are first'),350);

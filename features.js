@@ -105,6 +105,8 @@ function extras(now){if(!pos||!now&&performance.now()-extraAt<450)return;extraAt
  const rd=window.ROAD?.now();if(rd)return show1(rd.c.big||rd.c.k==='crash'?'crash':'crash soft',ROAD.words(rd.c),rd.m);
  /* ice and flood warnings, see weather.js */
  const wx=window.WX?.now();if(wx)return show1(wx.c,wx.t,wx.m);
+ /* schools, speed bumps and train tracks, see roadside.js */
+ const rs=window.ROADSIDE?.warn();if(rs)return show1(rs.k,rs.t,rs.m);
  const cam=S.plates&&moving&&closest(PLATES,450,40,25);if(cam){if(cam.m<400&&once(cam.p))tell('Plate camera ahead');return show1('plates','Plate camera',cam.m)}
  const deer=S.deer&&spd>11&&sun.alt<6&&closest(DEER,600,150,25);if(deer){if(Date.now()>deerNext&&once(deer.p)){deerNext=Date.now()+240000;tell('Deer crash area ahead. Watch the roadside')}return show1('deer','Deer crash area',deer.m)}
  if(S.glare&&moving&&sun.alt>0&&sun.alt<16){const into=h=>Math.abs(adiff(h,sun.az))<22,ways=driving&&route?[80,200,350,500].filter(m=>pn+m<route.len).map(m=>at(pn+m).h):[hdg];
