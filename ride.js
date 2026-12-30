@@ -48,9 +48,11 @@ function plan(p){const k0=Math.max(0,Math.floor((p-80)/STEP)),end=Math.ceil(rout
   const U=[0];for(let j=1;j<C.length;j++)U.push(U[j-1]+Math.hypot(C[j][0]-C[j-1][0],C[j][1]-C[j-1][1]));let j=0;for(let i=f+1;i<g;i++){const d=U.at(-1)*(i-f)/(g-f);while(j<U.length-2&&U[j+1]<d)j++;const s=(d-U[j])/((U[j+1]-U[j])||1);A[i]=[C[j][0]+(C[j+1][0]-C[j][0])*s,C[j][1]+(C[j+1][1]-C[j][1])*s]}
   for(let i=Math.max(0,f-8);i<=Math.min(n-1,g+8);i++)tight[i]=Math.min(tight[i],i<f?f-i+1:i>g?i-g+1:1)}
  const P=A.map((p,i)=>{const b=Math.abs(adiff(Q[Math.max(0,i-5)].h,Q[Math.min(n-1,i+5)].h)),fast=/motorway|trunk/.test(X.get(k0+i).h),W=Math.min(tight[i],i,n-1-i,b>30?2:b>15?3:fast?8:5);let x=0,y=0,s=0;for(let j=-W;j<=W;j++){const w=W+1-Math.abs(j);x+=A[i+j][0]*w;y+=A[i+j][1]*w;s+=w}return[x/s,y/s]});
- const nv={r:route,k0,k1,P,O,c,lane,N,L,W};if(V&&V.r===route&&amt){OLD=V;mixAt=performance.now()}else OLD=null;V=nv;V0=XV+signs()}
+ const nv={r:route,k0,k1,P,O,c,lane,N,L,W};if(V&&V.r===route&&amt){OLD=halfway();mixAt=performance.now()}else OLD=null;V=nv;V0=XV+signs()}
 /* a point of the path, between the samples along a round curve */
 function pos(v,p){const u=p/STEP-v.k0,i=Math.floor(u),t=u-i;if(i<0||i>=v.P.length-1)return null;const b=v.P[i],c=v.P[i+1],a=v.P[i-1]||b,d=v.P[i+2]||c,f=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t);return[v.O[0]+f(0)/111195/v.c,v.O[1]+f(1)/111195]}
+/* still sliding when the next plan comes: slide on from where the car is now, not from where it was going */
+function halfway(){const t=OLD?Math.min(1,(performance.now()-mixAt)/1600):1;if(t>=1)return V;const k=soft(t);return{...V,P:V.P.map((b,i)=>{const o=pos(OLD,(V.k0+i)*STEP);return o?mid([(o[0]-V.O[0])*111195*V.c,(o[1]-V.O[1])*111195],b,k):b})}}
 const mid=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 function spot(p){let q=pos(V,p);if(!q)return null;if(OLD){const o=pos(OLD,p),t=Math.min(1,(performance.now()-mixAt)/1600);if(o&&t<1)q=mid(o,q,soft(t));else if(t>=1)OLD=null}return amt<1?mid(p<8||p>route.len-8?at(p).q:glideQ(p),q,soft(amt)):q}
 /* place and direction of the car at this point of the route. null: no lanes here, the plain route is used */
@@ -75,7 +77,7 @@ precision highp float;in vec2 u;out vec4 o;uniform vec3 c,c2;uniform vec4 z;unif
 /* half the width of the white turn at this point: a line, then an arrow head */
 float wide(float s){float t=z.y-head.y;return s<t?h:head.x*max(0.,(z.y-s)/head.y)+head.z;}
 void main(){if(u.x<from||u.x>to)discard;float y=abs(u.y),aa=max(fwidth(u.y),.001),a;vec3 k=c;
- if(kind>3.5){/* the lane to be in shines, the rest of the road beside it goes dark */float e=smoothstep(1.55,2.05,y),sh=(.5+.5*sin(u.x*.16-fx.y*5.))*.10+.24;float n=smoothstep(from,from+7.,u.x)*(1.-smoothstep(to-14.,to,u.x));a=mix(sh*(.55+.45*pow(y/1.6,3.)),.62*(1.-smoothstep(9.,14.,y)),e)*n*h;o=vec4(mix(c,vec3(.0,.005,.02),e)*a,a);return;}
+ if(kind>3.5){/* the lane to be in shines, the rest of the road beside it goes dark */float e=smoothstep(1.55,2.05,y),sh=(.5+.5*sin(u.x*.16-fx.y*5.))*.12+.34;float n=smoothstep(from,from+7.,u.x)*(1.-smoothstep(to-14.,to,u.x));a=mix(sh*(.55+.45*pow(y/1.6,3.)),.70*(1.-smoothstep(9.,14.,y)),e);float r=exp(-pow((y-1.66)/.11,2.))*.9;a=max(a,r)*n*h;o=vec4(mix(mix(c,vec3(.0,.005,.02),e),mix(c,vec3(1.),.45),r)*a,a);return;}
  if(kind<.5){a=.6*exp(-y*y/(h*h*.38));}
  else if(kind<1.5){a=1.-smoothstep(h-aa,h+aa*.2,y);for(int i=0;i<6;i++)if(float(i)<jn&&u.x>j[i].x&&u.x<j[i].y)k=c2;
   /* at night the line is light itself: soft in the middle, burning at the edge, with arrows that run ahead */
