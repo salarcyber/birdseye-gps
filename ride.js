@@ -75,6 +75,7 @@ precision highp float;in vec2 u;out vec4 o;uniform vec3 c,c2;uniform vec4 z;unif
 /* half the width of the white turn at this point: a line, then an arrow head */
 float wide(float s){float t=z.y-head.y;return s<t?h:head.x*max(0.,(z.y-s)/head.y)+head.z;}
 void main(){if(u.x<from||u.x>to)discard;float y=abs(u.y),aa=max(fwidth(u.y),.001),a;vec3 k=c;
+ if(kind>3.5){/* the lane to be in shines, the rest of the road beside it goes dark */float e=smoothstep(1.55,2.05,y),sh=(.5+.5*sin(u.x*.16-fx.y*5.))*.10+.24;float n=smoothstep(from,from+7.,u.x)*(1.-smoothstep(to-14.,to,u.x));a=mix(sh*(.55+.45*pow(y/1.6,3.)),.62*(1.-smoothstep(9.,14.,y)),e)*n*h;o=vec4(mix(c,vec3(.0,.005,.02),e)*a,a);return;}
  if(kind<.5){a=.6*exp(-y*y/(h*h*.38));}
  else if(kind<1.5){a=1.-smoothstep(h-aa,h+aa*.2,y);for(int i=0;i<6;i++)if(float(i)<jn&&u.x>j[i].x&&u.x<j[i].y)k=c2;
   /* at night the line is light itself: soft in the middle, burning at the edge, with arrows that run ahead */
@@ -95,6 +96,7 @@ const layer={id:'ride',type:'custom',renderingMode:'2d',
   const J=[];for(const q of route.jams||[]){if(q[1]>showP&&q[0]<d0+FAR&&J.length<12)J.push(q[0]-d0,q[1]-d0)}const jn=J.length/2;while(J.length<12)J.push(0);
   gl.uniform1f(P.from,showP-d0);gl.uniform1f(P.to,to);gl.uniform2fv(P.j,J);gl.uniform4f(P.z,0,0,0,0);gl.uniform3f(P.head,0,1,0);gl.uniform2f(P.fx,lit?1:0,performance.now()/1000%600);const hot=(c,a)=>lit?c.map(v=>v+(1-v)*a):c;
   const go=(kind,hw,c,jam=0)=>{gl.uniform1f(P.kind,kind);gl.uniform1f(P.h,hw);gl.uniform3fv(P.c,c);gl.uniform1f(P.jn,jam);gl.drawArrays(gl.TRIANGLE_STRIP,0,n)},w=v=>gl.uniform1f(P.w,v);
+  {const q=window.MOVES?.light();if(q&&st&&q.to>showP+6){gl.uniform2f(P.fx,0,performance.now()/1000%600);gl.uniform1f(P.to,q.to-d0);w(14);go(4,q.k,lit?hot(paint('rline','line-color'),.35):paint('rline','line-color'));gl.uniform1f(P.to,to);gl.uniform2f(P.fx,lit?1:0,performance.now()/1000%600)}}
   if(S.glow){const g=Math.max(h*3,st?0:px(38,64));w(g);go(0,g*.8,lit?paint('rglow','line-color').map((v,i)=>v*[.62,.5,.4][i]):paint('rglow','line-color'))}
   w(h+e+mp*2);gl.uniform2f(P.fx,0,1);go(1,h+e,lit?hot(paint('rline','line-color'),.18):paint('rcase','line-color'));gl.uniform2f(P.fx,lit?1:0,performance.now()/1000%600);gl.uniform3f(P.c2,.89,.09,.165);go(1,h,paint('rline','line-color'),jn);
   if(turn&&!S.nv&&turn.r===route&&turn.z>showP){const H=h*2.35,L=h*3.1;w(H+e*2+mp*2);gl.uniform4f(P.z,turn.a-d0,turn.z-d0,0,0);gl.uniform3f(P.head,H,L,e);go(2,h+e,lit?hot(paint('rline','line-color'),.3):paint('tcase','line-color'));gl.uniform3f(P.head,H,L,0);go(2,h,lit?[1,.80,.46]:paint('tline','line-color'))}
