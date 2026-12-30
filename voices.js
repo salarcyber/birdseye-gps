@@ -139,7 +139,7 @@ function pump(){timer=0;let l=left();if(cur&&!l)cur=null;Q=Q.filter(still);Q.sor
 function ready(){if(!on()){if(V?.id!==S.char&&!loading&&clockMs()>retry){retry=clockMs()+5000;loadVoice(S.char).catch(()=>warn('isn’t loaded yet. Check your signal'))}return false}
  if(AC?.state==='running')return true;audio();if(clockMs()-Q[0].at>1500)warn('is paused. Tap the screen');return false}
 function warn(t){if(clockMs()-told5<60000)return;told5=clockMs();const n=CAST.find(c=>c.id===S.char)?.name;if(n)toast(n+' '+t)}
-function play(x){if(x.k==='show')hush();const n=clockMs(),len=x.fa?x.ids.length*1100:(x.t||'').length*75;cur={k:x.k,x,at:n,est:n+len+500,max:n+len*2+6000,how:x.fa?'fa':x.ids||S.char?'char':'phone'};if(x.k!=='show')said4.push({...x,at:n,r:route});if(!timer)timer=setTimeout(pump,60);
+function play(x){if(x.k==='show')hush();const n=clockMs(),len=x.fa?x.ids.length*1100:(x.t||'').length*75;cur={k:x.k,x,at:n,est:n+len+500,max:n+len*2+6000,how:x.fa?'fa':x.ids||S.char?'char':'phone'};if(x.k!=='show'){said4.push({...x,at:n,r:route});window.DREC?.voice(x)}if(!timer)timer=setTimeout(pump,60);
  if(cur.how==='fa'){farsi(x.ids,x.name);if(cur)cur.fe=faEnd;return}if(cur.how==='phone')return phone(x.t);
  let ids=x.ids;if(!ids){/* "new route" with a joke, unless a turn comes right after it */const again=n-lastMiss<60000||x.k==='route'&&Q.some(q=>q.k==='turn'&&q.d<Math.max(120,spd*12));let p=null;
   try{p=VoiceTalk.plan(x.t,[...(route?.steps||[]),...(x.n?[x.n]:[])],faStep,ready1,{again,tag:!Q.length&&Math.random()<.3})}catch(e){console.warn(e)}
