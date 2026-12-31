@@ -71,12 +71,13 @@ let P=null,B=null,n=0,O=null,k=1,d0=0,key='',bad=false,turn=null,seen=0;
 const col=(()=>{const M=new Map,x=document.createElement('canvas').getContext('2d',{willReadFrequently:true});return s=>{let v=M.get(s);if(!v){x.clearRect(0,0,1,1);x.fillStyle='#000';x.fillStyle=s;x.fillRect(0,0,1,1);v=[...x.getImageData(0,0,1,1).data].slice(0,3).map(z=>z/255);M.set(s,v)}return v}})();
 const paint=(l,p)=>{const v=map.getPaintProperty(l,p);return col(typeof v==='string'?v:'#ffffff')};
 const VS=`#version 300 es
-precision highp float;layout(location=0) in vec4 a;layout(location=1) in vec2 b;uniform mat4 m;uniform float w;out vec2 u;void main(){u=vec2(a.w,b.y*w);gl_Position=m*vec4(a.xy+vec2(a.z,b.x)*b.y*w,0.,1.);}`;
+precision highp float;layout(location=0) in vec4 a;layout(location=1) in vec3 b;layout(location=2) in vec3 c;uniform mat4 m;uniform float w;uniform vec2 el;out vec2 u;out float hi;out vec2 rd;void main(){u=vec2(a.w,b.y*w);hi=c.z;rd=c.xy;vec2 p=a.xy+vec2(a.z,b.x)*b.y*w;gl_Position=m*vec4(p,b.z-el.x+el.y*.14,1.);/* counts as a little higher than it is, so that no edge of the road cuts into it */if(el.y>.5){vec4 q=m*vec4(p,b.z-el.x+1.,1.);gl_Position.z=q.z/q.w*gl_Position.w;}}`;
 const FS=`#version 300 es
-precision highp float;in vec2 u;out vec4 o;uniform vec3 c,c2;uniform vec4 z;uniform float from,to,h,kind,jn;uniform vec2 j[6];uniform vec3 head;uniform vec2 fx;
+precision highp float;in vec2 u;in float hi;in vec2 rd;uniform vec2 el;out vec4 o;uniform vec3 c,c2;uniform vec4 z;uniform float from,to,h,kind,jn;uniform vec2 j[6];uniform vec3 head;uniform vec2 fx;
 /* half the width of the white turn at this point: a line, then an arrow head */
 float wide(float s){float t=z.y-head.y;return s<t?h:head.x*max(0.,(z.y-s)/head.y)+head.z;}
-void main(){if(u.x<from||u.x>to)discard;float y=abs(u.y),aa=max(fwidth(u.y),.001),a;vec3 k=c;
+/* el.y 1: only what lies on a raised road, and there the dark beside the lane ends with the road */
+void main(){if(u.x<from||u.x>to||el.y>.5&&hi<.5)discard;if(kind>3.5&&el.y>.5&&(u.y<-rd.x||u.y>rd.y))discard;float y=abs(u.y),aa=max(fwidth(u.y),.001),a;vec3 k=c;
  if(kind>3.5){/* the lane to be in shines, the rest of the road beside it goes dark */float e=smoothstep(1.55,2.05,y),sh=(.5+.5*sin(u.x*.16-fx.y*5.))*.12+.34;float n=smoothstep(from,from+7.,u.x)*(1.-smoothstep(to-14.,to,u.x));a=mix(sh*(.55+.45*pow(y/1.6,3.)),.70*(1.-smoothstep(9.,14.,y)),e);float r=exp(-pow((y-1.66)/.11,2.))*.9;a=max(a,r)*n*h;o=vec4(mix(mix(c,vec3(.0,.005,.02),e),mix(c,vec3(1.),.45),r)*a,a);return;}
  if(kind<.5){a=.6*exp(-y*y/(h*h*.38));}
  else if(kind<1.5){a=1.-smoothstep(h-aa,h+aa*.2,y);for(int i=0;i<6;i++)if(float(i)<jn&&u.x>j[i].x&&u.x<j[i].y)k=c2;
@@ -84,15 +85,19 @@ void main(){if(u.x<from||u.x>to)discard;float y=abs(u.y),aa=max(fwidth(u.y),.001
   if(fx.x>.5&&jn>=0.){float e=y/h;k=k*mix(.60,.74,e)*vec3(1.,.80,.55)+vec3(1.,.66,.28)*pow(min(e,1.),9.)*.6;float s=mod(u.x+y*1.05-fx.y*9.,16.),b=0.;for(int i=0;i<3;i++){float q=s-3.-float(i)*3.1;b=max(b,smoothstep(0.,.25,q)*smoothstep(1.45,1.2,q));}float far=max(fwidth(u.x),.001);k=mix(k,vec3(1.,.95,.84),b*smoothstep(.80,.72,e)*smoothstep(120.,60.,u.x)*.95);}}
  else{if(u.x<z.x-4.||u.x>z.y+head.z*2.5)discard;a=(1.-smoothstep(wide(u.x)-aa,wide(u.x)+aa*.2,y))*smoothstep(z.x-4.,z.x,u.x);}
  if(fx.x>.5||fx.y>.5)a*=smoothstep(from+.4,from+5.,u.x);if(a<.004)discard;o=vec4(k*a,a);}`;
-function build(gl){const s0=Math.max(0,showP-12);d0=s0;const end=Math.min(route.len,s0+FAR),v=[];O=MC.fromLngLat(at(s0).q);k=O.meterInMercatorCoordinateUnits();let d=s0;for(;;){const q=glide(d),c=MC.fromLngLat(q.q),h=q.h*R0,x=(c.x-O.x)/k,y=(c.y-O.y)/k,nx=Math.cos(h),ny=Math.sin(h);v.push(x,y,nx,d-s0,ny,-1,x,y,nx,d-s0,ny,1);if(d>=end)break;const g=d-s0;d=Math.min(end,d+(g<140?1.5:g<420?3:8))}
- n=v.length/6;B||=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,B);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW)}
+const high=p=>window.REAL?.up?.(p)||0;
+function build(gl){const s0=Math.max(0,showP-12);d0=s0;const end=Math.min(route.len,s0+FAR),v=[];O=MC.fromLngLat(at(s0).q);k=O.meterInMercatorCoordinateUnits();let d=s0;for(;;){const q=glide(d),c=MC.fromLngLat(q.q),h=q.h*R0,x=(c.x-O.x)/k,y=(c.y-O.y)/k,nx=Math.cos(h),ny=Math.sin(h),z=high(d),f=z>0||high(Math.max(0,d-9))>0||high(d+9)>0?1:0,e=z>.02?V?.r===route&&V.lane[Math.round(d/STEP)-V.k0]!=null?Math.round(d/STEP)-V.k0:-1:-1,l=e<0?2.2:(V.lane[e]+.5)*3.5+.2,R=e<0?2.2:(V.N[e]-V.lane[e]-.5)*3.5+.2;v.push(x,y,nx,d-s0,ny,-1,z,l,R,f,x,y,nx,d-s0,ny,1,z,l,R,f);if(d>=end)break;const g=d-s0;d=Math.min(end,d+(g<140?1.5:g<420?3:8))}
+ n=v.length/10;B||=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,B);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW)}
 const layer={id:'ride',type:'custom',renderingMode:'2d',
- onAdd(m,gl){B=null;key='';if(!(gl instanceof WebGL2RenderingContext)){bad=true;return}const sh=(t,s)=>{const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);return h},p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){console.warn('Own route line off: '+gl.getProgramInfoLog(p)+gl.getShaderInfoLog(gl.getAttachedShaders(p)[1]));bad=true;return}P={p};for(const u of['m','w','c','c2','z','from','to','h','kind','jn','j','head','fx'])P[u]=gl.getUniformLocation(p,u)},
+ onAdd(m,gl){B=null;key='';if(!(gl instanceof WebGL2RenderingContext)){bad=true;return}const sh=(t,s)=>{const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);return h},p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){console.warn('Own route line off: '+gl.getProgramInfoLog(p)+gl.getShaderInfoLog(gl.getAttachedShaders(p)[1]));bad=true;return}P={p};for(const u of['m','w','c','c2','z','from','to','h','kind','jn','j','head','fx','el'])P[u]=gl.getUniformLocation(p,u)},
  onRemove(){P=null;B=null},
- render(gl,x){if(!live()||!P)return;ease();const K=route.len+'|'+Math.floor(showP/40)+'|'+V0+'|'+(V?V.k0:0)+'|'+amt+'|'+(OLD?performance.now():0)+'|'+S.look;if(K!==key||showP<d0){build(gl);key=route.len+'|'+Math.floor(showP/40)+'|'+V0+'|'+(V?V.k0:0)+'|'+amt+'|'+(OLD?performance.now():0)+'|'+S.look}
-  const M=x.defaultProjectionData.mainMatrix,m=new Float32Array(16);for(let i=0;i<4;i++){m[i]=M[i]*k;m[4+i]=M[4+i]*k;m[8+i]=M[8+i];m[12+i]=M[i]*O.x+M[4+i]*O.y+M[12+i]}
-  gl.bindVertexArray?.(null);gl.useProgram(P.p);gl.uniformMatrix4fv(P.m,false,m);gl.bindBuffer(gl.ARRAY_BUFFER,B);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,24,16);
-  gl.disable(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST);gl.disable(gl.STENCIL_TEST);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ render(gl,x){if(!live()||!P)return;ease();const K=()=>route.len+'|'+Math.floor(showP/40)+'|'+V0+'|'+(V?V.k0:0)+'|'+amt+'|'+(OLD?performance.now():0)+'|'+S.look+'|'+(window.REAL?.on?REAL.heights?.p:'');if(K()!==key||showP<d0){build(gl);key=K();lift=false;for(let d=d0,e=Math.min(route.len,d0+FAR);d<e&&!lift;d+=12)lift=high(d)>.03}draw(gl,x,0);last=x}};
+/* the same line once more, on the raised roads: they are drawn later than the ground and would cover it */
+let lift=false,last=null;const above=gl=>{if(!lift||!last||!P||!live())return;gl.activeTexture(gl.TEXTURE0);draw(gl,last,1)};
+function draw(gl,x,on){{
+  const M=x.defaultProjectionData.mainMatrix,m=new Float32Array(16);for(let i=0;i<4;i++){m[i]=M[i]*k;m[4+i]=M[4+i]*k;m[8+i]=M[8+i]*k;m[12+i]=M[i]*O.x+M[4+i]*O.y+M[12+i]}
+  gl.bindVertexArray?.(null);gl.useProgram(P.p);gl.uniformMatrix4fv(P.m,false,m);gl.bindBuffer(gl.ARRAY_BUFFER,B);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,40,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,40,16);gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,3,gl.FLOAT,false,40,28);gl.uniform2f(P.el,window.REAL?.el||0,on);
+  gl.disable(gl.CULL_FACE);if(on){gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL)}else gl.disable(gl.DEPTH_TEST);gl.disable(gl.STENCIL_TEST);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   /* as wide as the map library draws it further out. On the street it stays narrower than a lane, so the painted lanes can be seen */
   const lit=!!window.GLOW?.on;const zm=map.getZoom(),mp=78271.5*Math.cos(show[1]*R0)/2**zm,px=(a,b)=>(a+(b-a)*Math.max(0,Math.min(1,(zm-15)/4)))*mp/2,st=window.STREET?.on,h=st?(lit?1.2:1.08):px(10,20),e=st?(lit?.12:.26):Math.max(px(14,26)-px(10,20),mp*1.5),to=Math.min(route.len-d0,FAR);
   const J=[];for(const q of route.jams||[]){if(q[1]>showP&&q[0]<d0+FAR&&J.length<12)J.push(q[0]-d0,q[1]-d0)}const jn=J.length/2;while(J.length<12)J.push(0);
@@ -102,9 +107,9 @@ const layer={id:'ride',type:'custom',renderingMode:'2d',
   if(S.glow){const g=Math.max(h*3,st?0:px(38,64));w(g);go(0,g*.8,lit?paint('rglow','line-color').map((v,i)=>v*[.62,.5,.4][i]):paint('rglow','line-color'))}
   w(h+e+mp*2);gl.uniform2f(P.fx,0,1);go(1,h+e,lit?hot(paint('rline','line-color'),.18):paint('rcase','line-color'));gl.uniform2f(P.fx,lit?1:0,performance.now()/1000%600);gl.uniform3f(P.c2,.89,.09,.165);go(1,h,paint('rline','line-color'),jn);
   if(turn&&!S.nv&&turn.r===route&&turn.z>showP){const H=h*2.35,L=h*3.1;w(H+e*2+mp*2);gl.uniform4f(P.z,turn.a-d0,turn.z-d0,0,0);gl.uniform3f(P.head,H,L,e);go(2,h+e,lit?hot(paint('rline','line-color'),.3):paint('tcase','line-color'));gl.uniform3f(P.head,H,L,0);go(2,h,lit?[1,.80,.46]:paint('tline','line-color'))}
-  gl.disableVertexAttribArray(1);seen=performance.now()}};
+  gl.disableVertexAttribArray(1);gl.disableVertexAttribArray(2);seen=performance.now()}};
 function live(){return!bad&&driving&&!!route&&route.len>30&&map.getZoom()>14.2&&!!map.getLayer('ride')}
 /* the library's own line starts where this one ends */
 let was=false;function check(){ease();if(!ready||bad)return;if(!map.getLayer('ride')&&map.getLayer('thead'))map.addLayer(layer,'b3d');const l=live();if(l)renew();if(l!==was){was=l;turnK='';drawRoute()}}
 setInterval(()=>{check()},500);
-return{roads,debug:()=>V&&{done:amt>=1&&!OLD,L:V.L.map(e=>[e.a,e.z,e.lane,e.r?.n])},place,laneAt,here,live,ease,NEAR,get turn(){return turn},set turn(v){turn=v},get info(){return{live:live(),seen,amt,n,bad}}}})();
+return{above,roads,debug:()=>V&&{done:amt>=1&&!OLD,L:V.L.map(e=>[e.a,e.z,e.lane,e.r?.n])},place,laneAt,here,live,ease,NEAR,get turn(){return turn},set turn(v){turn=v},get info(){return{live:live(),seen,amt,n,bad}}}})();
