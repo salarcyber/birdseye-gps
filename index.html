@@ -1039,7 +1039,8 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="cars.js?v=3"></script>
 <script src="places.js?v=1"></script>
 <script src="stops.js?v=2"></script>
-<script src="hey.js?v=1"></script>
+<script src="hey.js?v=2"></script>
+<script src="rec.js?v=1"></script>
 <script>/* a phone can keep an old copy of this page for 10 minutes after an update: if a newer one is out, open it before the driver starts */
 fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const L=s=>[...s.matchAll(/<script src="([a-z]+\.js\?v=\d+)"/g)].map(m=>m[1]).join(),n=L(t);
  if(n&&n!==L(document.documentElement.outerHTML)&&$('start')?.offsetHeight&&!pos&&sessionStorage.upd!==n){sessionStorage.upd=n;location.reload()}}).catch(()=>{})</script>
