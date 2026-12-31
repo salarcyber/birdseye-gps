@@ -47,7 +47,7 @@ function plan(t,steps,kind,has,o={}){const used=[],lost=[];t=' '+t.replace(/[’
    /* a direction that isn't on the route list any more: at least which way */
    if((e=c.match(/^(turn|bear|keep|take|exit|continue|go|head|drive|merge)\b(?:.*?\b(left|right)\b)?(?:.*?\b(?:onto|on|toward) (?!the )(.+))?/))){const k='@'+(e[1]==='merge'?'merge':e[2]?({bear:'s',keep:'k',take:'e',exit:'e'}[e[1]]||'')+e[2]:'straight'),p=e[3]?name(e[3],has):null;if(has(k)&&(e[2]||!/^(take|exit|turn)$/.test(e[1]))){turn++;ids.push(p&&has(k+'>')?k+'>':k,...(p||[]));if(!p)lost.push(c);continue}}
    lost.push(c);continue}
-  if(/lane|destination/.test(c))plain=false;ids.push(c)}
+  if(/lane|destination|moving/.test(c))plain=false;ids.push(c)}
  /* a distance or an opening word on its own says nothing */
  if(!ids.some(k=>!DIST.test(k)&&k!=='then'))return null;
  /* which side it is on comes before the arrival line, which may run long */

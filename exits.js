@@ -78,7 +78,7 @@ function speak(v,s,d,spd,go,said,o){const pre=(t,...f)=>go(t,...f),{A,sayD,faD,l
 
 /* a few recorded lines of its own, added to the character and to the Farsi voice once those are loaded */
 let had=null,faHad=false,busy=false;const b64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer;
-async function clips(){if(busy)return;busy=true;try{const v=window.VOICE?.v;if(v&&v!==had){had=v;const j=await(await fetch(`voices/${v.id}/exits.json?v=1`)).json();for(const k in j)v.got.set(k,b64(j[k]))}
+async function clips(){if(busy)return;busy=true;try{const v=window.VOICE?.v;if(v&&v!==had){had=v;const j=await(await fetch(`voices/${v.id}/exits.json?v=2`)).json();for(const k in j)v.got.set(k,b64(j[k]))}
  if(!faHad&&FB&&FB!=='wait'&&AC){faHad=true;const j=await(await fetch('fa-exits.json?v=1')).json(),L=[];for(const k in j)L.push([k,j[k][0],await new Promise((o,n)=>AC.decodeAudioData(b64(j[k][1]),o,n))]);
   const old=FB,R=old.sampleRate,gap=Math.round(R*.3),B=AC.createBuffer(old.numberOfChannels,old.length+L.reduce((n,x)=>n+x[2].length+gap,gap),R);for(let c=0;c<old.numberOfChannels;c++)B.getChannelData(c).set(old.getChannelData(c));
   let p=old.length+gap;for(const[k,t,b]of L){for(let c=0;c<B.numberOfChannels;c++)B.getChannelData(c).set(b.getChannelData(0),p);PH[k]=t;PX[k]=[p/R,b.duration];p+=b.length+gap}FB=B}}catch(e){console.warn('exit clips',e)}finally{busy=false}}
