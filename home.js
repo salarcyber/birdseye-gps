@@ -1,0 +1,58 @@
+"use strict";
+/* The screen before a drive, and the first page of Settings.
+   Home: three buttons with words at the top, search and the Home and Work buttons at the bottom where the thumb is. While someone types,
+   the search moves to the top, out of the keyboard's way. Settings: five big choices first, everything else one tap further. */
+(()=>{const B=document.body,fa=()=>S.lang==='fa';
+Object.assign(FA,{'Map':'نقشه','Sound':'صدا','Muted':'بی‌صدا','Voice':'صدا','Word size':'اندازهٔ نوشته','Map and car':'نقشه و ماشین','Police and warnings':'پلیس و هشدارها','Home and tolls':'خانه و عوارض','Every setting':'همهٔ تنظیمات','Find a setting':'جستجوی تنظیمات','Back':'برگشت','On':'روشن','Off':'خاموش','Home not set':'خانه ثبت نشده','Home set':'خانه ثبت شده','No setting with that name':'تنظیمی با این نام نیست','Open the command center':'باز کردن مرکز فرماندهی','Cameras, police and crashes within 5 miles. Opens only while parked':'دوربین‌ها، پلیس و تصادف‌ها تا ۵ مایل. فقط هنگام توقف','Look straight down':'نگاه از بالا','The map lies flat, without a view ahead':'نقشه صاف است، بدون نمای روبه‌رو','3D buildings':'ساختمان‌های سه‌بعدی','On the simple map and the satellite photos':'روی نقشهٔ ساده و عکس ماهواره','Voice off':'صدا خاموش','Phone voice':'صدای گوشی'});
+const V=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`,I={map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',snd:'<path d="M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6"/>',off:'<path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/>',set:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',aa:'<path d="M4 19L10 5l6 14M6 14h8M17 19l2.500-6 2.500 6"/>',cop:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>',home:'<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>',back:'<path d="M15 5l-7 7 7 7"/>'};
+document.head.insertAdjacentHTML('beforeend',`<style>
+#lab{display:none}.home #lab{display:grid;position:fixed;z-index:4;top:calc(var(--t) + 12px);left:10px;right:10px;max-width:620px;margin:auto;grid-template-columns:repeat(3,1fr);gap:8px}
+#lab button{background:#0c0b0ef0;color:#fff;border:1.5px solid rgb(var(--n));border-radius:18px;height:78px;display:grid;place-content:center;justify-items:center;gap:5px;font-weight:700;font-size:18px;line-height:1.1}#lab svg{width:28px;height:28px}
+.home #top{top:auto;bottom:calc(var(--b) + 16px)}.home.rolling #top{bottom:calc(var(--bar,150px) + 12px)}.home:not(.rolling) #dash,.home:not(.going) #gauges{display:none}
+.home #find{height:74px;border-radius:24px;order:9;padding-inline:20px 8px}.home #q{font-size:25px;font-weight:700}.home #gear,.home #side>:not(#recenter){display:none!important}.home #side{bottom:calc(var(--homeh,190px) + 34px)}.home.rolling #side{bottom:calc(var(--homeh,190px) + var(--bar,150px) + 30px)}
+.home #mic{width:58px;height:58px;border-radius:18px;background:rgb(var(--n));color:var(--on)}.home #mic svg{width:32px;height:32px;stroke:currentColor}
+.home #quick button{min-height:80px;font-size:22px}.home :is(#alert,#extra){order:-1}
+.home .maplibregl-ctrl-bottom-right{bottom:calc(var(--homeh,190px) + 22px)}.home.rolling .maplibregl-ctrl-bottom-right{bottom:calc(var(--homeh,190px) + var(--bar,150px) + 18px)}
+.home #toast{bottom:calc(var(--homeh,190px) + 40px)}
+@media(orientation:landscape) and (max-height:520px){.home #lab{left:auto;width:44vw}#lab button{height:58px;font-size:15px}.home #find{height:58px}.home #quick button{min-height:56px;font-size:18px}.home #mic{width:48px;height:48px}}
+/* ---------- Settings ---------- */
+#five{display:none;gap:12px;margin-top:16px}#sheet[data-v=five] #five{display:grid}#sheet[data-v=five]>div>:not(header):not(#five),#sheet:not([data-v=all]):not([data-v=five])>div>:not(header):not(.show),#sheet[data-v=all]>div>.hit0{display:none!important}
+#five button{display:grid;grid-template-columns:56px minmax(0,1fr) 16px;gap:14px;align-items:center;text-align:start;min-height:88px;border-radius:20px;background:var(--road2);padding:8px 16px;color:inherit}#five b{font-weight:900;font-size:24px;line-height:1.15;display:block}#five small{font-size:17px;color:var(--dim)}#five i{width:56px;height:56px;border-radius:16px;background:rgb(var(--n));color:var(--on);display:grid;place-items:center}#five svg{width:34px;height:34px}#five u{text-decoration:none;font-size:28px;color:var(--dim)}.fa #five u{transform:scaleX(-1)}
+#five .all{grid-template-columns:1fr;text-align:center;min-height:62px;background:none;border:2px solid var(--line);font-weight:700;font-size:20px}
+#sheet header{gap:10px}#sheet header h2{flex:1}#sheet:not([data-v=five]) header h2{font-size:26px;line-height:1.1}#sback svg{width:28px;height:28px}.fa #sback svg{transform:scaleX(-1)}#sheet[data-v=five] #sback{display:none}
+#sfind{display:none;width:100%;height:56px;margin-top:12px;border-radius:14px;background:var(--road2);border:1px solid var(--line);color:inherit;padding:0 16px;font-size:20px;user-select:text;-webkit-user-select:text}#sheet[data-v=all] #sfind{display:block}#snone{margin:18px 0;font-size:19px}
+</style>`);
+/* ---------- home ---------- */
+B.insertAdjacentHTML('beforeend',`<div id="lab"><button type="button" id="l_map">${V(I.map)}<span>Map</span></button><button type="button" id="l_snd"></button><button type="button" id="l_set">${V(I.set)}<span>Settings</span></button></div>`);
+$('l_map').onclick=()=>$('swap').click();$('l_set').onclick=()=>$('gear').onclick();$('l_snd').onclick=()=>{$('snd').click();sound()};
+let was='';function sound(){const k=S.mute+S.lang;if(k===was)return;was=k;$('l_snd').innerHTML=V(S.mute?I.off:I.snd)+'<span></span>';const t=S.mute?'Muted':'Sound';$('l_snd').lastElementChild.textContent=fa()?tr(t):t}sound();
+/* searching: the box is being typed in, or its answers are up */
+const seek=()=>document.activeElement===$('q')||!$('list').hidden||!$('askbar').hidden;
+function look(){const h=$('intro').hidden&&!driving&&!dest&&!B.classList.contains('arrived')&&!B.classList.contains('replaying')&&!window.TRIP?.waiting()&&!seek();B.classList.toggle('home',h);
+ /* driving around without a destination: speed, limit and Cop here come back */
+ const m=!!window.TAP?.moving,/* something waiting in the bar, such as "Watch my drive" */r=m||[...$('dash').children].some(e=>!e.hidden&&!/^(gauges|trip|still)$/.test(e.id)&&(e.id||e.offsetHeight));for(const[k,v]of[['rolling',r],['going',m]])if(B.classList.contains(k)!==v)B.classList.toggle(k,v);sound()}
+{const base=chrome;chrome=()=>{base();look()}}for(const n of['focus','blur'])$('q').addEventListener(n,()=>{look();if(n==='blur')setTimeout(look,250)});
+new MutationObserver(look).observe($('list'),{attributes:true,attributeFilter:['hidden']});new MutationObserver(look).observe($('askbar'),{attributes:true,attributeFilter:['hidden']});new MutationObserver(look).observe($('intro'),{attributes:true,attributeFilter:['hidden']});setInterval(look,1000);
+new ResizeObserver(()=>B.classList.contains('home')&&document.documentElement.style.setProperty('--homeh',$('top').offsetHeight+'px')).observe($('top'));
+/* ---------- Settings ---------- */
+const box=$('sheet').firstElementChild,H=box.querySelector('h2');
+{const l=(k,a,b,get,set,ref)=>{const e=document.createElement('label');e.className='sw';e.innerHTML=`<span>${a}<small>${b}</small></span><input type="checkbox" id="s_${k}">`;$(ref).closest('label').after(e);const i=$('s_'+k);i.checked=get();i.onchange=()=>{if(i.checked!==get())set()};syncs.push(()=>i.checked=get())};var syncs=[];
+ l('b3d','3D buildings','On the simple map and the satellite photos',()=>!!S.b3d,()=>{S.b3d=!S.b3d;save('set',S);applyMap()},'s_dyn');l('flat','Look straight down','The map lies flat, without a view ahead',()=>!!S.flat,()=>$('tilt').onclick(),'s_dyn');
+ const c=document.createElement('div');c.id='ctrow';c.innerHTML='<button type="button" class="btn" style="width:100%;margin-top:14px">Open the command center</button><small style="margin-top:6px">Cameras, police and crashes within 5 miles. Opens only while parked</small>';$('log').after(c);c.firstElementChild.onclick=()=>{CENTER.open();if(CENTER.on)$('sheet').hidden=true}}
+/* which rows belong to which big choice. An id inside a row stands for the whole row */
+const G={voice:['cast','s_voice','snd1','s_shops','s_lights','s_fav','s_loud','s_hey'],size:['sizes','s_easy','s_focus','s_bar','s_metric'],map:['looks','viewsT','views','cars','s_dyn','s_quiet','s_glow3','s_calm','s_flat','s_b3d'],police:['s_beep','s_shareCops','s_over','s_fast','s_bends','s_lock','s_rest','s_road511','log','ctrow'],home:['mine','s_tolls','lang1']};
+const N={voice:'Voice',size:'Word size',map:'Map and car',police:'Police and warnings',home:'Home and tolls',all:'Every setting',five:'Settings'};
+const top1=id=>{let e=$(id);while(e&&e.parentElement!==box)e=e.parentElement;return e},t1=t=>fa()?tr(t):t;
+box.querySelector('header').insertAdjacentHTML('afterbegin',`<button type="button" class="ic" id="sback" aria-label="Back">${V(I.back)}</button>`);
+box.querySelector('header').insertAdjacentHTML('afterend',`<input id="sfind" type="search" autocomplete="off" aria-label="Find a setting"><div id="five">${[['voice',I.snd],['size',I.aa],['map',I.map],['police',I.cop],['home',I.home]].map(([k,i])=>`<button type="button" data-k="${k}"><i>${V(i)}</i><span><b>${N[k]}</b><small></small></span><u>›</u></button>`).join('')}<button type="button" class="all" data-k="all">Every setting</button></div><p id="snone" class="show" hidden>No setting with that name</p>`);
+const cap=k=>{const c=$('cast')?.querySelector('.on span')?.textContent||'';return k==='voice'?S.voice?fa()?'':c:'Voice off':k==='size'?['Normal','Big','Biggest'][S.size]:k==='map'?t1({world:'3D world',sat:'Satellite',map:'Map'}[S.look])+(fa()?'، ':', ')+t1(carNow()==='photo'?'My photo':CARS[carNow()][0]).toLowerCase():k==='police'?S.beep?'On':'Off':t1(PLACES.all.home?'Home set':'Home not set')+(fa()?'، ':', ')+t1(S.tolls?'No tolls':'Tolls OK').toLowerCase()};
+function view(k){const v=$('sheet');v.dataset.v=k;v.scrollTop=0;H.textContent=t1(N[k]);for(const e of box.children)e.classList.remove('show','hit0');syncs.forEach(f=>f());$('sfind').value='';$('snone').hidden=true;
+ if(k==='five')$('five').querySelectorAll('[data-k] small').forEach(s=>s.textContent=t1(cap(s.closest('button').dataset.k)));
+ else if(k!=='all'){for(const id of G[k]){const e=top1(id);if(!e)continue;e.classList.add('show');/* a list with its own heading keeps it */const h=e.previousElementSibling;if(h?.tagName==='H3')h.classList.add('show')}}}
+$('five').onclick=e=>{const b=e.target.closest('button');if(b)view(b.dataset.k)};$('sback').onclick=()=>view('five');
+/* the search in the full list: a heading stays when one of its rows does */
+$('sfind').oninput=()=>{const q=$('sfind').value.trim().toLowerCase();let h=null,any=false;for(const e of[...box.children].slice(3)){if(e.id==='snone'||e.id==='pfile')continue;if(e.tagName==='H3'){h=e;const y=!q||e.textContent.toLowerCase().includes(q);e.classList.toggle('hit0',!y);e.dataset.y=y?1:'';any||=y;continue}const y=!q||h?.dataset.y||e.textContent.toLowerCase().includes(q);e.classList.toggle('hit0',!y);if(y){any=true;h?.classList.remove('hit0')}}$('snone').hidden=any||!q};
+{const base=$('gear').onclick;$('gear').onclick=e=>{const r=base.call($('gear'),e);if(!$('sheet').hidden)view('five');return r}}view('five');
+const words=()=>{$('sfind').placeholder=fa()?FA['Find a setting']:'Find a setting';was='';sound()};words();if(fa()){trAll($('lab'));trAll(box)}
+{const base=setLang;setLang=async l=>{const r=base(l);trAll($('lab'));words();view($('sheet').dataset.v||'five');return r}}
+look()})();

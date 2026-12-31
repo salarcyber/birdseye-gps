@@ -1,6 +1,6 @@
 "use strict";
 /* Command center: one screen for when the car is parked. Live camera with car boxes, a radar of everything within 5 miles, and a list.
-   It only puts together what the other files already know: cams.js, crashes.js, cops.js, weather.js. Opened by tapping the round radar. */
+   It only puts together what the other files already know: cams.js, crashes.js, cops.js, weather.js. Opened from Settings, "Police and warnings". */
 window.CENTER=(()=>{
 const T={'Command center':'مرکز فرماندهی','Police':'پلیس','Crashes':'تصادف','Cameras':'دوربین','Traffic':'ترافیک','Weather':'هوا','Clear':'آرام','none near':'نزدیک نیست','No trouble within 15 miles':'تا ۱۵ مایلی خبری نیست','Closed while you drive':'هنگام رانندگی بسته شد','Command center opens when you stop':'مرکز فرماندهی وقتی بایستید باز می‌شود','No alerts':'هشداری نیست','on your route':'در مسیر شما','moving':'روان','Radar, 5 miles':'رادار، ۵ مایل','Loading cameras':'در حال پیدا کردن دوربین‌ها','No live camera here':'اینجا دوربین زنده نیست','Police seen just now':'پلیس همین حالا دیده شد','Your cop mark':'علامت شما','Not loading':'باز نمی‌شود'};
 Object.assign(FA,Object.fromEntries(Object.entries(T).filter(([k])=>!(k in FA))));
@@ -68,6 +68,5 @@ setInterval(()=>{if(!on)return;if(parked())moved=0;else if(++moved>2){close();re
  /* the full camera view lies on top: its video is the only one that runs */
  if(CCTV.open){if(stopV){stopB?.();stopV();stopB=stopV=null}return}if(cam&&!stopV&&!document.hidden){const x=cam;cam=null;show(x)}paint()},1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&stopV){stopB?.();stopV();stopB=stopV=null}});
-const sb=$('scopeBox');sb.setAttribute('role','button');sb.tabIndex=0;sb.setAttribute('aria-label','Open the command center');sb.style.cursor='pointer';sb.onclick=open;sb.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}};
 if(fa())trAll($('ctr'));
 return{open,close,get on(){return on}}})();

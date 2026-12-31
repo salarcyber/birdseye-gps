@@ -80,7 +80,7 @@ svg{display:block}
 
 #dash{position:fixed;z-index:6;left:0;right:0;bottom:0;background:var(--road);padding:10px max(12px,env(safe-area-inset-right,0px)) calc(10px + var(--b)) max(12px,env(safe-area-inset-left,0px));border-radius:20px 20px 0 0}
 #dash>div{max-width:620px;margin:auto}
-#gauges{display:grid;grid-template-columns:minmax(76px,1fr) 58px 92px 92px;gap:10px;align-items:center}
+#gauges{display:grid;grid-template-columns:minmax(76px,1fr) 58px minmax(92px,1fr);gap:10px;align-items:center}
 #mph{font-weight:900;font-size:56px;line-height:.86;letter-spacing:-.02em;font-variant-numeric:tabular-nums;padding-top:8px}
 #mph.over{color:var(--hot)}
 #road{font-size:14px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -88,9 +88,6 @@ svg{display:block}
 #limit{background:#fff;color:#111;border-radius:8px;padding:3px;text-align:center;height:72px}
 #limit div{border:2px solid #111;border-radius:6px;height:100%;display:flex;flex-direction:column;justify-content:center;font-weight:700;font-size:11px;line-height:1}
 #limit b{font-weight:900;font-size:29px;line-height:1;padding-top:4px}
-#scopeBox{position:relative;width:92px;height:92px}
-#scope{width:92px;height:92px}
-#score{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-weight:900;font-size:30px;line-height:1;padding-top:6px;text-shadow:0 0 6px #000,0 0 6px #000;font-variant-numeric:tabular-nums}
 #cop{height:92px;border-radius:18px;background:var(--ink);color:var(--road);font-weight:900;font-size:19px;line-height:1.1;display:grid;place-content:center;justify-items:center;gap:4px}
 #cop svg{width:36px;height:36px}
 #cop:active{background:var(--route);color:var(--on)}
@@ -114,7 +111,7 @@ svg{display:block}
 .nv #here{border:1.5px solid rgb(var(--n))}.nv #lanes{background:var(--road2)}.nv #lanes span.on svg{stroke:var(--on)}.nv #limit{background:none;color:var(--ink);border:2px solid rgb(var(--n))}.nv #limit div{border:0}.nv #cop{background:var(--road2);color:rgb(var(--n))}.nv .me:not(.big) .car circle{fill-opacity:.2}.nv .me:not(.big) .car path{fill:var(--on);stroke:rgb(var(--n))}
 .nv .blade{display:none}.aim{pointer-events:none}.aim svg{width:112px;height:112px;filter:drop-shadow(0 0 5px rgb(var(--n)/.8))}.aim g{transform-origin:50% 50%;animation:lock .55s cubic-bezier(.2,1.3,.4,1)}@keyframes lock{from{transform:scale(2.2) rotate(45deg);opacity:0}}
 /* one thing at a time: the next move fills the screen, and the map comes back for the turn itself or on a tap */
-.easy.drive:not(.tools) #scopeBox,.easy.drive:not(.tools) #cop,.easy.drive #turn:not(.near):not(.now) #then,.easy.drive:not(.tools) #left{display:none}.easy.drive:not(.tools) #gauges{grid-template-columns:1fr 84px}.easy.drive:not(.tools) #mph{font-size:72px}.easy.drive:not(.tools) #limit{height:88px}.easy.drive:not(.tools) #limit b{font-size:42px}.easy #alert{position:relative;z-index:1}
+.easy.drive:not(.tools) #cop,.easy.drive #turn:not(.near):not(.now) #then,.easy.drive:not(.tools) #left{display:none}.easy.drive:not(.tools) #gauges{grid-template-columns:1fr 84px}.easy.drive:not(.tools) #mph{font-size:72px}.easy.drive:not(.tools) #limit{height:88px}.easy.drive:not(.tools) #limit b{font-size:42px}.easy #alert{position:relative;z-index:1}
 .easy.drive:not(.tools) #turn:is(.far,.mid){position:fixed;inset:0 0 calc(var(--dash,150px) - 20px);border:0;border-radius:0;box-shadow:none;padding:calc(var(--t) + 76px) 16px 36px;pointer-events:auto;display:grid}.easy.drive:not(.tools) #turn:is(.far,.mid)>div{border:0;padding:0;grid-template-columns:1fr;align-content:center;justify-items:center;text-align:center;gap:2vh}.easy.drive:not(.tools) #turn:is(.far,.mid) #tbar{display:none}
 .easy.drive:not(.tools) #turn:is(.far,.mid) #arrow svg{width:min(56vw,30vh);height:min(56vw,30vh)}.easy.drive:not(.tools) #turn:is(.far,.mid) #tdist{font-size:min(23vw,12vh)}.easy.drive:not(.tools) #turn:is(.far,.mid) #tact{font-size:min(11vw,6vh)}.easy.drive:not(.tools) #turn:is(.far,.mid) #tname{font-size:min(7.500vw,4vh);-webkit-line-clamp:2;text-align:center}.easy.drive:not(.tools) #turn:is(.far,.mid) #lanes{width:min(100%,420px)}
 .easy #turn.near #tdist{font-size:56px}.easy #turn.now #tdist{font-size:44px}.easy #turn.near #tact,.easy #turn.now #tact{font-size:34px}.easy #lanes p{font-size:24px}
@@ -125,7 +122,7 @@ body.glow{--g:0 0 16px rgb(var(--n)/0.60),0 0 42px rgb(var(--n)/0.27)}
 .glow #turn{box-shadow:0 0 0 2px rgb(var(--n)),var(--g)}
 .glow #dash{border-top:2px solid rgb(var(--n));box-shadow:0 -4px 22px rgb(var(--n)/0.53),0 -10px 60px rgb(var(--n)/0.27)}
 .glow .btn.go,.glow #recenter{box-shadow:var(--g)}
-.glow #scopeBox{border-radius:50%;box-shadow:var(--g)}
+
 .glow #cop{box-shadow:0 0 0 2px rgb(var(--n)),0 0 18px rgb(var(--n)/0.53)}
 .glow #mph,.glow #card .big,.glow #trip b{text-shadow:0 0 14px rgb(var(--n)/0.80)}
 .glow #intro h1{text-shadow:0 0 10px rgb(var(--n)),0 0 34px rgb(var(--n)),0 0 80px rgb(var(--n))}
@@ -140,7 +137,7 @@ body.glow{--g:0 0 16px rgb(var(--n)/0.60),0 0 42px rgb(var(--n)/0.27)}
 #list #chips button{width:auto;min-height:44px;padding:4px 14px;border:0;border-radius:22px;background:var(--road2);font-weight:700}
 body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
 .fa,.fa button,.fa input,.fa select{font-family:Vazirmatn,Overpass,Tahoma,sans-serif}
-.fa #mph,.fa #limit,.fa #score{font-family:Overpass,Arial,sans-serif}
+.fa #mph,.fa #limit{font-family:Overpass,Arial,sans-serif}
 .fa #card,.fa #sheet>div,.fa #intro>div,.fa #alert,.fa #trip,.fa #list,.fa #toast,.fa #find,.fa #turn>div{direction:rtl}
 .fa #list button,.fa #tname,.fa #cname,.fa #caddr{text-align:right;unicode-bidi:plaintext}.fa #lanes{direction:ltr}.fa #road,.fa #gps{direction:rtl;text-align:left}
 .fa #key,.fa #mbx{direction:ltr}.fa #cop{font-size:16px}.fa #card .row{grid-template-columns:1.5fr 1.1fr 1.2fr}.fa #card .row .btn{font-size:15px;padding-inline:4px}
@@ -177,15 +174,15 @@ body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
 #crop span{display:flex;gap:10px}
 #who{height:48px;background:var(--road2);border:1px solid var(--line);border-radius:10px;padding:0 12px;width:170px;user-select:text;-webkit-user-select:text}
 .dest svg{width:44px;height:56px}
-@media(max-width:374px){#gauges{grid-template-columns:minmax(70px,1fr) 52px 78px 76px;gap:7px}#mph{font-size:46px}#scopeBox,#scope{width:78px;height:78px}#cop{height:78px;font-size:16px}}
+@media(max-width:374px){#gauges{grid-template-columns:minmax(70px,1fr) 52px minmax(76px,1fr);gap:7px}#mph{font-size:46px}#cop{height:78px;font-size:16px}}
 @media(orientation:landscape) and (max-height:520px){#top{left:10px;right:auto;width:44vw;margin:0}#side{grid-auto-flow:column;bottom:auto;top:calc(var(--t) + 10px)}#tname{-webkit-line-clamp:1}}
 /* driving: a lower bottom bar and sign, so the map gets the room */
 /* while driving: one low row at the bottom and a small sign, so the road has the screen. End comes up with a tap, next to the side buttons */
-.drive:not(.easy) #dash{padding-top:8px;padding-bottom:calc(6px + var(--b)*.4)}.drive:not(.easy) #scopeBox,.drive:not(.easy) #scope{width:48px;height:48px}.drive:not(.easy) #score{font-size:18px;padding-top:3px}.drive:not(.easy) #limit{height:52px;padding:2px;width:44px;border-radius:7px}.drive:not(.easy) #limit div{font-size:9px}.drive:not(.easy) #limit b{font-size:23px;padding-top:2px}
+.drive:not(.easy) #dash{padding-top:8px;padding-bottom:calc(6px + var(--b)*.4)}.drive:not(.easy) #limit{height:52px;padding:2px;width:44px;border-radius:7px}.drive:not(.easy) #limit div{font-size:9px}.drive:not(.easy) #limit b{font-size:23px;padding-top:2px}
 .drive:not(.easy) #cop{height:52px;font-size:13px;gap:0;border-radius:14px;padding:0 6px}.fa.drive:not(.easy) #cop{font-size:11px;line-height:1}.drive:not(.easy) #cop svg{width:29px;height:29px}.drive:not(.easy) #mph{font-size:44px;padding-top:5px;min-width:52px}.drive:not(.easy):not(.asking) #road:not(:empty)+#gps{display:none}
-.drive:not(.easy):not(.asking) #dash{display:grid;grid-template-columns:auto 44px minmax(0,1fr) 48px 84px;gap:8px 9px;align-items:center;border-radius:16px 16px 0 0}.drive:not(.easy):not(.asking) #dash>*{grid-column:1/-1;width:100%}.drive:not(.easy):not(.asking) :is(#gauges,#trip):not([hidden]){display:contents}
-.drive:not(.easy):not(.asking) :is(#gauges>*,#trip>span){grid-row:1}.drive:not(.easy) #trip>span{grid-column:3;min-width:0}.drive:not(.easy) #scopeBox{grid-column:4}.drive:not(.easy):not(.asking) #cop{grid-column:5}.drive:not(.easy) #trip b{font-size:20px;white-space:nowrap}.drive:not(.easy) #left{font-size:13px;line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.drive:not(.easy) #end{display:none}.drive.tools:not(.easy) #end{display:block;grid-column:1/-1;grid-row:2;min-height:50px;font-size:19px}
+.drive:not(.easy):not(.asking) #dash{display:grid;grid-template-columns:auto 44px minmax(0,1fr) 84px;gap:8px 9px;align-items:center;border-radius:16px 16px 0 0}.drive:not(.easy):not(.asking) #dash>*{grid-column:1/-1;width:100%}.drive:not(.easy):not(.asking) :is(#gauges,#trip):not([hidden]){display:contents}
+.drive:not(.easy):not(.asking) :is(#gauges>*,#trip>span){grid-row:1}.drive:not(.easy) #trip>span{grid-column:3;min-width:0}.drive:not(.easy):not(.asking) #cop{grid-column:4}.drive:not(.easy) #trip b{font-size:20px;white-space:nowrap}.drive:not(.easy) #left{font-size:13px;line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.drive:not(.easy) #end{display:none}
 @media(min-height:521px){.drive:not(.easy) #turn:not(.leave){padding:3px;border-radius:14px}.drive:not(.easy) #turn:not(.leave)>div{padding:7px 12px;border-width:2px;border-radius:11px;grid-template-columns:52px minmax(0,1fr);gap:5px 12px}.drive:not(.easy) #turn:not(.leave) #arrow svg{width:52px;height:52px}.drive:not(.easy) #tbar{display:none}
 .drive:not(.easy) #turn:not(.leave)>div>div:nth-child(2){display:flex;flex-wrap:wrap;flex-direction:row;align-items:center;gap:3px 10px}.drive:not(.easy) #turn:not(.leave) #tact{font-size:24px;margin:0}.drive:not(.easy) #turn:not(.leave) #tdist{font-size:32px;order:0}.drive:not(.easy) #turn:not(.leave) #tname{flex:1 1 150px;min-width:0;font-size:20px;margin:0;order:2}.drive:not(.easy) #turn:not(.leave) #tname:empty{display:none}
 .drive:not(.easy) #turn:not(.leave) #tcue{order:3;margin:0;font-size:17px;padding:3px 9px 2px 6px;gap:6px;border-radius:8px;align-self:center}.drive:not(.easy) #tcue svg{height:22px}.drive:not(.easy) #turn.far #tdist{font-size:26px!important}
@@ -235,7 +232,6 @@ body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
   <div id="gauges">
     <div><div id="mph">0</div><div id="road">Finding GPS</div><div id="gps"></div></div>
     <div id="limit"><div>SPEED<br>LIMIT<b id="lim">–</b></div></div>
-    <div id="scopeBox"><canvas id="scope" width="276" height="276"></canvas><div id="score" aria-label="Threat score">0</div></div>
     <button id="cop"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M18 4l12 4v9c0 8-5 12-12 15C11 29 6 25 6 17V8z"/><path d="M18 12v10M13 17h10" stroke-linecap="round"/></svg>Cop here</button>
   </div>
   <div id="trip" hidden><span><b id="eta"></b><small id="left"></small></span><button class="btn" id="end">End</button></div>
@@ -273,7 +269,7 @@ body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
   <small id="kmsg" style="margin-top:6px">Saved only in this browser.</small>
   <h3>Driving</h3>
   <label class="sw"><span>Voice directions</span><input type="checkbox" id="s_voice"></label>
-  <label class="sw"><span>Radar beeps<small>Beeps speed up as you get close to a police spot or camera</small></span><input type="checkbox" id="s_beep"></label>
+  <label class="sw"><span>Warning chimes<small>Two soft chimes before a fresh police spot or a camera. Older spots only show on the screen</small></span><input type="checkbox" id="s_beep"></label>
   <label class="sw"><span>No toll roads<small>On by default. “Tolls OK” on the route screen is for that trip only</small></span><input type="checkbox" id="s_tolls"></label>
   <label class="sw"><span>Warn me when I'm over by</span><select id="s_over"><option value="1">1 mph</option><option value="5">5 mph</option><option value="8">8 mph</option><option value="10">10 mph</option></select></label>
   <h3>Map</h3>
@@ -291,8 +287,8 @@ body:not(.fa) .faonly,body:not(.fa) #sheet .faonly{display:none}
   <label class="sw"><span>Drive replay<small>After a drive, watch it from above or see the way back out. Saved only on this phone. Turning it off erases it</small></span><input type="checkbox" id="s_replay"></label>
   <h3>My police log</h3>
   <div id="log"></div>
-  <h3>What the threat score knows</h3>
-  <p style="margin:0">It shows the odds from the sources below. It can't sense a radar gun, so a low score doesn't mean the road is clear.</p>
+  <h3>Where the warnings come from</h3>
+  <p style="margin:0">The app knows only what these sources report. It can't sense a radar gun, so no warning doesn't mean the road is clear.</p>
   <div id="srcs"></div>
 </div></div>
 
@@ -323,7 +319,7 @@ const FIRST=load('set',null)?{}:{theme:'ember',car:'gt'};
 const S=Object.assign({voice:true,beep:true,tolls:false,over:5,labels:true,hd:true,night:true,b3d:false,flat:false,mute:false,zoom:0,lang:'en',vlang:'en',metric:false,fav:'rec',loud:false,glow:true,gold:false,who:'',mecar:true,focus:true,easy:false,flow:false,replay:true},FIRST,load('set',{}));
 /* once: back to the simple driving view for anyone who had it off. The switch in Settings still works */
 /* three maps that never mix: world (drawn 3D night world), sat (photos), map (simple drawn map) */
-const setLook=v=>{S.look=v;S.plain=v!=='sat';S.street=v==='world';S.real=true};setLook(['world','sat','map'].includes(S.look)?S.look:'world');if(S.dyn===undefined)S.dyn=false;
+const setLook=v=>{S.look=v;S.plain=v!=='sat';S.street=v==='world';S.real=true};setLook(['world','sat','map'].includes(S.look)?S.look:'world');if(S.dyn===undefined)S.dyn=false;/* once: bright by day, dark at night. The switch in Settings still works */if(!S.sci){S.sci=1;S.dyn=true;save('set',S)}S.size??=1;
 if(!S.clear){S.clear=true;S.focus=true;save('set',S)}
 {const q=new URLSearchParams(location.search).get('lang');if(q==='fa'||q==='en'){S.lang=S.vlang=q;if(q==='fa'){S.loud=true;if(!S.dad){S.dad=1;S.gold=true;S.who='بابا جان';if(S.whos)S.whos.fa='بابا جان'}}save('set',S)}if(!S.t2){S.t2=1;S.tolls=true;save('set',S)}}
 S.vlang=S.lang;if(!S.sep){S.sep=1;const fa=/[\u0600-\u06ff]/.test(S.who);S.whos={en:fa?'':S.who,fa:fa?S.who:''};if(load('photo','')){save(fa||S.dad?'photo_fa':'photo_en',load('photo',''));save('photo','')}save('set',S)}
@@ -397,6 +393,7 @@ const map=new maplibregl.Map({container:'map',center:load('last',[-96,38]),zoom:
    {id:'rcase',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-opacity':1,'line-width':['interpolate',['linear'],['zoom'],8,5,15,14,19,26]}},
    {id:'rline',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':COL.r,'line-opacity':['interpolate',['linear'],['zoom'],17,1,18.5,.9],'line-width':['interpolate',['linear'],['zoom'],8,3,15,10,19,20]}},
    {id:'rjam',type:'line',source:'jam',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#e3172a','line-width':['interpolate',['linear'],['zoom'],8,3,15,10,19,20]}},
+   /* white stripes: red against orange is hard to tell apart for a color-blind driver */{id:'rjam2',type:'line',source:'jam',layout:{'line-cap':'butt','line-join':'round'},paint:{'line-color':'#fff','line-dasharray':[.45,1.1],'line-width':['interpolate',['linear'],['zoom'],8,3,15,9,19,18]}},
    {id:'tcase',type:'line',source:'tarrow',filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'butt','line-join':'round'},paint:{'line-color':'#17130a','line-width':['interpolate',['linear'],['zoom'],15,14,19,38]}},
    {id:'tline',type:'line',source:'tarrow',filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'butt','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],15,9,19,27]}},
    {id:'thead',type:'fill',source:'tarrow',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#fff','fill-outline-color':'#17130a','fill-opacity':.99/* not quite solid, so that it is drawn after the 3D ground */}},
@@ -673,7 +670,7 @@ function bestLane(s,nx,d){if(typeof LaneLook==='undefined'||!roadC||d>1500)retur
 /* going straight: the next place where a lane you may be in ends or is forced off. The list covers this leg and is remade when more roads load */
 function aheadLane(s,n){if(typeof LaneLook==='undefined'||!roadC||!S.focus)return null;const k=roadC+'/'+ROADS.length+'/'+Math.floor(pn/1000);if(s.ahk!==k){s.ahk=k;const p=route.steps[n-1]?.at||0;try{s.ah=LaneLook.ahead(Math.ceil(Math.max(p+40,pn-1500,0)/8)*8,Math.min(s.at-40,pn+2600),ROADS,{at,segNear,adiff,brg})}catch{s.ah=[]}}
  return s.ah.find(e=>e.at-pn>40&&e.at-pn<Math.max(600,spd*32)&&s.at-e.at>150)||null}
-function laneRow(L,cells,txt,why){const w=document.createElement('div'),p=document.createElement('p'),y=document.createElement('p');for(const[on,ic]of cells){const e=document.createElement('span');if(on)e.className='on';e.innerHTML=arrow(ic);w.append(e)}p.textContent=txt;y.className='why';y.textContent=why;L.append(w,p,y)}
+function laneRow(L,cells,txt,why){txt=shortLane(txt);const w=document.createElement('div'),p=document.createElement('p'),y=document.createElement('p');for(const[on,ic]of cells){const e=document.createElement('span');if(on)e.className='on';e.innerHTML=arrow(ic);w.append(e)}p.textContent=txt;y.className='why';y.textContent=why;L.append(w,p,y)}
 const blSay=b=>{const w=LaneLook.words(b);return'Use the '+w[0].toLowerCase()+w.slice(1)};
 const blVoice=b=>{const n=b.best.length,a=b.best[0];return n>3?[]:a===0?['laneL'+n]:b.best.at(-1)===b.n-1?['laneR'+n]:n===1&&b.n===3?['laneM']:[]};
 /* the arrow in the real shape of this turn (shape.js), or the plain one */
@@ -683,27 +680,39 @@ let turnK='';
 function turnOnMap(s,d){const on=s&&S.focus&&s.icon!=='arrive'&&d<Math.max(260,spd*22),k=on?s.at+s.icon:'';if(k===turnK)return;turnK=k;const src=map.getSource('tarrow');if(window.RIDE)RIDE.turn=null;if(!on){src?.setData(empty);blade.remove();return}
  const sp=turnSpan(s),A=at(Math.min(s.at-34,sp?sp.a-20:1e9)),B=at(Math.max(s.at+30,sp?sp.z+16:0,s.circ?s.circ.z+24:0)),c=[A.q,...route.coords.slice(A.i+1,B.i+1),B.q],h=B.h,tip=move(B.q,h,13),l=move(B.q,h-90,7.5),r=move(B.q,h+90,7.5);
  if(window.RIDE?.live()){RIDE.turn={r:route,a:Math.min(s.at-34,sp?sp.a-20:1e9),z:Math.min(route.len,Math.max(s.at+30,sp?sp.z+16:0,s.circ?s.circ.z+24:0)+13)};src?.setData(empty)}else src?.setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:bend(c)}},{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[l,tip,r,l]]}}]});
- const e=blade.getElement().firstElementChild;e.textContent='';if(s.name&&s.name!==s.text){e.insertAdjacentHTML('beforeend',turnIcon(s));if(s.board&&EXITS.mini(s))e.insertAdjacentHTML('beforeend',EXITS.mini(s));else e.append(s.name);blade.setLngLat(at(s.at).q).addTo(map)}else blade.remove()}
+ const e=blade.getElement().firstElementChild;e.textContent='';if(s.name&&s.name!==s.text){e.insertAdjacentHTML('beforeend',turnIcon(s));if(s.board&&EXITS.mini(s))e.insertAdjacentHTML('beforeend',EXITS.mini(s));else e.append(shortName(s.name));blade.setLngLat(at(s.at).q).addTo(map)}else blade.remove()}
 /* "At this light, turn left onto …" */
 const cueSay=(n,close,t)=>{const c=window.ROADSIDE?.say(n,close);return c?c[0].toUpperCase()+c.slice(1)+t[0].toLowerCase()+t.slice(1):t};
 /* the name of the road can be missing for a moment, at a crossing or while new roads are read. The sign keeps its shape meanwhile */
+/* street names the way road signs write them. The voice still gets the full name */
+const ABB={street:'St',avenue:'Ave',road:'Rd',boulevard:'Blvd',parkway:'Pkwy',drive:'Dr',highway:'Hwy',lane:'Ln',court:'Ct',place:'Pl',circle:'Cir',terrace:'Ter',turnpike:'Tpke',expressway:'Expy',freeway:'Fwy',square:'Sq'},ABQ={northwest:'NW',northeast:'NE',southwest:'SW',southeast:'SE'},ABD={north:'N',south:'S',east:'E',west:'W'};
+const shortName=n=>{const w=(n||'').split(' ');if(w.length<2)return n||'';let i=w.length-1;const q=ABQ[w[i].toLowerCase()]||(w.length>2&&ABB[w[i-1].toLowerCase()]?ABD[w[i].toLowerCase()]:'');if(q){w[i]=q;i--}if(i>0){const t=ABB[w[i].toLowerCase()];if(t)w[i]=t}return w.join(' ')};
+/* "Be in the left lane" is "Left lane" on the sign */
+const shortLane=t=>t.replace(/^(?:Be in|Use) the (\w)/,(m,a)=>a.toUpperCase());
+/* the move without the street: "Turn left onto Church Road" is "Turn left" */
+const bare=t=>t.replace(/\s+(?:onto|toward|to stay on)\b.*$/i,'').replace(/\.$/,'');
+const lower=t=>t[0].toLowerCase()+t.slice(1);
+/* which side the arrow stands on: the side of the turn */
+const turnSide=s=>/right/.test(s.icon)?'aR':/left|uturn/.test(s.icon)?'aL':'';
 let held=null;const curHeld=()=>{const n=curRoad(),t=Date.now();if(n){held={n,t,r:route};return n}return held?.r===route&&t-held.t<6000?held.n:n};
 function guide(){if(LEAVE.sign?.())return;const n=route.steps.findIndex(s=>s.at>2&&s.at>pn-1&&!s.done);const s=route.steps[n];if(!s)return;const d=s.at-pn,nx=route.steps[n+1],cur=curHeld(),ls=laneSide(s.lanes),fa=S.lang==='fa',ex=window.EXITS?EXITS.view(s,d,pn,ls):null,mv=ex?null:window.MOVES?.view(s,d),av=ex||mv?null:aheadLane(s,n),far=!av&&!ex&&!mv&&S.focus&&d>Math.max(900,spd*45)*(s.ml==='far'?.9:1)&&!!cur,hs=s.ml===undefined||s.ml==='mid'?1:1.15,imm=d<Math.max(35,spd*5)*(s.ml==='now'?1.3:1),mode=av?'mid ahead':far?'far':imm?'now':d<Math.max(180,spd*18)*hs?'near':'mid',bl=av?null:bestLane(s,nx,d),/* the lanes the car is on now, until the ones at the turn have begun */own=mv&&(mv.stage==='move'||!ls||s.lanes.length!==mv.n&&!bl);
- s.ml=mode;$('turn').hidden=false;const sd=s.icon==='arrive'&&d<1500?arriveSide():null,key=s.at+s.icon+(sd||'')+(far?'f'+cur:'')+(bl?bl.best+bl.why:'')+(av?'a'+av.at:'')+(window.EXITS?EXITS.key(ex):'')+(own?MOVES.key(mv):'');if($('arrow').dataset.k!==key){$('arrow').dataset.k=key;$('arrow').innerHTML=far||av?arrow('straight'):sd?sideIcon(sd):turnIcon(s);$('tname').textContent=far?(S.lang==='fa'?'مستقیم در '+cur:'Stay on '+cur):s.icon==='arrive'?(dest?.n||'Destination'):s.name&&s.name!==s.text?s.name:'';$('tact').textContent=av?(S.lang==='fa'?'مستقیم بروید':ACT.straight):sd&&!far?sideTxt(sd):actWord(s);const bd=!far&&!av&&!!s.board&&EXITS.board($('tname'),s);$('tname').dataset.b=bd?EXITS.tabLeft(s)?'l':'r':'';{const k=$('skip'),t=ex?EXITS.strip(ex,fa):'';k.hidden=!t;k.textContent=t;k.className=ex?.next?'go':''}
-  const L=$('lanes');L.innerHTML='';if(av)laneRow(L,[...Array(av.n).keys()].map(i=>[av.best.includes(i),av.best.includes(i)?'straight':av.why==='ends'?(i<av.best[0]?'slight right':'slight left'):i<av.best[0]?'left':'right']),LaneLook.words(av,S.lang==='fa'),LaneLook.whyAhead(av,S.lang==='fa'));else if(ex&&!bl&&ex.use)laneRow(L,ex.on?[...Array(ex.n).keys()].map(i=>[ex.on.includes(i),ex.on.includes(i)&&!ex.skip&&ex.exit?'slight '+ex.side:'straight']):[],EXITS.words(ex,fa),'');else if(own)laneRow(L,MOVES.cells(mv,s),MOVES.words(mv,fa),bl&&mv.stage==='be'?LaneLook.why(bl,fa):'');else if(ls){const w=document.createElement('div');s.lanes.forEach((l,i)=>{const e=document.createElement('span');if(bl?bl.best.includes(i):l.valid)e.className='on';e.innerHTML=arrow(l.indications?.[0]||'straight');w.append(e)});const p=document.createElement('p');p.textContent=bl?LaneLook.words(bl,S.lang==='fa'):mv?MOVES.words({...mv,n:s.lanes.length,set:s.lanes.map((l,i)=>l.valid?i:-1).filter(i=>i>=0),k:ls.k},fa):laneWord(ls);L.append(w,p);if(bl){const y=document.createElement('p');y.className='why';y.textContent=LaneLook.why(bl,S.lang==='fa');L.append(y)}}
-  const t=far?s:nx;$('then').innerHTML='';if(t&&(far||t.at-s.at<400)){$('then').append('Then');$('then').insertAdjacentHTML('beforeend',turnIcon(t));$('then').append(t.icon==='arrive'?'Destination':far&&t.name===cur?actWord(t):t.name||t.text)}}
- const TC=$('turn'),keepC=['exit','one','brd','tl'].filter(k=>TC.classList.contains(k)).join(' '),MC=mode+(keepC?' '+keepC:'');if(TC.className!==MC)TC.className=MC;const DT=mode==='now'&&d<Math.max(20,spd*2.2)&&s.icon!=='arrive'?(S.lang==='fa'?'همین‌جا':'Now'):fmtD(av?av.at-pn:d);if($('tdist').textContent!==DT)$('tdist').textContent=DT;$('top').classList.toggle('turning',mode==='now'&&S.focus);$('turn').classList.toggle('exit',!$('skip').hidden);$('lanes').hidden=!av&&!(ex&&!bl&&ex.use&&(mode!=='now'||ex.skip))&&(far||mode==='now'&&S.focus||!own&&(!ls||d>(bl?Math.max(830,spd*45):Math.max(500,spd*32))));const one=!!(bl||av)&&!$('lanes').hidden;$('turn').classList.toggle('one',one);$('turn').classList.toggle('brd',!!$('tname').dataset.b);$('turn').classList.toggle('tl',$('tname').dataset.b==='l');$('then').hidden=one||!($('then').childNodes.length&&(far||d<700));
- const RS=window.ROADSIDE,cu=av||far||ex?null:RS?.cue(s,d)||null,cc=mode==='now';RS?.sign(cu,cc);
+ s.ml=mode;$('turn').hidden=false;const sd=s.icon==='arrive'&&d<1500?arriveSide():null,key=s.at+s.icon+(sd||'')+(far?'f'+cur:'')+(bl?bl.best+bl.why:'')+(av?'a'+av.at:'')+(window.EXITS?EXITS.key(ex):'')+(own?MOVES.key(mv):'');if($('arrow').dataset.k!==key){$('arrow').dataset.k=key;$('arrow').innerHTML=far||av?arrow('straight'):sd?sideIcon(sd):turnIcon(s);$('tname').textContent=far?(S.lang==='fa'?'مستقیم در '+cur:'Stay on '+shortName(cur)):s.icon==='arrive'?(dest?.n||'Destination'):s.name&&s.name!==s.text?shortName(s.name):'';$('tact').textContent=av?(S.lang==='fa'?'مستقیم بروید':ACT.straight):sd&&!far?sideTxt(sd):actWord(s);const bd=!far&&!av&&!!s.board&&EXITS.board($('tname'),s);$('tname').dataset.b=bd?EXITS.tabLeft(s)?'l':'r':'';{const k=$('skip'),t=ex?EXITS.strip(ex,fa):'';k.hidden=!t;k.textContent=t;k.className=ex?.next?'go':''}
+  const L=$('lanes');L.innerHTML='';if(av)laneRow(L,[...Array(av.n).keys()].map(i=>[av.best.includes(i),av.best.includes(i)?'straight':av.why==='ends'?(i<av.best[0]?'slight right':'slight left'):i<av.best[0]?'left':'right']),LaneLook.words(av,S.lang==='fa'),LaneLook.whyAhead(av,S.lang==='fa'));else if(ex&&!bl&&ex.use)laneRow(L,ex.on?[...Array(ex.n).keys()].map(i=>[ex.on.includes(i),ex.on.includes(i)&&!ex.skip&&ex.exit?'slight '+ex.side:'straight']):[],EXITS.words(ex,fa),'');else if(own)laneRow(L,MOVES.cells(mv,s),MOVES.words(mv,fa),bl&&mv.stage==='be'?LaneLook.why(bl,fa):'');else if(ls){const w=document.createElement('div');s.lanes.forEach((l,i)=>{const e=document.createElement('span');if(bl?bl.best.includes(i):l.valid)e.className='on';e.innerHTML=arrow(l.indications?.[0]||'straight');w.append(e)});const p=document.createElement('p');p.textContent=shortLane(bl?LaneLook.words(bl,S.lang==='fa'):mv?MOVES.words({...mv,n:s.lanes.length,set:s.lanes.map((l,i)=>l.valid?i:-1).filter(i=>i>=0),k:ls.k},fa):laneWord(ls));L.append(w,p);if(bl){const y=document.createElement('p');y.className='why';y.textContent=LaneLook.why(bl,S.lang==='fa');L.append(y)}}
+  const t=far?s:nx;$('then').innerHTML='';if(t&&(far||t.at-s.at<400)){$('then').append('Then');$('then').insertAdjacentHTML('beforeend',turnIcon(t));$('then').append(t.icon==='arrive'?'Destination':far&&t.name===cur?actWord(t):shortName(t.name)||t.text)}}
+ const TC=$('turn'),keepC=['exit','one','brd','tl','aR','aL'].filter(k=>TC.classList.contains(k)).join(' '),MC=mode+(keepC?' '+keepC:'');if(TC.className!==MC)TC.className=MC;const DT=mode==='now'&&d<Math.max(20,spd*2.2)&&s.icon!=='arrive'?(S.lang==='fa'?'همین‌جا':'Now'):fmtD(av?av.at-pn:d);if($('tdist').textContent!==DT)$('tdist').textContent=DT;$('top').classList.toggle('turning',mode==='now'&&S.focus);$('turn').classList.toggle('exit',!$('skip').hidden);$('lanes').hidden=!av&&!(ex&&!bl&&ex.use&&(mode!=='now'||ex.skip))&&(far||mode==='now'&&S.focus||!own&&(!ls||d>(bl?Math.max(830,spd*45):Math.max(500,spd*32))));const one=!!(bl||av)&&!$('lanes').hidden;$('turn').classList.toggle('one',one);$('turn').classList.toggle('brd',!!$('tname').dataset.b);$('turn').classList.toggle('tl',$('tname').dataset.b==='l');$('then').hidden=one||!($('then').childNodes.length&&(far||d<700));
+ {const a=far||av?'':turnSide(s);TC.classList.toggle('aR',a==='aR');TC.classList.toggle('aL',a==='aL')}window.CLEAR?.blocks(d,mode,s.at);
+ /* one landmark at a time: a shop everybody knows, or else the traffic light or stop sign */
+ const RS=window.ROADSIDE,shop=av||far||ex?null:window.SHOPS?.cue(s,d)||null,cu=av||far||ex?null:RS?.cue(s,d)||null,cc=mode==='now';RS?.sign(shop?null:cu,cc);window.SHOPS?.sign(shop);
  $('tbar').firstElementChild.style.transform=`scaleX(${Math.max(0,Math.min(1,d/Math.max(400,spd*30)))})`;turnOnMap(s,d);blade.getElement().style.visibility=d<26?'hidden':'';focusMap();
- const H=$('here');H.hidden=!S.focus||!cur||!follow;if(H.textContent!==(cur||''))H.textContent=cur||'';
- const go=(k,t,...f)=>{const id=s.at+s.icon+k;if(!said.has(id)){said.add(id);talk(t,...f)}},A=faStep(s),D=()=>faDist(d),LV=bl?blVoice(bl):mv?MOVES.sayFa({...mv,stage:'be'}):ls?[ls.k==='M'?'laneM':'lane'+ls.k+Math.min(3,ls.n)]:[],LE=bl?'. '+blSay(bl):mv&&!fa?MOVES.say({...mv,stage:'be'}):ls&&S.lang!=='fa'?'. '+laneWord(ls):'',key0=s.at+s.icon;
+ const H=$('here'),hn=shortName(cur||'');H.hidden=!S.focus||!cur||!follow;if(H.textContent!==hn)H.textContent=hn;
+ const go=(k,t,...f)=>{const id=s.at+s.icon+k;if(!said.has(id)){said.add(id);/* the queue in voices.js has to know that this is the early call, also when it names a light instead of a distance */window.EARLY=k!=='n';try{talk(t,...f)}finally{window.EARLY=undefined}}},A=faStep(s),D=()=>faDist(d),LV=bl?blVoice(bl):mv?MOVES.sayFa({...mv,stage:'be'}):ls?[ls.k==='M'?'laneM':'lane'+ls.k+Math.min(3,ls.n)]:[],/* Never more than three things in one line, that is what a driver can keep in mind: how far (or which light or shop), what to do, and the street or the lane. The rest is on the sign */MARK=shop?SHOPS.say(shop):RS?.say(cu)||'',LE=bl?'. '+blSay(bl):mv&&!fa?MOVES.say({...mv,stage:'be'}):ls&&S.lang!=='fa'?'. '+laneWord(ls):'',key0=s.at+s.icon;
  const now=Math.max(35,spd*5),near=Math.max(180,spd*18);
  if(av)go('a'+av.at,'In '+sayD(av.at-pn)+', '+LaneLook.whyAhead(av).toLowerCase()+'. '+blSay(av),blVoice(av));
  else if(ex&&EXITS.speak(ex,s,d,spd,go,said,{A,sayD,faD:D,low:t=>t[0].toLowerCase()+t.slice(1),best:bl})){}
- else if(d<now){go('n',s.icon==='arrive'?'You are arriving'+(sd?sideSay(sd):' at your destination'):cueSay(cu,cc,s.text)+(nx&&(nx.at-s.at<130||s.circ?.big)&&nx.icon!=='arrive'?', then '+nx.text[0].toLowerCase()+nx.text.slice(1):''),s.icon==='arrive'?['near',...sideFa(sd)]:[...(RS?.fa(cu,cc)||[]),A,...(nx&&(nx.at-s.at<130||s.circ?.big)&&nx.icon!=='arrive'?['then',faStep(nx)]:[])]);said.add(key0+'m');said.add(key0+'f');/* inside a circle, only say the exit again at the exit */if(nx?.leaves)said.add(nx.at+nx.icon+'m')}
- else if(d<near){go('m',s.icon==='arrive'?'Your destination is in '+sayD(d)+(sd?', on the '+sd:''):'In '+sayD(d)+', '+(RS?.say(cu)||'')+s.text[0].toLowerCase()+s.text.slice(1)+LE,[D(),...(RS?.fa(cu)||[]),A==='arrive'?'near':A,...sideFa(sd),...LV]);said.add(key0+'f')}
- else if(bl&&d<Math.max(830,spd*42)&&d>near*1.4)go('l','In '+sayD(d)+', '+s.text[0].toLowerCase()+s.text.slice(1)+'. '+blSay(bl)+'. '+LaneLook.why(bl),[D(),A,...LV]);
- else if(mv?.stage==='move'&&d>near*1.2&&!said.has(key0+'l')){go('f','In '+sayD(d)+', '+s.text[0].toLowerCase()+s.text.slice(1)+MOVES.say(mv),[D(),A,...MOVES.sayFa(mv)])}
+ else if(d<now){go('n',s.icon==='arrive'?'You are arriving'+(sd?sideSay(sd):' at your destination'):(()=>{const two=nx&&(nx.at-s.at<130||s.circ?.big)&&nx.icon!=='arrive',t=two?bare(s.text)+', then, '+lower(bare(nx.text)):s.text;if(!shop)return cueSay(cu,cc,t);const m=SHOPS.say(shop);return m[0].toUpperCase()+m.slice(1)+lower(t)})(),s.icon==='arrive'?['near',...sideFa(sd)]:[...(RS?.fa(cu,cc)||[]),A,...(nx&&(nx.at-s.at<130||s.circ?.big)&&nx.icon!=='arrive'?['then',faStep(nx)]:[])]);said.add(key0+'m');said.add(key0+'f');/* inside a circle, only say the exit again at the exit */if(nx?.leaves)said.add(nx.at+nx.icon+'m')}
+ else if(d<near){go('m',s.icon==='arrive'?'Your destination is in '+sayD(d)+(sd?', on the '+sd:''):MARK?MARK[0].toUpperCase()+MARK.slice(1)+lower(LE?bare(s.text):s.text)+LE:'In '+sayD(d)+', '+lower(LE?bare(s.text):s.text)+LE,[...(cu&&LV.length&&A!=='arrive'?[]:[D()]),...(RS?.fa(cu)||[]),A==='arrive'?'near':A,...sideFa(sd),...LV]);said.add(key0+'f')}
+ else if(bl&&d<Math.max(830,spd*42)&&d>near*1.4)go('l','In '+sayD(d)+', '+lower(bare(s.text))+'. '+blSay(bl),[D(),A,...LV]);
+ else if(mv?.stage==='move'&&d>near*1.2&&!said.has(key0+'l')){go('f','In '+sayD(d)+', '+lower(bare(s.text))+MOVES.say(mv),[D(),A,...MOVES.sayFa(mv)])}
  else if(spd>20&&d<1700&&d>1100)go('f','In '+sayD(d)+', '+s.text[0].toLowerCase()+s.text.slice(1),[D(),A==='arrive'?'near':A]);
  {const a=clock(tLeft()),b=fmtT(tLeft())+', '+fmtD(route.len-pn);if($('eta').textContent!==a)$('eta').textContent=a;if($('left').textContent!==b)$('left').textContent=b}}
 /* points under 3 m apart make sharp slivers in the wide, soft glow */
@@ -765,7 +774,7 @@ const copHaz=()=>window.COPS?.haz()||[];
 function drawHaz(){if(!ready)return;map.getSource('haz').setData({type:'FeatureCollection',features:[...CAMS,...DC,...HIDE,...STOPS,...logHaz(),...copHaz()].map(h=>({type:'Feature',properties:{k:h.k,t:h.t,n:h.n||0,f:h.k==='cop'||h.k==='log'&&Date.now()-h.when<2700000?1:0},geometry:{type:'Point',coordinates:h.p}}))})}
 
 /* ---------- speed limit + threat score ---------- */
-let limitHere=null,score=0,blips=[],topHaz=null,warned=new Set,overSaid=0;
+let limitHere=null,score=0,topHaz=null,warned=new Set,overSaid=0;
 function roadAt(p,h,max=28,nm){let b=null,bs=max;for(const r of ROADS){if(p[0]<r.box[0]||p[0]>r.box[2]||p[1]<r.box[1]||p[1]>r.box[3])continue;if(nm&&r.name!==nm&&r.ref!==nm)continue;for(let i=0;i<r.g.length-1;i++){const d=segNear(p,r.g[i],r.g[i+1]).d;if(d>max)continue;let a=Math.abs(adiff(h,brg(r.g[i],r.g[i+1])));a=Math.min(a,180-a);const s=d+(spd>2?a*.5:0);if(s<bs){bs=s;b=r}}}return b}
 const routeLim=p=>{const x=route?.limits.find(l=>p>=l[0]&&p<l[1]);return x&&x[2]};
 function hourFit(h){const n=new Date().getHours(),near=h[(n+23)%24]+h[n]+h[(n+1)%24],tot=h.reduce((a,b)=>a+b,0),share=near/tot;return Math.max(.35,Math.min(1.25,share/.125))}
@@ -773,6 +782,8 @@ function base(h){if(h.k==='cam')return .95;if(h.k==='hide')return .28;if(h.k==='
  const age=(Date.now()-h.when)/3600000;if(h.k==='cop')return age<.5?.95:Math.max(.6,.95-(age-.5)*.6);if(age<.75)return .95;const d=new Date(h.when),n=new Date();let g=Math.abs(d.getHours()-n.getHours());g=Math.min(g,24-g);return (.6-.05*Math.min(g,7))*(age>24*120?.6:1)}
 let roadNow='',topSpot=null;
 function mphShow(){const e=$('mph'),x=vNow()*MPH,was=+e.textContent,v=x>1&&Math.abs(x-was)<.75?was:Math.round(x),over=limitHere&&v>=limitHere+ +S.over;if(e.textContent!==''+v)e.textContent=v;e.classList.toggle('over',!!over);return over}
+/* worth a sound: a camera, or police seen lately. Old spots only show on the sign, because warnings that turn out empty teach a driver to ignore all of them */
+const fresh=h=>h.k==='cam'||(h.k==='log'||h.k==='cop')&&Date.now()-h.when<(h.k==='cop'?3600000:2700000);
 function think(){if(!pos)return;window.STILL?.check();const r=roadAt(pos,hdg);roadNow=r?.name||'';limitHere=(driving&&routeLim(pn))||r?.lim||null;$('lim').textContent=limitHere||'–';
  const over=mphShow(),v=Math.round(vNow()*MPH);
  $('road').textContent=sim?'Preview drive':r?.name||(acc>60?'Weak GPS':'mph');
@@ -784,33 +795,25 @@ function think(){if(!pos)return;window.STILL?.check();const r=roadAt(pos,hdg);ro
  let miss=1;const L=[];
  for(const h of all){const d=dist(pos,h.p);if(d>1600)continue;const b=adiff(hdg,brg(pos,h.p));L.push({d,b,k:h.k});let m=d,ok=Math.abs(b)<38||d<45;
   if(h.k==='drop')m=h.m;else if(driving){const s=snap(h.p,idx,idx+400);ok=s.d<48&&s.p>pn-15;m=Math.max(0,s.p-pn)}
-  if(!ok||m>1000)continue;const p=Math.min(.97,base(h)*(m<200?1:1-(m-200)/900));miss*=1-p;if(p>.1&&(!L.top||p>L.top.p))L.top={h,m,p};if((h.k==='cam'||h.k==='log'||h.k==='cop'||h.k==='stop'&&base(h)>.4)&&m<950&&(!L.spot||m<L.spot.m))L.spot={m,k:h.k,t:performance.now()}}
- if(over)miss*=.75;score=Math.round((1-miss)*100);blips=L;topHaz=L.top;topSpot=L.spot||null;
- const sc=$('score');sc.textContent=score;sc.style.color=score>=70?'#ff6a50':score>=40?(S.theme==='gold'?'#ff9a4a':'#ffc21a'):'#fffaf1';
+  if(!ok||m>1000)continue;const p=Math.min(.97,base(h)*(m<200?1:1-(m-200)/900));miss*=1-p;if(p>.1&&(!L.top||p>L.top.p))L.top={h,m,p};if(fresh(h)&&m<950&&(!L.spot||m<L.spot.m))L.spot={m,k:h.k,p:h.p,t:performance.now()}}
+ if(over)miss*=.75;score=Math.round((1-miss)*100);topHaz=L.top;topSpot=L.spot||null;
  const A=$('alert');if(topHaz&&topHaz.p>.22&&topHaz.h.k!=='hide'&&!((topHaz.h.k==='log'||topHaz.h.k==='cop')&&window.STILL?.about(topHaz.h.p))){A.hidden=false;A.classList.toggle('hot',score>=70);A.classList.toggle('cop',topHaz.h.k==='log'||topHaz.h.k==='cop');A.children[0].textContent=topHaz.h.t;A.children[1].textContent=topHaz.m<40?'here':fmtD(topHaz.m);
-  const id=topHaz.h.k+topHaz.h.p.map(x=>x.toFixed(3));if(topHaz.p>.45&&!warned.has(id)&&spd>3){warned.add(id);setTimeout(()=>warned.delete(id),240000);if(!window.speechSynthesis?.speaking&&!faTalking())talk(topHaz.h.t.replace(/^\d+ (\w+) stops logged here/,'$1 stops are common ahead').replace(/ camera.*/,' camera ahead').replace('You saw a cop here','You marked a cop ahead').replace('Cop you just marked','Cop ahead').replace(/^Police seen .*/,'Cop ahead'),[({cop:'police',cam:'cam',stop:'trap',hide:'turn',drop:'drop'})[topHaz.h.k]||(Date.now()-topHaz.h.when<2700000?'police':'seen')])}}else A.hidden=true}
-let nextBeep=0,flash=0;
+  const id=topHaz.h.k+topHaz.h.p.map(x=>x.toFixed(3));if(topHaz.p>.45&&(topHaz.h.k==='drop'||fresh(topHaz.h))&&!warned.has(id)&&spd>3){warned.add(id);setTimeout(()=>warned.delete(id),240000);if(!window.speechSynthesis?.speaking&&!faTalking())talk(topHaz.h.t.replace(/^\d+ (\w+) stops logged here/,'$1 stops are common ahead').replace(/ camera.*/,' camera ahead').replace('You saw a cop here','You marked a cop ahead').replace('Cop you just marked','Cop ahead').replace(/^Police seen .*/,'Cop ahead'),[({cop:'police',cam:'cam',stop:'trap',hide:'turn',drop:'drop'})[topHaz.h.k]||(Date.now()-topHaz.h.when<2700000?'police':'seen')])}}else A.hidden=true}
 /* the police spot or camera coming up; metres keep counting down between GPS fixes */
 function closing(){const h=topSpot;if(!h||spd<2.2)return null;const m=h.m-spd*Math.min(3,(performance.now()-h.t)/1000);return m<-10?null:Math.max(0,m)}
-setInterval(()=>{const n=performance.now();if($('dash').hidden||n<nextBeep)return;const m=closing();if(m==null||m>900)return;const q=1-m/900,gap=m<45?90:Math.round(1250*Math.pow(1-q,1.15)+130);nextBeep=n+gap;flash=n;if(S.beep)beep(m<45?1750:1150+q*450,m<45?80:60,.16+.12*q)},25);
-
-/* ---------- radar scope ---------- */
-const cx=$('scope').getContext('2d');
-function scope(t){const c=cx,Z=276,o=138;c.clearRect(0,0,Z,Z);c.save();c.beginPath();c.arc(o,o,134,0,7);c.clip();c.fillStyle=score>=70?'#5a140a':score>=40?'#4a3705':S.nv?'#0a2e16':S.glow?mix(COL.a,'#000000',.76):'#0b3a25';c.fillRect(0,0,Z,Z);
- const a=t/900;if(c.createConicGradient){const g=c.createConicGradient(a,o,o);g.addColorStop(0,'#ffffff00');g.addColorStop(.75,'#ffffff00');g.addColorStop(1,'#ffffff66');c.fillStyle=g;c.fillRect(0,0,Z,Z)}
- c.strokeStyle='#ffffff55';c.lineWidth=2;for(const r of[48,92])c.beginPath(),c.arc(o,o,r,0,7),c.stroke();
- for(const b of blips){const r=Math.min(1,Math.sqrt(b.d/1600))*122,x=o+Math.sin(b.b*R)*r,y=o-Math.cos(b.b*R)*r;c.fillStyle=b.k==='cam'?'#ffc21a':b.k==='log'||b.k==='cop'?'#5b8cff':b.k==='stop'?'#ff6a50':'#fff';c.beginPath();c.arc(x,y,b.k==='hide'||b.k==='drop'?6:10,0,7);c.fill()}
- c.restore();const fl=Math.max(0,1-(performance.now()-flash)/170);if(fl>0){c.fillStyle=`rgba(255,60,40,${.55*fl})`;c.beginPath();c.arc(o,o,132,0,7);c.fill()}c.strokeStyle=fl>0?'#ff4326':S.glow?NEON():'#fffaf1';c.lineWidth=(S.glow?8:5)+fl*8;c.beginPath();c.arc(o,o,134,0,7);c.stroke()}
+/* one soft two-note chime half a mile before the spot and one close to it. It used to be about 130 beeps in a minute */
+function chime(v=.2){if(!AC||S.mute)return;const t=AC.currentTime;[[659.3,0],[880,.17]].forEach(([f,at])=>{const o=AC.createOscillator(),g=AC.createGain(),q=t+at;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,q);g.gain.linearRampToValueAtTime(v,q+.025);g.gain.exponentialRampToValueAtTime(.001,q+.6);o.connect(g).connect(AC.destination);o.start(q);o.stop(q+.62)})}
+let chimed=[];setInterval(()=>{const m=closing(),h=topSpot;if(m==null||m>800)return;const now=Date.now(),close=m<Math.max(130,spd*8);chimed=chimed.filter(c=>now-c.t<240000);let c=chimed.find(c=>dist(c.p,h.p)<150);if(!c)chimed.push(c={p:h.p,n:0});c.t=now;const want=close?2:1;if(c.n>=want)return;c.n=want;if(S.beep)chime()},200);
 
 /* ---------- frame loop: glides between GPS fixes ---------- */
-const ringEl=me.getElement().querySelector('.ring');let faceOn=false,lastAim=0,lastGlow=0,lastGuide=0,baseZ=18.5,lastAcc=0,touching=false,lastTouch=0,last=0,camZ=17,lastLine=0,lastScope=0,lastNext=null,lastMph=0;
+const ringEl=me.getElement().querySelector('.ring');let faceOn=false,lastAim=0,lastGlow=0,lastGuide=0,baseZ=18.5,lastAcc=0,touching=false,lastTouch=0,last=0,camZ=17,lastLine=0,lastNext=null,lastMph=0;
 /* the arrow stands upright on the screen, so turn it to where the road really runs in this tilted view. Lying flat it was squashed and seemed to point backwards */
 function carTurn(){if(faceOn||window.CAR3D?.on||me.getPitchAlignment()!=='viewport')return showH;const a=map.project(show),b=map.project(move(show,showH,6));return Math.atan2(b.x-a.x,a.y-b.y)/R+map.getBearing()}
 /* keep the street sign on the map inside the screen: slide the plate, not the post */
 /* under the big sign at the top it slides down its post. If there is still no room it hides, because the big sign says the same */
 let bladeX=0,bladeY=0,bladeTop=0,bladeAt=0;function bladeIn(){const e=blade.getElement();if(!e.isConnected)return;const b=e.firstElementChild,t=performance.now();if(t-bladeAt>400){bladeAt=t;bladeTop=$('turn').hidden?0:$('turn').getBoundingClientRect().bottom+6}
  const w=b.offsetWidth/2+8,q=map.project(blade.getLngLat()),x=q.x,W=innerWidth,lim=Math.max(0,w-22),v=x<-20||x>W+20?0:Math.round(Math.max(-lim,Math.min(lim,x<w?w-x:x>W-w?W-w-x:0))),y=Math.max(0,Math.round(bladeTop-(q.y-38-b.offsetHeight)));if(v!==bladeX||y!==bladeY){bladeX=v;bladeY=y;b.style.transform=v||y?`translate(${v}px,${Math.min(y,40)}px)`:'';e.style.opacity=y>40?0:1}}
-function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000);last=t;if(RPL)return RPL.tick(dt);if(t-lastScope>(performance.now()-flash<200?30:66)&&!$('dash').hidden){lastScope=t;scope(t)}if(!pos||!show)return;if(t-lastAim>150){lastAim=t;aimAt()}
+function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000);last=t;if(RPL)return RPL.tick(dt);if(!pos||!show)return;if(t-lastAim>150){lastAim=t;aimAt()}
  let target;const L=LEAVE.view?.();
  if(L){target=L.p;steerY=null;showH=(showH+adiff(showH,L.h)*Math.min(1,dt*4)+360)%360;show=L.p.slice()}
  else if(driving&&route&&off===0&&onRoad()){advance(dt);const ns=nextStep();if(ns!==lastNext||t-lastGuide>180){lastNext=ns;lastGuide=t;guide()}const z=passing(showP),q=z||glide(showP);target=q.q;/* back from straight on to the route: it slides over, it never jumps */if(!z&&pass&&dist(pass,q.q)<60)slip=[pass[0]-q.q[0],pass[1]-q.q[1]];pass=z?z.q:null;if(slip[0]||slip[1]){const k=z?0:Math.exp(-dt*3);slip=slip.map(x=>Math.abs(x*k)<1e-7?0:x*k);target=[target[0]+slip[0],target[1]+slip[1]]}showH=steer(dt,!z);show=target.slice();if(t-lastLine>(route.coords.length-idx<1500?250:900)){lastLine=t;drawRoute()}}
@@ -870,9 +873,9 @@ const FA={"Drive replay":"بازپخش رانندگی","After a drive, watch it 
 "Location is blocked. Allow it for this site in your browser settings, then reload.":"دسترسی به موقعیت بسته است. در تنظیمات مرورگر اجازه بدهید و صفحه را دوباره باز کنید.","GPS is only approximate. Turn on Precise Location for this browser.":"موقعیت شما دقیق نیست. گزینهٔ Precise Location را برای مرورگر روشن کنید.",
 "Settings":"تنظیمات","Language":"زبان","Screen":"زبان صفحه","GPS voice":"زبان صدای راهنما","Farsi speaker":"گویندهٔ فارسی","Recorded Iranian voice":"صدای ضبط‌شدهٔ ایرانی","Distances in":"واحد مسافت","Miles and feet":"مایل و فوت","Kilometers and meters":"کیلومتر و متر","Talk even in silent mode":"پخش صدا در حالت سکوت","May pause your music":"ممکن است موسیقی را متوقف کند",
 "Live traffic":"ترافیک زنده","Without a key, the fastest route uses normal road speeds. Add a free TomTom key and every route counts current traffic, rechecks while you drive, and switches if something faster opens up.":"بدون کلید، مسیر با سرعت معمول جاده‌ها حساب می‌شود. با کلید رایگان TomTom، ترافیک همین لحظه هم حساب می‌شود و اگر راه سریع‌تری باز شود، مسیر عوض می‌شود.","Get a key":"گرفتن کلید","Save":"ذخیره","Saved only in this browser.":"فقط در همین مرورگر ذخیره می‌شود.","Checking key":"در حال بررسی کلید","Working. Live traffic is on.":"درست است. ترافیک زنده روشن شد.","Key removed.":"کلید حذف شد.",
-"Driving":"رانندگی","Voice directions":"راهنمای صوتی","Radar beeps":"بوق رادار","Beeps speed up as you get close to a police spot or camera":"هرچه به محل پلیس یا دوربین نزدیک‌تر شوید، بوق تندتر می‌شود","No toll roads":"بدون جادهٔ عوارضی","On by default. “Tolls OK” on the route screen is for that trip only":"همیشه روشن است. دکمهٔ «با عوارض» در صفحهٔ مسیر فقط برای همان سفر است","Warn me when I'm over by":"هشدار وقتی از سرعت مجاز بیشتر شد","1 mph":"۱ مایل","5 mph":"۵ مایل","8 mph":"۸ مایل","10 mph":"۱۰ مایل",
+"Driving":"رانندگی","Voice directions":"راهنمای صوتی","Warning chimes":"زنگ هشدار","Two soft chimes before a fresh police spot or a camera. Older spots only show on the screen":"دو زنگ آرام پیش از پلیس تازه یا دوربین. محل‌های قدیمی فقط روی صفحه دیده می‌شوند","No toll roads":"بدون جادهٔ عوارضی","On by default. “Tolls OK” on the route screen is for that trip only":"همیشه روشن است. دکمهٔ «با عوارض» در صفحهٔ مسیر فقط برای همان سفر است","Warn me when I'm over by":"هشدار وقتی از سرعت مجاز بیشتر شد","1 mph":"۱ مایل","5 mph":"۵ مایل","8 mph":"۸ مایل","10 mph":"۱۰ مایل",
 "Map":"نقشه","Match the time of day":"هماهنگ با ساعت روز","Bright by day, dark at night. Off keeps the night look all the time":"روزها روشن، شب‌ها تیره. اگر خاموش باشد، همیشه حالت شب است","Realistic trees and buildings":"درخت‌ها و ساختمان‌های واقعی‌نما","Off uses less battery":"خاموش باشد، باتری کمتری مصرف می‌شود","Street and place names":"نام خیابان‌ها و محل‌ها","Off leaves pure satellite":"اگر خاموش باشد، فقط تصویر ماهواره‌ای می‌ماند","Sharpest satellite":"واضح‌ترین تصویر","Uses more mobile data":"اینترنت بیشتری مصرف می‌کند","Neon glow":"درخشش نئونی","Dim the map at night":"کم کردن نور نقشه در شب","Want sharper photos? A free Mapbox token switches the map to Mapbox aerial imagery. Choose “Start without a credit card” when you sign up.":"برای عکس‌های واضح‌تر، می‌توانید یک توکن رایگان Mapbox بگیرید. هنگام ثبت‌نام، گزینهٔ «Start without a credit card» را انتخاب کنید.","Get a token":"گرفتن توکن","Working. Mapbox photos are on.":"درست است. عکس‌های Mapbox روشن شد.","Checking token":"در حال بررسی توکن","That is a secret token. Copy the public one, which starts with pk.":"این توکن محرمانه است. توکن عمومی را کپی کنید که با pk شروع می‌شود.","That isn’t a Mapbox token. It should start with pk.":"این توکن Mapbox نیست. باید با pk شروع شود.","Part of that token is missing. Copy it again with the copy button.":"بخشی از توکن جا افتاده است. دوباره با دکمهٔ کپی آن را کپی کنید.","Couldn’t reach Mapbox. Check your internet and try again.":"ارتباط با Mapbox برقرار نشد. اینترنت را بررسی و دوباره امتحان کنید.","Mapbox doesn’t recognize that token. Copy it again with the copy button.":"این توکن برای Mapbox شناخته‌شده نیست. دوباره با دکمهٔ کپی آن را کپی کنید.","Mapbox refused that token. Check that your Mapbox email is confirmed.":"Mapbox این توکن را نپذیرفت. مطمئن شوید ایمیل Mapbox شما تأیید شده است.","Your free Mapbox photos are used up for now. The standard photos stay on.":"سهمیهٔ رایگان عکس‌های Mapbox فعلاً تمام شده است. عکس‌های معمولی روشن می‌ماند.","Mapbox is having a problem. Try again in a few minutes.":"Mapbox مشکل دارد. چند دقیقهٔ دیگر امتحان کنید.","Using the standard photos.":"عکس‌های معمولی استفاده می‌شود.",
-"My police log":"محل‌های پلیس که ثبت کرده‌ام","Nothing yet. Tap “Cop here” when you pass one, and the app will warn you at that spot and hour next time.":"هنوز چیزی ثبت نشده. وقتی پلیس دیدید، «پلیس اینجاست» را بزنید تا دفعهٔ بعد در همان محل و ساعت هشدار بدهد.","Delete":"حذف","What the threat score knows":"امتیاز خطر از کجا می‌آید","It shows the odds from the sources below. It can't sense a radar gun, so a low score doesn't mean the road is clear.":"این عدد احتمال خطر را از منابع زیر حساب می‌کند. رادار پلیس را حس نمی‌کند، پس عدد پایین یعنی «خطر کمتر»، نه «بدون پلیس».",
+"My police log":"محل‌های پلیس که ثبت کرده‌ام","Nothing yet. Tap “Cop here” when you pass one, and the app will warn you at that spot and hour next time.":"هنوز چیزی ثبت نشده. وقتی پلیس دیدید، «پلیس اینجاست» را بزنید تا دفعهٔ بعد در همان محل و ساعت هشدار بدهد.","Delete":"حذف","Where the warnings come from":"هشدارها از کجا می‌آیند","The app knows only what these sources report. It can't sense a radar gun, so no warning doesn't mean the road is clear.":"برنامه فقط از همین منابع خبر دارد. نمی‌تواند دوربین دستی پلیس را حس کند، پس نبودن هشدار به معنی امن بودن راه نیست.",
 "Satellite images":"تصاویر ماهواره‌ای","Street names":"نام خیابان‌ها","Fastest route":"سریع‌ترین مسیر","Place search":"جستجوی محل","Speed limits":"سرعت مجاز","Speed cameras (open map)":"دوربین‌های سرعت","DC camera list (official)":"دوربین‌های رسمی واشنگتن","Radar and laser stops, Montgomery County MD":"کنترل سرعت با رادار، مونتگمری مریلند","Live":"فعال","Live, extra detail here":"فعال، با جزئیات بیشتر","Not checked yet":"هنوز بررسی نشده","Not loading":"باز نمی‌شود","Tiles not loading":"باز نمی‌شود","Busy, retrying":"شلوغ است، دوباره امتحان می‌شود","No live traffic":"بدون ترافیک زنده","Covers DC only":"فقط واشنگتن","Covers Montgomery County only":"فقط مونتگمری",
 "live traffic":"با ترافیک زنده","Fastest route with traffic right now":"سریع‌ترین مسیر با ترافیک همین لحظه","Fastest route at normal road speeds. No live traffic.":"سریع‌ترین مسیر با سرعت معمول جاده‌ها، بدون ترافیک زنده.","This one may still include a toll.":"شاید این مسیر هم عوارض داشته باشد.","Includes a toll.":"این مسیر عوارض دارد."};
 const fd=t=>String(t).replace(/\d/g,c=>'۰۱۲۳۴۵۶۷۸۹'[c]).replace(/(?<=[۰-۹])\.(?=[۰-۹])/g,'٫');
@@ -892,7 +895,7 @@ function tr(t){const k=t.trim().replace(/\s+/g,' ');if(!k)return t;if(FA[k])retu
  if(/^Fastest route (with|at)/.test(k)){let o=/^Fastest route with/.test(k)?FA["Fastest route with traffic right now"]:FA["Fastest route at normal road speeds. No live traffic."];if(m=k.match(/includes (.+?) of delay/))o+='، با '+tr(m[1])+' تأخیر';if(!/\.$/.test(o))o+='.';for(const x of["No toll roads.","Includes a toll."])if(k.includes(x))o+=' '+FA[x];if(m=k.match(/Arrive (.+?)\.?$/))o+=' رسیدن: '+tr(m[1])+'.';return o}
  return t}
 const ORI=new WeakMap,ROOTS=['top','dash','toast','sheet','intro','crop'];
-const KEEP=e=>e?.closest?.('#hello,#here,#tact,#lanes,#tname,#cname,#caddr,#limit,#mph,#score,.seg:not(#plates .seg),script,style')&&!['Destination','Dropped pin'].includes(e.textContent);
+const KEEP=e=>e?.closest?.('#hello,#here,#tact,#lanes,#tname,#cname,#caddr,#limit,#mph,.seg:not(#plates .seg),script,style')&&!['Destination','Dropped pin'].includes(e.textContent);
 function trNode(n){const v=n.data,o=ORI.get(n);if(S.lang==='fa'&&KEEP(n.parentElement))return;if(S.lang==='fa'){if(o&&o.fa===v)return;const f=tr(v);if(f!==v){ORI.set(n,{en:v,fa:f});n.data=f}}else if(o&&o.fa===v){ORI.delete(n);n.data=o.en}}
 function trAll(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())trNode(n)}
 new MutationObserver(L=>{if(S.lang!=='fa')return;for(const m of L){if(m.type==='characterData')trNode(m.target);else m.addedNodes.forEach(n=>n.nodeType===3?trNode(n):n.nodeType===1&&trAll(n))}}).observe(document.body,{subtree:true,childList:true,characterData:true});
@@ -1015,34 +1018,38 @@ setInterval(()=>ready&&night(),600000);
 document.body.classList.toggle('glow',S.glow);paintTheme();paintLang();
 let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&ready){const c=map.getCenter();map.jumpTo({center:[c.lng+.12,c.lat]})}},33);
 </script>
-<script src="voices.js?v=6"></script>
+<script src="voices.js?v=7"></script>
 <script src="features.js?v=15"></script>
 <script src="find.js?v=3"></script>
 <script src="roadside.js?v=1"></script>
 <script src="leave.js?v=2"></script>
 <script src="replay.js?v=2"></script>
 <script src="share.js?v=5"></script>
-<script src="police.js?v=2"></script>
+<script src="police.js?v=3"></script>
 <script src="cops.js?v=1"></script>
 <script src="weather.js?v=3"></script>
 <script src="crashes.js?v=2"></script>
 <script src="spot.js?v=1"></script>
 <script src="cams.js?v=5"></script>
-<script src="center.js?v=1"></script>
+<script src="center.js?v=2"></script>
 <script src="arrive.js?v=5"></script>
-<script src="exits.js?v=4"></script>
+<script src="exits.js?v=5"></script>
 <script src="city.js?v=2"></script>
 <script src="street.js?v=10"></script>
-<script src="lane-plan.js?v=3"></script><script src="ride.js?v=8"></script><script src="moves.js?v=1"></script><script src="bends.js?v=1"></script>
+<script src="lane-plan.js?v=3"></script><script src="ride.js?v=9"></script><script src="moves.js?v=1"></script><script src="bends.js?v=1"></script>
 <script>CARS.gt=['Muscle car',CARS.sport[1]]</script><script src="glow.js?v=6"></script>
 <script src="bar.js?v=2"></script><script src="real.js?v=9"></script>
 <script src="cars.js?v=4"></script>
 <script src="places.js?v=1"></script>
-<script src="stops.js?v=2"></script>
+<script src="stops.js?v=3"></script>
 <script src="hey.js?v=2"></script>
-<script src="rec.js?v=1"></script>
+<script src="rec.js?v=2"></script>
 <script src="speed.js?v=1"></script>
-<script src="trips.js?v=1"></script>
+<script src="trips.js?v=2"></script>
+<script src="shops.js?v=1"></script>
+<script src="clear.js?v=1"></script>
+<script src="tap.js?v=1"></script>
+<script src="home.js?v=1"></script>
 <script>/* a phone can keep an old copy of this page for 10 minutes after an update: if a newer one is out, open it before the driver starts */
 fetch(location.href.split('#')[0],{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const L=s=>[...s.matchAll(/<script src="([a-z]+\.js\?v=\d+)"/g)].map(m=>m[1]).join(),n=L(t);
  if(n&&n!==L(document.documentElement.outerHTML)&&$('start')?.offsetHeight&&!pos&&sessionStorage.upd!==n){sessionStorage.upd=n;location.reload()}}).catch(()=>{})</script>

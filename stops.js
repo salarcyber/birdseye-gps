@@ -43,6 +43,8 @@ async function total(p){const n=++sumN,L=all();if(!pos||driving)return;const{M,r
 /* ---------- at a stop ---------- */
 function next(){wait=later.length>0;if(wait){$('nlab').textContent=later.length>1?'Next stop':'Last stop';$('nname').textContent=later[0].n;$('naddr').textContent=later[0].a||''}else{count=0}keep();paint();chrome()}
 async function go(){if(!pos)return toast('Waiting for GPS');audio();const i=later.shift();wait=false;inner=true;let r;try{r=pick(i)}finally{inner=false}keep();paint();await r;if(dest===i&&route&&!driving&&!$('go').disabled)$('go').click()}
+/* a break on the way: drive there first, then on to where the trip was going */
+function detour(i){if(!driving||!dest||sim)return;later.unshift(slim(i),slim(dest));arriving=true;try{stop(true)}finally{arriving=false}return go()}
 function clear(){later=[];count=0;wait=false;keep();paint();chrome()}
 $('ngo').onclick=go;$('nskip').onclick=()=>{later.shift();count++;next()};$('nend').onclick=clear;
 /* a place chosen in the search is a new trip; one chosen for this list isn't */
@@ -57,4 +59,4 @@ $('ngo').onclick=go;$('nskip').onclick=()=>{later.shift();count++;next()};$('nen
 {const s=load('trip',null);if(s?.L?.length&&Date.now()-s.t<DAY){later=s.L;count=s.count||0;next()}else paint()}
 {const base=setLang;setLang=async l=>{const r=base(l);paint();return r}}
 if(!ready)map.once('style.load',()=>setTimeout(paint));
-return{waiting:()=>wait,all,best,sum,add,sort,go,get left(){return later.length},get count(){return count}}})();
+return{waiting:()=>wait,all,best,sum,add,sort,go,detour,get left(){return later.length},get count(){return count}}})();

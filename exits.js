@@ -69,11 +69,11 @@ const mini=s=>{const b=s.board,q=b?.R[0];return b?(b.no?`<span>EXIT ${b.no}</spa
 /* spoken lines. true: this step was handled here */
 function speak(v,s,d,spd,go,said,o){const pre=(t,...f)=>go(t,...f),{A,sayD,faD,low}=o,near=Math.max(180,spd*18),now=Math.max(35,spd*5),k0=s.at+s.icon,use=v.use?'. Use the '+v.use:'',fu=useFaId(v);
  if(v.skip){if(v.skip<4&&v.at-(s.at-d)<Math.max(260,spd*15)){pre('s'+v.skip,strip(v)+use,[v.skip>1?'skip'+Math.min(3,v.skip):'skip1',...fu]);return true}}
- else if(v.next&&d>=now&&!said.has(k0+'y')){if(d<near*1.6)said.add(k0+'m');said.add(k0+'f');if(d<1000)said.add(k0+'h');pre('y','Your exit is next. In '+sayD(d)+', '+low(s.text)+use,['mine',faD(),A,...fu]);return true}
+ else if(v.next&&d>=now&&!said.has(k0+'y')){if(d<near*1.6)said.add(k0+'m');said.add(k0+'f');if(d<1000)said.add(k0+'h');pre('y',use?'Your exit is next. '+bare(s.text)+use:'Your exit is next. In '+sayD(d)+', '+low(bare(s.text)),use?['mine',A,...fu]:['mine',faD(),A]);return true}
  if(d<now)return false;if(v.skip&&d<near)return true;
  if(d<near)return false;
- if(d>1100){pre('f','In '+sayD(d)+', '+low(s.text)+(v.skip||!v.exit?'':'. Move over to the '+v.side),[faD(),A,...(v.skip||!v.exit?[]:['over'+(v.side==='right'?'R':'L')])]);return true}
- if(d<870&&d>Math.max(480,near*1.25)&&!o.best){pre('h','In '+sayD(d)+', '+low(s.text)+use,[faD(),A,...fu]);return true}
+ if(d>1100){pre('f','In '+sayD(d)+', '+low(v.skip||!v.exit?s.text:bare(s.text))+(v.skip||!v.exit?'':'. Move over to the '+v.side),[faD(),A,...(v.skip||!v.exit?[]:['over'+(v.side==='right'?'R':'L')])]);return true}
+ if(d<870&&d>Math.max(480,near*1.25)&&!o.best){pre('h','In '+sayD(d)+', '+low(use?bare(s.text):s.text)+use,[faD(),A,...fu]);return true}
  return!o.best}
 
 /* a few recorded lines of its own, added to the character and to the Farsi voice once those are loaded */

@@ -19,15 +19,16 @@ function name(t,has){const out=[];let m=t.match(/^\s*exit (\d+)\s*([a-f])?\b[\s,
 const DIST=/^in (\d[\d.]*|a|half|three)\b.*(mile|miles|feet|meters|kilometers)$/;
 function far(c,has){if(has(c))return c;const m=c.match(/^in ([\d.]+) (miles?|feet|meters|kilometers)$/);if(!m)return null;const u=m[2].replace(/^mile$/,'miles');let best=null,b=1e9;
  for(const n of u==='feet'||u==='meters'?[50,100,200,300,400,500,600,700,800,900]:[1,1.5,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,25,30,35,40,45,50,60,70,80]){const k=u==='miles'&&n===1?'in 1 mile':`in ${n} ${u}`,x=Math.abs(n-m[1]);if(x<b&&has(k)){b=x;best=k}}return best}
+const short=t=>t.replace(/\s+(?:onto|toward|to stay on)\b.*$/i,'').replace(/\.$/,'');/* the same as bare() in index.html */
 /* sentence -> {ids, lost}: recorded pieces, and the parts that have no recording. null when nothing useful is left */
 function plan(t,steps,kind,has,o={}){const used=[],lost=[];t=' '+t.replace(/[’]/g,"'").trim();
- for(let g=0;g<3;g++){let best=null;for(const s of steps){if(s.icon==='arrive')continue;const x=(s.text||'').replace(/[’]/g,"'").trim();if(x.length<4)continue;const i=t.toLowerCase().indexOf(x.toLowerCase());if(i>=0&&/[\s,]/.test(t[i-1]||' ')&&(!best||x.length>best.x.length))best={s,x,i}}if(!best)break;used.push(best.s);t=t.slice(0,best.i)+'\u0001'+(used.length-1)+'\u0001'+t.slice(best.i+best.x.length)}
+ for(let g=0;g<3;g++){let best=null;for(const s of steps){if(s.icon==='arrive')continue;const y=(s.text||'').replace(/[’]/g,"'").trim();/* a line that already holds three facts leaves the street out: "turn left" */for(const x of s.at>2?[y,short(y)]:[y]){if(x.length<4)continue;const i=t.toLowerCase().indexOf(x.toLowerCase());if(i>=0&&/[\s,]/.test(t[i-1]||' ')&&(!best||x.length>best.x.length))best={s,x,i,cut:x!==y}}}if(!best)break;used.push(best);t=t.slice(0,best.i)+'\u0001'+(used.length-1)+'\u0001'+t.slice(best.i+best.x.length)}
  const ids=[];let start=false,plain=true,turn=0;
  for(let c of t.split(/[.,?!]+(?=\s|$)|\s+(?=\u0001)|(?<=\u0001)\s+/)){c=c.trim().toLowerCase();if(!c)continue;
   const m=c.match(/^\u0001(\d)\u0001$/);
-  if(m){const s=used[+m[1]],k='@'+kind(s);if(s.at<=2){ids.push('*start');start=true;continue}turn++;
-   const nm=s.name&&s.name!==s.text&&!/^(destination|turn|keep|take|go|head|continue|make|bear|merge)\b/i.test(s.name)?s.name:'',p=nm?name(nm,has):null;
-   if(nm&&!p)lost.push(nm);if(!has(k)){lost.push(s.text);continue}
+  if(m){const{s,cut}=used[+m[1]],k='@'+kind(s);if(s.at<=2){ids.push('*start');start=true;continue}turn++;
+   const nm=s.name&&s.name!==s.text&&!/^(destination|turn|keep|take|go|head|continue|make|bear|merge)\b/i.test(s.name)?s.name:'',p0=nm?name(cut?(nm.match(/^\s*exit \d+\s*[a-f]?\b/i)||[''])[0]:nm,has):null,p=p0;
+   if(nm&&!p&&!cut)lost.push(nm);if(!has(k)){lost.push(s.text);continue}
    if(p){ids.push(!/^~exit/.test(p[0])&&has(k+'>')?k+'>':k,...p);continue}
    ids.push(k);continue}
   if(c==='starting route'){ids.push('*start');start=true;continue}
@@ -99,11 +100,11 @@ function hush(){Q=[];quiet(60)}
 window.hushVoice=hush;
 /* what kind of line it is, and which spot on the road it is about */
 const FAR=/^(?:Your exit is next\. )?In (?:\d|a |half|three)/i,FD=/^(f|m|mi|km)\d+$/,ALERT=/^(police|cam|trap|turn|drop|seen|still|rail|school|bump)$/;
-function look(x){const n=driving&&route?nextStep():null,own=n&&(x.fa?x.ids.includes(faStep(n))||n.icon==='arrive'&&x.ids.includes('near'):n.icon==='arrive'?/^(You are arriving|Your destination is in)/.test(x.t):n.text&&x.t.toLowerCase().includes(n.text.toLowerCase()));
+function look(x){const n=driving&&route?nextStep():null,own=n&&(x.fa?x.ids.includes(faStep(n))||n.icon==='arrive'&&x.ids.includes('near'):n.icon==='arrive'?/^(You are arriving|Your destination is in)/.test(x.t):n.text&&(x.t.toLowerCase().includes(n.text.toLowerCase())||x.early!==undefined&&x.t.toLowerCase().includes(bare(n.text).toLowerCase())));
  if(x.fa?x.ids[0]==='arrive':/^You have arrived/.test(x.t))x.k='end';
  else if(x.fa?/^(reroute|faster)$/.test(x.ids[0]):/^(New route|Switching to)/.test(x.t))x.k='route';
  else if(x.fa?x.ids.some(i=>/^(min|h)\d|^go$/.test(i))&&!own||x.ids[0]==='go':/ to your destination\.$/.test(x.t))x.k='start';
- else if(own){x.k='turn';x.far=x.fa?x.ids.some(i=>FD.test(i)):FAR.test(x.t)||/^Your destination is in/.test(x.t);x.p=at(n.at).q;x.kind=faStep(n);x.d=n.at-pn;x.n=n}
+ else if(own){x.k='turn';x.far=x.early??(x.fa?x.ids.some(i=>FD.test(i)):FAR.test(x.t)||/^Your destination is in/.test(x.t));x.p=at(n.at).q;x.kind=faStep(n);x.d=n.at-pn;x.n=n}
  else if(x.fa?/^slow/.test(x.ids[0]):/^Slow down to /.test(x.t))x.k='slow';
  else x.k=driving&&(x.fa?!ALERT.test(x.ids[0]):/\bUse the |^Skip the next/.test(x.t))?'lane':'note';
  return x}
@@ -113,7 +114,7 @@ function heard(x){const n=clockMs();said4=said4.filter(h=>n-h.at<120000);
  if(x.k==='turn')return said4.some(h=>h.k==='turn'&&h.kind===x.kind&&dist(h.p,x.p)<45&&(h.far?x.far&&n-h.at<45000&&x.d>h.d*(h.r!==route&&h.d<1000?.3:.6):n-h.at<20000));
  const w=x.k==='start'?3000:x.k==='route'?20000:x.k==='lane'?30000:15000,same=h=>x.k==='lane'?core(h)===core(x):x.k==='route'||txt(h)===txt(x);return said4.some(h=>h.k===x.k&&n-h.at<w&&same(h))}
 const txt=x=>x.t||x.ids.join(),core=x=>x.fa?x.ids.filter(i=>!FD.test(i)).join():x.t.replace(/\bin (\d[\d.]*|a|half|three)\b[^,.]*(mile|miles|feet|meters|kilometers)\b/ig,'');
-function add(x){look(x);if(heard(x))return;if(x.k==='start')said4=[];x.at=clockMs();
+function add(x){x.early=window.EARLY;look(x);if(heard(x))return;if(x.k==='start')said4=[];x.at=clockMs();
  if(x.k==='end')Q=[];else if(x.k==='turn')Q=Q.filter(q=>q.k!=='turn'&&q.k!=='lane');else Q=Q.filter(q=>q.k!==x.k||x.k==='note'&&txt(q)!==txt(x)).slice(-3);
  Q.push(x);if(!timer)timer=setTimeout(pump,20)}
 /* a line that waited is checked against where the car is now. false: too late for it */
