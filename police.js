@@ -1,11 +1,11 @@
 "use strict";
 /* "Police still there?" Asked once as the car reaches a spot marked with "Cop here" on this phone or another one, and answered with one tap.
    Yes keeps the warning fresh, No removes the mark, and no answer changes nothing. Both answers are passed on to other drivers (cops.js).
-   The question takes the place of the dial and the trip row, so the map, the next turn and the speed all stay in view. */
+   The question takes the place of the trip row, so the map, the next turn and the speed all stay in view. */
 (()=>{
 document.head.insertAdjacentHTML('beforeend',`<style>
 #still,#stillq{display:none}
-.asking #scopeBox,.asking #cop,.asking #trip{display:none!important}
+.asking #cop,.asking #trip{display:none!important}
 .asking #stillq{display:block;grid-column:3/-1;font-weight:900;font-size:27px;line-height:1.08;text-wrap:balance}
 .asking #still{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 #still button{min-height:84px;border-radius:18px;font-weight:900;font-size:36px;line-height:1;display:flex;align-items:center;justify-content:center;gap:12px;padding-top:4px}

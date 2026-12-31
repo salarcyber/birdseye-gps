@@ -102,10 +102,8 @@ const ready=new Map;async function send(id,b){const old=b.textContent;let f=read
 /* ---------- screen ---------- */
 const tr1=t=>S.lang==='fa'?tr(t):t;
 document.head.insertAdjacentHTML('beforeend',`<style>
-#wrong{display:none}.rec.drive.tools:not(.asking) #wrong{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;font-size:19px;line-height:1.05}
+#wrong{display:none}.rec #three #wrong{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;font-size:19px;line-height:1.05}
 #wrong::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:#ff3b30;margin-top:-4px}
-.rec.drive.tools:not(.easy):not(.asking) #wrong{grid-row:2;grid-column:1/4}.rec.drive.tools:not(.easy):not(.asking) #end{grid-column:4/-1}
-.rec.easy.drive.tools:not(.asking) #trip:not([hidden]){flex-wrap:wrap}.rec.easy.drive.tools #trip #wrong{order:3;flex:1 0 100%}.rec.easy.drive.tools #trip>span{flex:1}
 #wr{display:flex;gap:8px;align-items:center;padding-bottom:10px}#wr[hidden]{display:none}#wr span{flex:1;font-weight:800;font-size:19px;line-height:1.15}#wr small{display:block;font-weight:500;font-size:14px;line-height:1.25;margin-top:3px}#wr .btn{min-height:52px;padding:3px 18px 0;font-size:19px}
 .fa #wr{direction:rtl}.replaying #wr{visibility:hidden}
 #drives .src{display:flex;align-items:center;gap:8px}#drives .src span{flex:1;min-width:0}#drives .src b,#drives .src small{display:block}#drives .btn{flex:none;padding-left:14px;padding-right:14px}#drives p{margin:6px 0}
