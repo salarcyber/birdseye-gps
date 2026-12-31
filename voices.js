@@ -104,9 +104,10 @@ function look(x){const n=driving&&route?nextStep():null,own=n&&(x.fa?x.ids.inclu
  else if(x.fa?/^(reroute|faster)$/.test(x.ids[0]):/^(New route|Switching to)/.test(x.t))x.k='route';
  else if(x.fa?x.ids.some(i=>/^(min|h)\d|^go$/.test(i))&&!own||x.ids[0]==='go':/ to your destination\.$/.test(x.t))x.k='start';
  else if(own){x.k='turn';x.far=x.fa?x.ids.some(i=>FD.test(i)):FAR.test(x.t)||/^Your destination is in/.test(x.t);x.p=at(n.at).q;x.kind=faStep(n);x.d=n.at-pn;x.n=n}
+ else if(x.fa?/^slow/.test(x.ids[0]):/^Slow down to /.test(x.t))x.k='slow';
  else x.k=driving&&(x.fa?!ALERT.test(x.ids[0]):/\bUse the |^Skip the next/.test(x.t))?'lane':'note';
  return x}
-const WAIT={note:9000,lane:5000,route:9000,start:12000,end:15000,turn:12000},RANK={end:6,start:4,route:3,lane:1,turn:2,note:0},rank=x=>x.k==='turn'&&!x.far?5:RANK[x.k];
+const WAIT={slow:4000,note:9000,lane:5000,route:9000,start:12000,end:15000,turn:12000},RANK={slow:4.5,end:6,start:4,route:3,lane:1,turn:2,note:0},rank=x=>x.k==='turn'&&!x.far?5:RANK[x.k];
 /* the same line again: the route was worked out again, in silence, and everything on it counts as new. The driver has heard it */
 function heard(x){const n=clockMs();said4=said4.filter(h=>n-h.at<120000);
  if(x.k==='turn')return said4.some(h=>h.k==='turn'&&h.kind===x.kind&&dist(h.p,x.p)<45&&(h.far?x.far&&n-h.at<45000&&x.d>h.d*(h.r!==route&&h.d<1000?.3:.6):n-h.at<20000));
@@ -116,7 +117,7 @@ function add(x){look(x);if(heard(x))return;if(x.k==='start')said4=[];x.at=clockM
  if(x.k==='end')Q=[];else if(x.k==='turn')Q=Q.filter(q=>q.k!=='turn'&&q.k!=='lane');else Q=Q.filter(q=>q.k!==x.k||x.k==='note'&&txt(q)!==txt(x)).slice(-3);
  Q.push(x);if(!timer)timer=setTimeout(pump,20)}
 /* a line that waited is checked against where the car is now. false: too late for it */
-function still(x){if(x.k==='end'||x.k==='show')return clockMs()-x.at<WAIT.end;if(clockMs()-x.at>WAIT[x.k])return false;if(x.k==='note')return true;if(!driving||!route)return false;
+function still(x){if(x.k==='end'||x.k==='show')return clockMs()-x.at<WAIT.end;if(clockMs()-x.at>WAIT[x.k])return false;if(x.k==='note')return true;/* the car has slowed down by now */if(x.k==='slow')return!!window.BENDS?.live();if(!driving||!route)return false;
  if(x.k!=='turn')return true;const n=nextStep();if(!n||faStep(n)!==x.kind||dist(at(n.at).q,x.p)>45)return false;const d=n.at-pn;
  if(x.far){if(d<Math.max(35,spd*5))return false;/* it is closer by now: say the distance that is left */
   if(Math.abs(d-x.d)>25){if(x.fa)x.ids=x.ids.map(i=>FD.test(i)?faDist(d):i);else x.t=x.t.replace(/\bin (\d[\d.]*|a|half|three)\b[^,.]*(mile|miles|feet|meters|kilometers)\b/i,m=>m.slice(0,3)+sayD(d))}}
@@ -129,7 +130,7 @@ function left(){if(!cur)return 0;const n=clockMs();if(n>cur.max)return 0;
 function pump(){timer=0;let l=left();if(cur&&!l)cur=null;Q=Q.filter(still);Q.sort((a,b)=>rank(b)-rank(a)||a.at-b.at);
  let x=Q[0];if(x&&rank(x)===5&&Q.some(q=>q.k==='route'))Q=Q.filter(q=>q.k!=='route');
  /* a turn that is here now can't wait for a joke or a warning to end. It waits for as long as there is time before the corner */
- if(x&&cur&&(rank(x)>=5)&&cur.k!=='show'){const time=x.k==='end'?1.5:spd<1.5?8:Math.max(.3,Math.min(4,x.d/spd-1.8));if(l>time){quiet(90);l=0;x.at=clockMs();timer=setTimeout(pump,110);return}}
+ if(x&&cur&&(rank(x)>=5||x.k==='slow'&&cur.k!=='turn')&&cur.k!=='show'){const time=x.k==='slow'?.6:x.k==='end'?1.5:spd<1.5?8:Math.max(.3,Math.min(4,x.d/spd-1.8));if(l>time){quiet(90);l=0;x.at=clockMs();timer=setTimeout(pump,110);return}}
  /* a warning doesn't start right before a turn is due to be said */
  if(x&&!cur&&(x.k==='note'||x.k==='lane')&&soon())x=null;
  if(x&&!cur&&(x.fa||!S.char||ready())){Q.shift();play(x)}
