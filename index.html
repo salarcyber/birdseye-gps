@@ -819,7 +819,7 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/100
  if(S.glow&&route&&t-lastGlow>120&&map.getLayer('rglow')){lastGlow=t;map.setPaintProperty('rglow','line-opacity',.55+.22*Math.sin(t/420))}
  if(t-lastAcc>400){lastAcc=t;const r=Math.min(acc,150);map.getSource('acc')?.setData(sim||acc<14?empty:{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[Array.from({length:49},(_,i)=>move(show,i*7.5,r))]}})}
  if(t-lastMph>100){lastMph=t;mphShow()}if(L||!driving){camH=null}follower(dt);me.setLngLat(show);if(faceOn){const q=Math.sin(map.getPitch()*R);face.setLngLat(show).setOffset([0,-10*q]);ringEl.style.transform=`scale(${1+.95*q})`}
- if(driving&&!follow&&!touching&&window.STREET?.on)overview();if(follow&&(!touching||window.STREET?.on)&&!$('top').hidden){let z=spd>27?16.4:spd>16?17:spd>7?17.6:17.8,pt=S.flat?0:58;if(L){z=18.8;pt=S.flat?0:35}else if(driving){const s=nextStep();if(s&&s.at-pn<Math.max(150,spd*11)){const d=Math.max(20,s.at-pn);z=Math.max(16.8,Math.min(s.icon==='arrive'?19.2:17.8,Math.log2(78271.5*Math.cos(show[1]*R)*(S.flat?230:S.nv?215:300)/d)));pt=S.flat?0:s.icon==='arrive'&&window.STREET?.world?57:44}if(s?.icon==='arrive'&&window.HOUSE)z=HOUSE.zoom(z)}
+ if(driving&&!follow&&!touching&&window.STREET?.on)overview();if(follow&&(!touching||window.STREET?.on)&&!$('top').hidden){let z=spd>27?16.4:spd>16?17:spd>7?17.6:17.8,pt=S.flat?0:58;if(L){z=18.8;pt=S.flat?0:35}else if(driving){const s=nextStep();if(s&&s.at-pn<Math.max(150,spd*11)){const d=Math.max(20,s.at-pn);z=Math.max(16.8,Math.min(s.icon==='arrive'?19.2:17.8,Math.log2(78271.5*Math.cos(show[1]*R)*(S.flat?230:S.nv?215:300)/d)));pt=S.flat?0:s.icon==='arrive'&&window.STREET?.world?57:44}/* the camera angle from Settings, for the maps without the 3D world */const w={close:[.5,58],high:[-.6,44],sky:[-1,20]}[S.view];if(w&&!(s?.icon==='arrive'&&s.at-pn<170)){z+=w[0];if(!S.flat)pt=Math.min(pt,w[1])}if(s?.icon==='arrive'&&window.HOUSE)z=HOUSE.zoom(z)}
   /* the 3D world opens close enough to see it well */baseZ=z;z=Math.max(12,Math.min(20.5,z+(S.look==='world'&&S.street?Math.max(NEAR,S.zoom):S.zoom)));
   camZ+=(z-camZ)*Math.min(1,dt*1.3);const H=innerHeight;if(!window.STREET?.cam(dt,L)){const c=map.getCenter(),P={top:H*(L?.24:.36),bottom:H*(L?.32:.12),left:0,right:0},o=map.getPadding(),p0=map.getPitch();/* standing still: nothing to draw again, which saves battery */if(Math.abs(c.lng-show[0])+Math.abs(c.lat-show[1])>2e-7||Math.abs(map.getZoom()-camZ)>.001||Math.abs(p0-pt)>.05||Math.abs(adiff(map.getBearing(),camH))>.03||Math.abs(o.top-P.top)+Math.abs(o.bottom-P.bottom)>.5)map.jumpTo({center:show,zoom:camZ,pitch:pt+(p0-pt)*(1-Math.min(1,dt*2)),bearing:camH,padding:P})}}me.setRotation(carTurn());bladeIn()}
 requestAnimationFrame(frame);
@@ -1032,11 +1032,11 @@ let spin=setInterval(()=>{if($('intro').hidden)return clearInterval(spin);if(!ma
 <script src="arrive.js?v=5"></script>
 <script src="exits.js?v=4"></script>
 <script src="city.js?v=2"></script>
-<script src="street.js?v=9"></script>
+<script src="street.js?v=10"></script>
 <script src="lane-plan.js?v=3"></script><script src="ride.js?v=7"></script><script src="moves.js?v=1"></script><script src="bends.js?v=1"></script>
-<script>CARS.gt=['Muscle car',CARS.sport[1]]</script><script src="glow.js?v=4"></script>
-<script src="bar.js?v=2"></script><script src="real.js?v=8"></script>
-<script src="cars.js?v=3"></script>
+<script>CARS.gt=['Muscle car',CARS.sport[1]]</script><script src="glow.js?v=5"></script>
+<script src="bar.js?v=2"></script><script src="real.js?v=9"></script>
+<script src="cars.js?v=4"></script>
 <script src="places.js?v=1"></script>
 <script src="stops.js?v=2"></script>
 <script src="hey.js?v=2"></script>
